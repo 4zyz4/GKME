@@ -75,18 +75,23 @@ class ClassicHidTransport(
     private val _connectionPhase = MutableStateFlow(ConnectionPhase.IDLE)
     override val connectionPhase: StateFlow<ConnectionPhase> = _connectionPhase.asStateFlow()
 
+    private val _lastError = MutableStateFlow<String?>(null)
+    override val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
     private val deviceCallback by lazy {
         object : BluetoothHidDevice.Callback() {
             override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
                 if (stopping.get()) return
                 if (registered) {
                     registerAttempts = 0
+                    _lastError.value = null
                     pendingUnregisterThenRegister = false
                     restarting = false
                     cancelRegisterWatchdog()
                     scope.launch { tryAutoReconnect() }
                 } else {
                     if (!started.get()) return
+                    Log.w("ClassicHid", "app status: registered=false (pendingUnregister=$pendingUnregisterThenRegister)")
                     if (pendingUnregisterThenRegister) {
                         // Unregister finished — now (re)register with a clean slate.
                         pendingUnregisterThenRegister = false
@@ -198,6 +203,8 @@ class ClassicHidTransport(
         if (!started.compareAndSet(false, true)) return
         stopping.set(false)
         if (!isBluetoothEnabled()) {
+            _lastError.value = "Bluetooth adapter is turned off"
+            Log.e("ClassicHid", "start aborted: Bluetooth adapter is off")
             started.set(false)
             _connectionPhase.value = ConnectionPhase.ERROR
             return
@@ -205,6 +212,7 @@ class ClassicHidTransport(
         registerAttempts = 0
         pendingUnregisterThenRegister = false
         restarting = false
+        _lastError.value = null
         this.onOutputReport = onOutputReport
         currentSettings = settings
         val reportSize = 11
@@ -344,6 +352,7 @@ class ClassicHidTransport(
         pendingUnregisterThenRegister = false
         registerAttempts = 0
         restarting = true
+        _lastError.value = null
         currentSettings = settings
         this.onOutputReport = onOutputReport
         val reportSize = 11
@@ -380,7 +389,9 @@ class ClassicHidTransport(
         if (stopping.get() || !started.get()) return
         try {
             bluetoothAdapter.getProfileProxy(context, profileListener, BluetoothProfile.HID_DEVICE)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            _lastError.value = "getProfileProxy(HID_DEVICE) failed: ${e.javaClass.simpleName}: ${e.message}"
+            Log.e("ClassicHid", "getProfileProxy(HID_DEVICE) threw", e)
             handleRegisterFailure()
         }
         scheduleRegisterWatchdog()
@@ -422,6 +433,13 @@ class ClassicHidTransport(
             requestProfileProxy()
             return
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            _lastError.value = "BLUETOOTH_CONNECT permission is not granted"
+            Log.e("ClassicHid", "BLUETOOTH_CONNECT is not granted; HID registration will fail")
+        }
         val settings = currentSettings
         val desc = when (settings?.targetPlatform) {
             TargetPlatform.WINDOWS -> COMBO_WIN_HID_DESCRIPTOR
@@ -450,14 +468,20 @@ class ClassicHidTransport(
             BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT,
             0, 0, 0, 0, 0,
         )
+        val diagnostic = "target=${settings?.targetPlatform}, subclass=$subclass, " +
+            "descriptor=${desc.size}B, sdk=${Build.VERSION.SDK_INT}"
         try {
             val ok = hid.registerApp(sdp, qos, qos, registerExecutor, deviceCallback)
             if (ok) {
                 scheduleRegisterWatchdog()
             } else {
+                _lastError.value = "registerApp() returned false ($diagnostic)"
+                Log.w("ClassicHid", "registerApp returned false ($diagnostic)")
                 handleRegisterFailure()
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            _lastError.value = "registerApp() threw ${e.javaClass.simpleName}: ${e.message} ($diagnostic)"
+            Log.e("ClassicHid", "registerApp threw ($diagnostic)", e)
             handleRegisterFailure()
         }
     }
@@ -468,9 +492,17 @@ class ClassicHidTransport(
         cancelRegisterWatchdog()
         registerAttempts++
         if (registerAttempts > MAX_REGISTER_ATTEMPTS) {
+            val previous = _lastError.value
+            _lastError.value = if (previous != null) {
+                "$previous; gave up after $registerAttempts attempts"
+            } else {
+                "HID profile registration failed after $registerAttempts attempts"
+            }
+            Log.e("ClassicHid", "HID profile registration failed after $registerAttempts attempts")
             _connectionPhase.value = ConnectionPhase.ERROR
             return
         }
+        Log.w("ClassicHid", "HID profile registration attempt $registerAttempts failed, retrying")
         _connectionPhase.value = ConnectionPhase.REGISTERING_PROFILE
         scope.launch {
             delay(REGISTER_RETRY_DELAY_MS.milliseconds)
@@ -516,6 +548,9 @@ class ClassicHidTransport(
             if (started.get() && !stopping.get() &&
                 _connectionPhase.value == ConnectionPhase.REGISTERING_PROFILE
             ) {
+                if (_lastError.value == null) {
+                    _lastError.value = "no registration callback within ${REGISTER_TIMEOUT_MS}ms"
+                }
                 handleRegisterFailure()
             }
         }

@@ -15,5 +15,7 @@ interface BluetoothHidService {
     fun restart(settings: AppSettings, onOutputReport: (ByteArray) -> Unit)
     fun stop()
     val connectionPhase: StateFlow<ConnectionPhase>
+    /** Human-readable reason for the last failure, surfaced in the UI (may be null). */
+    val lastError: StateFlow<String?>
     val transportType: BluetoothTransportType
 }

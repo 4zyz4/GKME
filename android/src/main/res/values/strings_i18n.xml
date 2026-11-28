@@ -1,752 +1,753 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="i18n_0_available_connections" formatted="true">"%1$d 个可用连接"</string>
-    <string name="i18n_0_motor" formatted="true">"%1$s 马达"</string>
-    <string name="i18n_0_motors" formatted="true">"%1$d个马达"</string>
-    <string name="i18n_0_trigger" formatted="true">"%1$s 扳机"</string>
-    <string name="i18n_1_open_settings_about_phone_and_tap_buil" formatted="false">"1. 打开「设置 → 关于手机」，连续点击「版本号」7 次，开启开发者选项。\n\n"</string>
-    <string name="i18n_2_open_developer_options_and_enable_usb" formatted="false">"2. 进入「开发者选项」，打开「USB 调试」。\n\n"</string>
-    <string name="i18n_4_way" formatted="false">"4方向"</string>
-    <string name="i18n_8_way" formatted="false">"8方向"</string>
-    <string name="i18n_about" formatted="false">"关于"</string>
-    <string name="i18n_active_opacity" formatted="false">"操作时不透明度(%)"</string>
-    <string name="i18n_adaptive_trigger" formatted="false">"自适应扳机"</string>
-    <string name="i18n_adaptive_trigger_device" formatted="false">"自适应扳机设备"</string>
-    <string name="i18n_add" formatted="false">"+ 添加"</string>
-    <string name="i18n_add_b58c75" formatted="false">"添加"</string>
-    <string name="i18n_add_control" formatted="false">"添加控件"</string>
-    <string name="i18n_adjust" formatted="false">" 调节"</string>
-    <string name="i18n_adjust_d198bf" formatted="false">"进入调节"</string>
-    <string name="i18n_always_on" formatted="false">"始终开启"</string>
-    <string name="i18n_android_gamepad_only" formatted="false">"Android仅手柄"</string>
-    <string name="i18n_anti_dead_zone" formatted="false">"反死区(%)"</string>
-    <string name="i18n_app_icon" formatted="false">"应用图标"</string>
-    <string name="i18n_appearance" formatted="false">"外观"</string>
-    <string name="i18n_appearance_exported" formatted="false">"外观设置导出成功"</string>
-    <string name="i18n_appearance_imported" formatted="false">"外观设置导入成功"</string>
-    <string name="i18n_area_color" formatted="false">"区域颜色"</string>
-    <string name="i18n_area_height" formatted="false">"区域高度"</string>
-    <string name="i18n_area_width" formatted="false">"区域宽度"</string>
-    <string name="i18n_area_width_0" formatted="true">"区域粗细: %1$d"</string>
-    <string name="i18n_area_width_875556" formatted="false">"区域粗细"</string>
-    <string name="i18n_audio" formatted="false">"音频"</string>
-    <string name="i18n_author_4zyz4_qq_group_639317971" formatted="false">"作者：4zyz4  软件Q群：639317971\n\n"</string>
-    <string name="i18n_authorized" formatted="false">"已授权"</string>
-    <string name="i18n_joy_con_pair">Joy-Con 双手柄（实验）</string>
-    <string name="i18n_auto" formatted="false">"自动"</string>
-    <string name="i18n_auto_enter_floating_mode" formatted="false">"自动进入悬浮模式"</string>
-    <string name="i18n_auto_hold" formatted="false">"自动保持"</string>
-    <string name="i18n_available" formatted="false">"可连接"</string>
-    <string name="i18n_back" formatted="false">"返回"</string>
-    <string name="i18n_back_button_bottom_left_p4" formatted="false">"背键左下 (P4)"</string>
-    <string name="i18n_back_button_bottom_right_p2" formatted="false">"背键右下 (P2)"</string>
-    <string name="i18n_back_button_top_left_p3" formatted="false">"背键左上 (P3)"</string>
-    <string name="i18n_back_button_top_right_p1" formatted="false">"背键右上 (P1)"</string>
-    <string name="i18n_background" formatted="false">"背景"</string>
-    <string name="i18n_background_color" formatted="false">"背景颜色"</string>
-    <string name="i18n_background_mode" formatted="false">"后台运行"</string>
-    <string name="i18n_base" formatted="false">"- 底座"</string>
-    <string name="i18n_base_color" formatted="false">"底座颜色"</string>
-    <string name="i18n_base_direction" formatted="false">"基准方向"</string>
-    <string name="i18n_base_outline_color" formatted="false">"底座轮廓颜色"</string>
-    <string name="i18n_base_outline_width" formatted="false">"底座轮廓粗细"</string>
-    <string name="i18n_base_outline_width_0" formatted="true">"底座轮廓粗细: %1$d"</string>
-    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"bindUserService 尝试#%1$s (%2$s, daemon=%3$s)"</string>
-    <string name="i18n_bit_0" formatted="true">"位%1$s"</string>
-    <string name="i18n_bluetooth" formatted="false">"蓝牙"</string>
-    <string name="i18n_bluetooth_error" formatted="false">"蓝牙错误"</string>
-    <string name="i18n_bluetooth_hid_requires_android_9" formatted="false">"蓝牙 HID 需要 Android 9+"</string>
-    <string name="i18n_bluetooth_paired_0" formatted="true">"蓝牙已配对: %1$s"</string>
-    <string name="i18n_bluetooth_permission_is_required_for_blu" formatted="false">"需要蓝牙权限才能使用蓝牙模式"</string>
-    <string name="i18n_bottom_left" formatted="false">"左下"</string>
-    <string name="i18n_bottom_left_a289e9" formatted="false">"左下方向"</string>
-    <string name="i18n_bottom_right" formatted="false">"右下"</string>
-    <string name="i18n_bottom_right_553067" formatted="false">"右下方向"</string>
-    <string name="i18n_built_in_layouts_cannot_be_deleted" formatted="false">"内置布局禁止删除"</string>
-    <string name="i18n_built_in_layouts_cannot_be_renamed" formatted="false">"内置布局禁止重命名"</string>
-    <string name="i18n_button" formatted="false">"按钮"</string>
-    <string name="i18n_button_color" formatted="false">"按钮颜色"</string>
-    <string name="i18n_button_vibration" formatted="false">"按钮震动"</string>
-    <string name="i18n_cancel" formatted="false">"取消"</string>
-    <string name="i18n_center" formatted="false">"中"</string>
-    <string name="i18n_center_shape" formatted="false">"中心形状"</string>
-    <string name="i18n_center_size" formatted="false">"中心区域大小（%）"</string>
-    <string name="i18n_circle" formatted="false">"圆形"</string>
-    <string name="i18n_clear" formatted="false">"清空"</string>
-    <string name="i18n_clear_selection" formatted="false">"取消选中"</string>
-    <string name="i18n_clockwise" formatted="false">"顺时针"</string>
-    <string name="i18n_close" formatted="false">"关闭"</string>
-    <string name="i18n_collapse_expand_panel" formatted="false">"收起/展开面板"</string>
-    <string name="i18n_combo_interval" formatted="false">"按下间隔"</string>
-    <string name="i18n_combo_timing" formatted="false">"组合键时序"</string>
-    <string name="i18n_combo_timing_custom" formatted="false">"自定义间隔"</string>
-    <string name="i18n_combo_timing_framed" formatted="false">"分帧按下"</string>
-    <string name="i18n_combo_timing_simultaneous" formatted="false">"同时按下"</string>
-    <string name="i18n_confirm" formatted="false">"确认"</string>
-    <string name="i18n_confirm_and_go_back" formatted="false">"确认返回"</string>
-    <string name="i18n_connect" formatted="false">"连接"</string>
-    <string name="i18n_connect_manually" formatted="false">"手动连接"</string>
-    <string name="i18n_connected" formatted="false">"已连接"</string>
-    <string name="i18n_connected_0" formatted="true">"已连接: %1$s"</string>
-    <string name="i18n_connected_bluetooth" formatted="false">"已连接 (蓝牙)"</string>
-    <string name="i18n_connected_emotion_compatible" formatted="false">"已连接（Emotion兼容）"</string>
-    <string name="i18n_connected_usb" formatted="false">"已连接（USB）"</string>
-    <string name="i18n_connected_wifi" formatted="false">"已连接（WiFi）"</string>
-    <string name="i18n_connecting" formatted="false">"连接中…"</string>
-    <string name="i18n_connecting_0" formatted="true">"正在连接: %1$s…"</string>
-    <string name="i18n_connecting_to_0" formatted="true">"正在连接到 %1$s…"</string>
-    <string name="i18n_connection_failed_0_1" formatted="true">"连接失败: %1$s（%2$s）"</string>
-    <string name="i18n_connection_lost_0" formatted="true">"连接丢失: %1$s"</string>
-    <string name="i18n_connection_method" formatted="false">"连接方式"</string>
-    <string name="i18n_context" formatted="false">"上下文"</string>
-    <string name="i18n_control_color" formatted="false">"控件颜色"</string>
-    <string name="i18n_control_outline_color" formatted="false">"控件轮廓颜色"</string>
-    <string name="i18n_control_outline_width" formatted="false">"控件轮廓粗细"</string>
-    <string name="i18n_control_outline_width_0" formatted="true">"控件轮廓粗细: %1$d"</string>
-    <string name="i18n_control_type" formatted="false">"控制类型"</string>
-    <string name="i18n_controlled_mode" formatted="false">"作为被控端"</string>
-    <string name="i18n_controlled_mode_5bf179" formatted="false">"被控端"</string>
-    <string name="i18n_controller_audio" formatted="false">"控制器音频"</string>
-    <string name="i18n_controller_audio_output" formatted="false">"控制器音频输出"</string>
-    <string name="i18n_forward_microphone" formatted="false">"转发麦克风"</string>
-    <string name="i18n_microphone" formatted="false">"麦克风"</string>
-    <string name="i18n_microphone_permission_is_required" formatted="false">"需要麦克风权限才能转发麦克风"</string>
-    <string name="i18n_controller_led" formatted="false">"控制器LED"</string>
-    <string name="i18n_controller_mode" formatted="false">"作为控制端"</string>
-    <string name="i18n_coordinate_system" formatted="false">"坐标系"</string>
-    <string name="i18n_copied_as_0" formatted="true">"已复制为「%1$s」"</string>
-    <string name="i18n_copy_0" formatted="true">"复制_%1$s"</string>
-    <string name="i18n_copy_79d3ab" formatted="false">"复制"</string>
-    <string name="i18n_copy_layout" formatted="false">"复制布局"</string>
-    <string name="i18n_counterclockwise" formatted="false">"逆时针"</string>
-    <string name="i18n_create" formatted="false">"创建"</string>
-    <string name="i18n_created_0" formatted="true">"已创建「%1$s」"</string>
-    <string name="i18n_creating_virtual_gamepad" formatted="false">"正在创建虚拟手柄…"</string>
-    <string name="i18n_current_preset_0" formatted="true">"当前预设: %1$s"</string>
-    <string name="i18n_custom" formatted="false">"自定义"</string>
-    <string name="i18n_custom_circle" formatted="false">"自定义(圆)"</string>
-    <string name="i18n_custom_keypad" formatted="false">"自定义按键盘"</string>
-    <string name="i18n_custom_rectangle" formatted="false">"自定义(方)"</string>
-    <string name="i18n_d_pad_down" formatted="false">"方向键下"</string>
-    <string name="i18n_d_pad_left" formatted="false">"方向键左"</string>
-    <string name="i18n_d_pad_right" formatted="false">"方向键右"</string>
-    <string name="i18n_d_pad_up" formatted="false">"方向键上"</string>
-    <string name="i18n_dead_zone" formatted="false">"死区(%)"</string>
-    <string name="i18n_default_device" formatted="false">"默认设备"</string>
-    <string name="i18n_delayed" formatted="false">"延时"</string>
-    <string name="i18n_delete" formatted="false">"删除"</string>
-    <string name="i18n_delete_0" formatted="true">"确定删除「%1$s」？"</string>
-    <string name="i18n_delete_all_selected" formatted="false">"全部删除"</string>
-    <string name="i18n_delete_control" formatted="false">"删除控件"</string>
-    <string name="i18n_delete_preset" formatted="false">"删除预设"</string>
-    <string name="i18n_delete_selected_controls" formatted="true">"确定删除选中的 %1$d 个控件？"</string>
-    <string name="i18n_delete_selected_point" formatted="false">"删除选中点"</string>
-    <string name="i18n_delete_this_control" formatted="false">"确定删除该控件？"</string>
-    <string name="i18n_detect" formatted="false">"检测"</string>
-    <string name="i18n_detect_gamepad_again" formatted="false">"重新检测手柄"</string>
-    <string name="i18n_device_found_0" formatted="true">"发现设备: %1$s"</string>
-    <string name="i18n_direction_mode" formatted="false">"方向模式"</string>
-    <string name="i18n_discard" formatted="false">"放弃"</string>
-    <string name="i18n_discard_changes" formatted="false">"放弃修改"</string>
-    <string name="i18n_discard_changes_17a8d0" formatted="false">"是否放弃更改？"</string>
-    <string name="i18n_discard_the_current_layout_changes" formatted="false">"确定放弃当前布局修改？"</string>
-    <string name="i18n_disconnect" formatted="false">"断开"</string>
-    <string name="i18n_disconnected" formatted="false">"已断开"</string>
-    <string name="i18n_disconnected_7f3a55" formatted="false">"未连接"</string>
-    <string name="i18n_disconnected_8439c1" formatted="false">"连接已断开"</string>
-    <string name="i18n_disconnected_reconnecting" formatted="false">"连接已断开，正在重连…"</string>
-    <string name="i18n_disconnected_waiting_to_reconnect" formatted="false">"连接已断开，等待重连…"</string>
-    <string name="i18n_display_text" formatted="false">"显示文本"</string>
-    <string name="i18n_double_tap_center" formatted="false">"双击中心"</string>
-    <string name="i18n_double_tap_press" formatted="false">"双击按下"</string>
-    <string name="i18n_double_tap_then_drag" formatted="false">"双击后滑动"</string>
-    <string name="i18n_down" formatted="false">"下"</string>
-    <string name="i18n_down_c4557f" formatted="false">"向下"</string>
-    <string name="i18n_down_c761f5" formatted="false">"下方向"</string>
-    <string name="i18n_download_shizuku" formatted="false">"下载 Shizuku"</string>
-    <string name="i18n_driver" formatted="false">"驱动"</string>
-    <string name="i18n_ds_gamepad" formatted="false">"DS 手柄"</string>
-    <string name="i18n_dualsense_bluetooth" formatted="false">"DualSense 蓝牙"</string>
-    <string name="i18n_duration_0_ms" formatted="true">"时长: %1$dms"</string>
-    <string name="i18n_duration_20ms" formatted="false">"时长: 20ms"</string>
-    <string name="i18n_duration_50ms" formatted="false">"时长: 50ms"</string>
-    <string name="i18n_dynamic" formatted="false">"动态"</string>
-    <string name="i18n_edit" formatted="false">"编辑"</string>
-    <string name="i18n_emotion_error_0" formatted="true">"Emotion 错误: %1$s"</string>
-    <string name="i18n_emulate_linear_trigger" formatted="false">"模拟线性扳机"</string>
-    <string name="i18n_emulated_gamepad_type" formatted="false">"模拟手柄类型"</string>
-    <string name="i18n_enable_developer_options_and_usb_debuggi" formatted="false">"开启开发者选项与 USB 调试"</string>
-    <string name="i18n_enable_hd_vibration" formatted="false">"启用 HD 震动"</string>
-    <string name="i18n_enable_while_a_specific_button_is_held" formatted="false">"按下特定按钮开启"</string>
-    <string name="i18n_enter" formatted="false">"进入"</string>
-    <string name="i18n_enter_a_new_preset_name" formatted="false">"输入新预设名称"</string>
-    <string name="i18n_enter_preset_name" formatted="false">"输入预设名称"</string>
-    <string name="i18n_exit_controlled_mode" formatted="false">"退出被控端"</string>
-    <string name="i18n_exit_edit_mode_first" formatted="false">"请先退出编辑模式"</string>
-    <string name="i18n_exit_editing" formatted="false">"退出编辑"</string>
-    <string name="i18n_exit_floating_mode" formatted="false">"退出悬浮模式"</string>
-    <string name="i18n_exited_floating_mode" formatted="false">"已退出悬浮模式"</string>
-    <string name="i18n_export" formatted="false">"导出"</string>
-    <string name="i18n_export_appearance" formatted="false">"导出外观设置"</string>
-    <string name="i18n_export_failed_0" formatted="true">"导出失败: %1$s"</string>
-    <string name="i18n_export_successful" formatted="false">"导出成功"</string>
-    <string name="i18n_extended_touch_area" formatted="false">"- 扩展触摸范围"</string>
-    <string name="i18n_extended_touch_area_dac06c" formatted="false">"扩展触摸范围"</string>
-    <string name="i18n_failed_to_bind_shizuku_user_service_0" formatted="true">"绑定 Shizuku 用户服务失败: %1$s"</string>
-    <string name="i18n_failed_to_create_virtual_gamepad_code_0" formatted="true">"创建虚拟手柄失败 (code=%1$s)，可能需要以 root 启动 Shizuku"</string>
-    <string name="i18n_failed_to_get_local_ip_address" formatted="false">"无法获取本机 IP"</string>
-    <string name="i18n_failed_to_load_image_0" formatted="true">"图片加载失败: %1$s"</string>
-    <string name="i18n_failed_to_open_settings_open_developer_o" formatted="false">"无法打开设置，请手动进入「开发者选项」"</string>
-    <string name="i18n_failed_to_read_appearance_profile" formatted="false">"无法读取外观配置文件"</string>
-    <string name="i18n_failed_to_request_shizuku_permission_0" formatted="true">"申请 Shizuku 权限失败: %1$s"</string>
-    <string name="i18n_fast_response_mode" formatted="false">"快速响应模式"</string>
-    <string name="i18n_finger_distance" formatted="false">"手指距离 -&gt;"</string>
-    <string name="i18n_flat" formatted="false">"平放"</string>
-    <string name="i18n_floating_mode" formatted="false">"悬浮模式"</string>
-    <string name="i18n_floating_mode_enabled_tap_the_floating_b" formatted="false">"悬浮模式已开启，点按悬浮按钮显示/隐藏"</string>
-    <string name="i18n_floating_mode_is_running" formatted="false">"悬浮模式运行中"</string>
-    <string name="i18n_floating_opacity" formatted="false">"悬浮不透明度"</string>
-    <string name="i18n_follow_area_opacity" formatted="false">"矩形区域不透明度(%)"</string>
-    <string name="i18n_follow_inside_rectangle" formatted="false">"矩形区域内跟随"</string>
-    <string name="i18n_frequency_0_1_hz" formatted="true">"频率: %1$d (%2$dHz)"</string>
-    <string name="i18n_frequency_56" formatted="false">"频率: 56"</string>
-    <string name="i18n_full_controller" formatted="false">"完整控制器"</string>
-    <string name="i18n_game_vibration" formatted="false">"游戏震动"</string>
-    <string name="i18n_gamepad" formatted="false">"手柄"</string>
-    <string name="i18n_gamepad_0" formatted="true">"手柄%1$d"</string>
-    <string name="i18n_gamepad_a" formatted="false">"手柄：A"</string>
-    <string name="i18n_gamepad_b" formatted="false">"手柄：B"</string>
-    <string name="i18n_gamepad_details" formatted="false">"手柄详细信息"</string>
-    <string name="i18n_gamepad_display" formatted="false">"手柄显示"</string>
-    <string name="i18n_gamepad_driver" formatted="false">"手柄驱动"</string>
-    <string name="i18n_gamepad_gyro" formatted="false">"手柄陀螺仪"</string>
-    <string name="i18n_gamepad_home" formatted="false">"手柄：主页"</string>
-    <string name="i18n_gamepad_lb" formatted="false">"手柄：LB"</string>
-    <string name="i18n_gamepad_left_bumper" formatted="false">"手柄：左肩键"</string>
-    <string name="i18n_gamepad_left_stick" formatted="false">"手柄：左摇杆"</string>
-    <string name="i18n_gamepad_left_stick_click" formatted="false">"手柄：左摇杆按下"</string>
-    <string name="i18n_gamepad_left_trigger" formatted="false">"手柄：左扳机"</string>
-    <string name="i18n_gamepad_lt" formatted="false">"手柄：LT"</string>
-    <string name="i18n_gamepad_menu" formatted="false">"手柄：菜单"</string>
-    <string name="i18n_gamepad_rb" formatted="false">"手柄：RB"</string>
-    <string name="i18n_gamepad_right_bumper" formatted="false">"手柄：右肩键"</string>
-    <string name="i18n_gamepad_right_stick" formatted="false">"手柄：右摇杆"</string>
-    <string name="i18n_gamepad_right_stick_click" formatted="false">"手柄：右摇杆按下"</string>
-    <string name="i18n_gamepad_right_trigger" formatted="false">"手柄：右扳机"</string>
-    <string name="i18n_gamepad_rt" formatted="false">"手柄：RT"</string>
-    <string name="i18n_gamepad_select" formatted="false">"手柄：选择"</string>
-    <string name="i18n_gamepad_share" formatted="false">"手柄：分享"</string>
-    <string name="i18n_gamepad_x" formatted="false">"手柄：X"</string>
-    <string name="i18n_gamepad_y" formatted="false">"手柄：Y"</string>
-    <string name="i18n_gesture_end" formatted="false">"手势结束"</string>
-    <string name="i18n_gesture_start" formatted="false">"手势开始"</string>
-    <string name="i18n_gkme_controlled_mode_is_running" formatted="false">"GKME 被控端运行中"</string>
-    <string name="i18n_gkme_is_running_in_the_background" formatted="false">"GKME 输入服务运行中"</string>
-    <string name="i18n_global_settings" formatted="false">"全局设置"</string>
-    <string name="i18n_going_back_will_stop_the_service_go_back" formatted="false">"返回后将停止服务，确认返回吗？"</string>
-    <string name="i18n_gyro" formatted="false">"陀螺仪"</string>
-    <string name="i18n_grid" formatted="false">"网格"</string>
-    <string name="i18n_use_grid" formatted="false">"使用网格"</string>
-    <string name="i18n_grid_density" formatted="false">"网格密度"</string>
-    <string name="i18n_gyro_activation" formatted="false">"陀螺仪激活方式"</string>
-    <string name="i18n_gyro_anti_dead_zone" formatted="false">"陀螺仪反死区(%)"</string>
-    <string name="i18n_gyro_behavior" formatted="false">"陀螺仪行为"</string>
-    <string name="i18n_gyro_dead_zone" formatted="false">"陀螺仪死区(%)"</string>
-    <string name="i18n_gyro_to_left_stick_direction" formatted="false">"陀螺仪转左摇杆方向"</string>
-    <string name="i18n_gyro_to_left_stick_view" formatted="false">"陀螺仪转左摇杆视角"</string>
-    <string name="i18n_gyro_to_mouse" formatted="false">"陀螺仪转鼠标"</string>
-    <string name="i18n_gyro_to_right_stick_direction" formatted="false">"陀螺仪转右摇杆方向"</string>
-    <string name="i18n_gyro_to_right_stick_view" formatted="false">"陀螺仪转右摇杆视角"</string>
-    <string name="i18n_hd_disabled" formatted="false">"HD 未启用"</string>
-    <string name="i18n_hd_ready_0" formatted="true">"HD 已就绪 (%1$s)"</string>
-    <string name="i18n_hd_vibration_hd" formatted="false">"高清震动 (HD)"</string>
-    <string name="i18n_height" formatted="false">"高度"</string>
-    <string name="i18n_home" formatted="false">"主页"</string>
-    <string name="i18n_host_disconnected" formatted="false">"主机已断开"</string>
-    <string name="i18n_host_ip" formatted="false">"控制端 IP"</string>
-    <string name="i18n_icon_color" formatted="false">"图标颜色"</string>
-    <string name="i18n_idle_opacity" formatted="false">"空闲时不透明度(%)"</string>
-    <string name="i18n_if_enabled_simply_tap_start_service" formatted="false">"若已开启，请直接点击「启动服务」。"</string>
-    <string name="i18n_image" formatted="false">"图片"</string>
-    <string name="i18n_image_set" formatted="false">"图片已设置"</string>
-    <string name="i18n_import" formatted="false">"导入"</string>
-    <string name="i18n_import_appearance" formatted="false">"导入外观设置"</string>
-    <string name="i18n_import_failed_0" formatted="true">"导入失败: %1$s"</string>
-    <string name="i18n_import_layout" formatted="false">"导入布局"</string>
-    <string name="i18n_imported_0" formatted="true">"已导入「%1$s」"</string>
-    <string name="i18n_input_gamepad" formatted="false">"输入手柄"</string>
-    <string name="i18n_input_forwarding_continues_tap_to_retur" formatted="false">"输入转发服务运行中，点按打开应用"</string>
-    <string name="i18n_instant" formatted="false">"即时"</string>
-    <string name="i18n_integrated_d_pad" formatted="false">"一体十字键"</string>
-    <string name="i18n_integrated_d_pad_custom_keypad" formatted="false">"一体十字键/自定义按键盘"</string>
-    <string name="i18n_intensity_0" formatted="true">"强度: %1$d"</string>
-    <string name="i18n_intensity_128" formatted="false">"强度: 128"</string>
-    <string name="i18n_intensity_64" formatted="false">"强度: 64"</string>
-    <string name="i18n_invalid_ip_address_format" formatted="false">"IP 地址格式无效"</string>
-    <string name="i18n_invert_horizontal_scroll" formatted="false">"反转横向滚动"</string>
-    <string name="i18n_invert_vertical_scroll" formatted="false">"反转纵向滚动"</string>
-    <string name="i18n_inverted_portrait" formatted="false">"倒置竖屏"</string>
-    <string name="i18n_ip_address" formatted="false">"IP 地址"</string>
-    <string name="i18n_keep_screen_on" formatted="false">"屏幕常亮"</string>
-    <string name="i18n_key_press" formatted="false">"按键按下"</string>
-    <string name="i18n_key_release" formatted="false">"按键抬起"</string>
-    <string name="i18n_keyboard" formatted="false">"键盘"</string>
-    <string name="i18n_keyboard_0" formatted="false">"键盘：0"</string>
-    <string name="i18n_keyboard_0046e9" formatted="false">"键盘：\\"</string>
-    <string name="i18n_keyboard_06d5f0" formatted="false">"键盘：`"</string>
-    <string name="i18n_keyboard_072e9b" formatted="false">"键盘：/"</string>
-    <string name="i18n_keyboard_07bb03" formatted="false">"键盘：↑"</string>
-    <string name="i18n_keyboard_1" formatted="false">"键盘：1"</string>
-    <string name="i18n_keyboard_2" formatted="false">"键盘：2"</string>
-    <string name="i18n_keyboard_3" formatted="false">"键盘：3"</string>
-    <string name="i18n_keyboard_4" formatted="false">"键盘：4"</string>
-    <string name="i18n_keyboard_41fe99" formatted="false">"键盘：."</string>
-    <string name="i18n_keyboard_47e933" formatted="false">"键盘：["</string>
-    <string name="i18n_keyboard_5" formatted="false">"键盘：5"</string>
-    <string name="i18n_keyboard_6" formatted="false">"键盘：6"</string>
-    <string name="i18n_keyboard_6adcde" formatted="false">"键盘：,"</string>
-    <string name="i18n_keyboard_7" formatted="false">"键盘：7"</string>
-    <string name="i18n_keyboard_743bab" formatted="false">"键盘：-"</string>
-    <string name="i18n_keyboard_7484ad" formatted="false">"键盘：↓"</string>
-    <string name="i18n_keyboard_75eb76" formatted="false">"键盘：]"</string>
-    <string name="i18n_keyboard_8" formatted="false">"键盘：8"</string>
-    <string name="i18n_keyboard_9" formatted="false">"键盘：9"</string>
-    <string name="i18n_keyboard_a" formatted="false">"键盘：A"</string>
-    <string name="i18n_keyboard_a77d53" formatted="false">"键盘：;"</string>
-    <string name="i18n_keyboard_altgr" formatted="false">"键盘：AltGr"</string>
-    <string name="i18n_keyboard_b" formatted="false">"键盘：B"</string>
-    <string name="i18n_keyboard_backspace" formatted="false">"键盘：Bksp"</string>
-    <string name="i18n_keyboard_c" formatted="false">"键盘：C"</string>
-    <string name="i18n_keyboard_c15dcd" formatted="false">"键盘：'"</string>
-    <string name="i18n_keyboard_caps_lock" formatted="false">"键盘：Caps"</string>
-    <string name="i18n_keyboard_d" formatted="false">"键盘：D"</string>
-    <string name="i18n_keyboard_d4a2fd" formatted="false">"键盘：←"</string>
-    <string name="i18n_keyboard_delete" formatted="false">"键盘：Del"</string>
-    <string name="i18n_keyboard_e" formatted="false">"键盘：E"</string>
-    <string name="i18n_keyboard_e013ce" formatted="false">"键盘：→"</string>
-    <string name="i18n_keyboard_ea7f6d" formatted="false">"键盘：="</string>
-    <string name="i18n_keyboard_enter" formatted="false">"键盘：Enter"</string>
-    <string name="i18n_keyboard_esc" formatted="false">"键盘：Esc"</string>
-    <string name="i18n_keyboard_f" formatted="false">"键盘：F"</string>
-    <string name="i18n_keyboard_f1" formatted="false">"键盘：F1"</string>
-    <string name="i18n_keyboard_f10" formatted="false">"键盘：F10"</string>
-    <string name="i18n_keyboard_f11" formatted="false">"键盘：F11"</string>
-    <string name="i18n_keyboard_f12" formatted="false">"键盘：F12"</string>
-    <string name="i18n_keyboard_f2" formatted="false">"键盘：F2"</string>
-    <string name="i18n_keyboard_f3" formatted="false">"键盘：F3"</string>
-    <string name="i18n_keyboard_f4" formatted="false">"键盘：F4"</string>
-    <string name="i18n_keyboard_f5" formatted="false">"键盘：F5"</string>
-    <string name="i18n_keyboard_f6" formatted="false">"键盘：F6"</string>
-    <string name="i18n_keyboard_f7" formatted="false">"键盘：F7"</string>
-    <string name="i18n_keyboard_f8" formatted="false">"键盘：F8"</string>
-    <string name="i18n_keyboard_f9" formatted="false">"键盘：F9"</string>
-    <string name="i18n_keyboard_g" formatted="false">"键盘：G"</string>
-    <string name="i18n_keyboard_h" formatted="false">"键盘：H"</string>
-    <string name="i18n_keyboard_i" formatted="false">"键盘：I"</string>
-    <string name="i18n_keyboard_j" formatted="false">"键盘：J"</string>
-    <string name="i18n_keyboard_k" formatted="false">"键盘：K"</string>
-    <string name="i18n_keyboard_key_0" formatted="true">"键盘：Key%1$s"</string>
-    <string name="i18n_keyboard_l" formatted="false">"键盘：L"</string>
-    <string name="i18n_keyboard_left_alt" formatted="false">"键盘：LAlt"</string>
-    <string name="i18n_keyboard_left_ctrl" formatted="false">"键盘：LCtrl"</string>
-    <string name="i18n_keyboard_left_shift" formatted="false">"键盘：LShift"</string>
-    <string name="i18n_keyboard_m" formatted="false">"键盘：M"</string>
-    <string name="i18n_keyboard_menu" formatted="false">"键盘：Menu"</string>
-    <string name="i18n_keyboard_n" formatted="false">"键盘：N"</string>
-    <string name="i18n_keyboard_o" formatted="false">"键盘：O"</string>
-    <string name="i18n_keyboard_p" formatted="false">"键盘：P"</string>
-    <string name="i18n_keyboard_q" formatted="false">"键盘：Q"</string>
-    <string name="i18n_keyboard_r" formatted="false">"键盘：R"</string>
-    <string name="i18n_keyboard_right_ctrl" formatted="false">"键盘：RCtrl"</string>
-    <string name="i18n_keyboard_right_shift" formatted="false">"键盘：RShift"</string>
-    <string name="i18n_keyboard_right_win" formatted="false">"键盘：RWin"</string>
-    <string name="i18n_keyboard_s" formatted="false">"键盘：S"</string>
-    <string name="i18n_keyboard_space" formatted="false">"键盘：Space"</string>
-    <string name="i18n_keyboard_t" formatted="false">"键盘：T"</string>
-    <string name="i18n_keyboard_tab" formatted="false">"键盘：Tab"</string>
-    <string name="i18n_keyboard_u" formatted="false">"键盘：U"</string>
-    <string name="i18n_keyboard_v" formatted="false">"键盘：V"</string>
-    <string name="i18n_keyboard_w" formatted="false">"键盘：W"</string>
-    <string name="i18n_keyboard_win" formatted="false">"键盘：Win"</string>
-    <string name="i18n_keyboard_x" formatted="false">"键盘：X"</string>
-    <string name="i18n_keyboard_y" formatted="false">"键盘：Y"</string>
-    <string name="i18n_keyboard_z" formatted="false">"键盘：Z"</string>
-    <string name="i18n_landscape" formatted="false">"横屏"</string>
-    <string name="i18n_language" formatted="false">"语言"</string>
-    <string name="i18n_layout" formatted="false">"布局"</string>
-    <string name="i18n_layout_presets" formatted="false">"布局预设"</string>
-    <string name="i18n_layout_reorder_hint" formatted="false">"长按布局卡片并拖动，可调整布局顺序"</string>
-    <string name="i18n_left" formatted="false">"向左"</string>
-    <string name="i18n_left_3e0a82" formatted="false">"左方向"</string>
-    <string name="i18n_left_a090d7" formatted="false">"左:"</string>
-    <string name="i18n_left_button_drag" formatted="false">"左键拖拽"</string>
-    <string name="i18n_left_click" formatted="false">"左键点击"</string>
-    <string name="i18n_left_d2aff1" formatted="false">"左"</string>
-    <string name="i18n_left_stick" formatted="false">"左摇杆"</string>
-    <string name="i18n_left_stick_click" formatted="false">"左摇杆按下"</string>
-    <string name="i18n_linear_trigger" formatted="false">"线性扳机"</string>
-    <string name="i18n_linear_trigger_wireframe" formatted="false">"- 线性扳机线框"</string>
-    <string name="i18n_linear_trigger_with_vibration" formatted="false">"带有震动的线性扳机"</string>
-    <string name="i18n_loaded_0" formatted="true">"已加载「%1$s」"</string>
-    <string name="i18n_local_ip_0" formatted="true">"本机 IP: %1$s"</string>
-    <string name="i18n_local_virtual_gamepad_is_ready" formatted="false">"本机虚拟手柄已就绪"</string>
-    <string name="i18n_long_press" formatted="false">"长按"</string>
-    <string name="i18n_mapped_keys" formatted="false">"映射键值"</string>
-    <string name="i18n_max_icon_size_0_sp" formatted="true">"最大图标大小: %1$dsp"</string>
-    <string name="i18n_max_icon_size_28sp" formatted="false">"最大图标大小: 28sp"</string>
-    <string name="i18n_max_icon_size_unlimited" formatted="false">"最大图标大小: 无限"</string>
-    <string name="i18n_menu" formatted="false">"菜单"</string>
-    <string name="i18n_mic_mute" formatted="false">"麦克风静音"</string>
-    <string name="i18n_middle_button_drag" formatted="false">"中键拖拽"</string>
-    <string name="i18n_middle_click" formatted="false">"中键点击"</string>
-    <string name="i18n_miscellaneous" formatted="false">"杂项"</string>
-    <string name="i18n_motion" formatted="false">"体感"</string>
-    <string name="i18n_motion_orientation" formatted="false">"体感握持方向"</string>
-    <string name="i18n_motion_orientation_is_locked_by_layout_0" formatted="true">"体感握持方向被布局「%1$s」锁定"</string>
-    <string name="i18n_motion_source" formatted="false">"体感来源"</string>
-    <string name="i18n_mouse" formatted="false">"鼠标"</string>
-    <string name="i18n_mouse_back" formatted="false">"鼠标：后退"</string>
-    <string name="i18n_mouse_forward" formatted="false">"鼠标：前进"</string>
-    <string name="i18n_mouse_left_button" formatted="false">"鼠标：左键"</string>
-    <string name="i18n_mouse_lmb" formatted="false">"鼠标：LMB"</string>
-    <string name="i18n_mouse_middle_button" formatted="false">"鼠标：中键"</string>
-    <string name="i18n_mouse_mmb" formatted="false">"鼠标：MMB"</string>
-    <string name="i18n_mouse_right_button" formatted="false">"鼠标：右键"</string>
-    <string name="i18n_mouse_rmb" formatted="false">"鼠标：RMB"</string>
-    <string name="i18n_mouse_sensitivity" formatted="false">"鼠标灵敏度"</string>
-    <string name="i18n_move_cursor" formatted="false">"移动光标"</string>
-    <string name="i18n_new" formatted="false">"新建"</string>
-    <string name="i18n_new_layout" formatted="false">"新建布局"</string>
-    <string name="i18n_no_available_network_interface" formatted="false">"未找到可用网卡"</string>
-    <string name="i18n_no_gamepad" formatted="false">"不使用手柄"</string>
-    <string name="i18n_no_motion" formatted="false">"不使用体感"</string>
-    <string name="i18n_non_linear_trigger" formatted="false">"非线性扳机"</string>
-    <string name="i18n_none" formatted="false">"无"</string>
-    <string name="i18n_not_started" formatted="false">"未启动"</string>
-    <string name="i18n_note_this_app_is_not_emotion_join_qq_gro" formatted="false">"注意：本软件不是Emotion，请进入Q群1045923515以下载正版Emotion"</string>
-    <string name="i18n_about_intro" formatted="false">"把 Android 手机变成一台虚拟游戏手柄 —— 也可以是虚拟键盘和鼠标。支持 WiFi 局域网、USB 直连与蓝牙直连。"</string>
-    <string name="i18n_about_badge_website" formatted="false">"官网"</string>
-    <string name="i18n_about_section_connections" formatted="false">"连接方式"</string>
-    <string name="i18n_about_section_opensource" formatted="false">"开源项目"</string>
-    <string name="i18n_about_section_author" formatted="false">"作者与反馈"</string>
-    <string name="i18n_about_opensource_intro" formatted="false">"GKME 基于以下开源项目构建，感谢每一位贡献者。"</string>
-    <string name="i18n_about_opensource_referenced" formatted="false">"参考与衍生项目"</string>
-    <string name="i18n_about_opensource_libraries" formatted="false">"使用的开源库"</string>
-    <string name="i18n_about_license_notice" formatted="false">"本项目基于 GNU General Public License v3.0 发布。\nCopyright (C) 2026 4zyz4"</string>
-    <string name="i18n_about_unable_to_open_link" formatted="false">"无法打开链接"</string>
-    <!-- 更新检查 -->
-    <string name="i18n_about_check_update" formatted="false">"检查更新"</string>
-    <string name="i18n_update_checking" formatted="false">"正在检查更新…"</string>
-    <string name="i18n_update_available_title" formatted="false">"发现新版本"</string>
-    <string name="i18n_update_available_message" formatted="true">"最新版本 %1$s，当前版本 %2$s。是否前往官网下载？"</string>
-    <string name="i18n_update_go_download" formatted="false">"前往官网下载"</string>
-    <string name="i18n_update_up_to_date" formatted="false">"已是最新版本"</string>
-    <string name="i18n_update_check_failed" formatted="false">"检查更新失败，请检查网络后重试"</string>
-    <string name="i18n_about_connection_wifi" formatted="false">"WiFi 局域网"</string>
-    <string name="i18n_about_connection_wifi_desc" formatted="false">"自动发现或手动输入 IP，UDP + Protobuf 通信"</string>
-    <string name="i18n_about_connection_usb" formatted="false">"USB（ADB）"</string>
-    <string name="i18n_about_connection_usb_desc" formatted="false">"通过 adb forward 直连，无需局域网，延迟更低"</string>
-    <string name="i18n_about_connection_bt" formatted="false">"蓝牙 HID"</string>
-    <string name="i18n_about_connection_bt_desc" formatted="false">"手机模拟蓝牙 HID 手柄，直连电脑或其他手机"</string>
-    <string name="i18n_about_connection_dsu" formatted="false">"Emotion（DSU）"</string>
-    <string name="i18n_about_connection_dsu_desc" formatted="false">"兼容 DecideX Emotion 的 DSU UDP 协议"</string>
-    <string name="i18n_about_connection_local" formatted="false">"本机（Shizuku）"</string>
-    <string name="i18n_about_connection_local_desc" formatted="false">"无需电脑，通过 Shizuku + uinput 创建虚拟手柄"</string>
-    <string name="i18n_about_project_hidmaestro_desc" formatted="false">"虚拟手柄驱动框架"</string>
-    <string name="i18n_about_project_usbip_desc" formatted="false">"电脑端虚拟 HID 设备桥接驱动"</string>
-    <string name="i18n_about_project_moonlight_desc" formatted="false">"DualSense 触摸板识别算法参考"</string>
-    <string name="i18n_about_project_axixi_desc" formatted="false">"实体手柄 USB 驱动来源"</string>
-    <string name="i18n_about_project_vplus_desc" formatted="false">"DS 蓝牙驱动来源"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"实体手柄输入与 HID 访问"</string>
-    <string name="i18n_about_project_hilt_desc" formatted="false">"依赖注入框架"</string>
-    <string name="i18n_about_project_shizuku_desc" formatted="false">"本机 / 被控端虚拟手柄创建授权"</string>
-    <string name="i18n_about_project_bouncycastle_desc" formatted="false">"网页手柄 HTTPS 的运行时自签名证书"</string>
-    <string name="i18n_ok" formatted="false">"确定"</string>
-    <string name="i18n_one_finger_swipe" formatted="false">"单指滑动"</string>
-    <string name="i18n_open_settings" formatted="false">"去开启"</string>
-    <string name="i18n_open_shizuku" formatted="false">"打开 Shizuku"</string>
-    <string name="i18n_open_the_app_to_exit_floating_mode" formatted="false">"点击返回应用即可退出悬浮模式"</string>
-    <string name="i18n_outline_color" formatted="false">"轮廓颜色"</string>
-    <string name="i18n_outline_width" formatted="false">"轮廓粗细"</string>
-    <string name="i18n_outline_width_0" formatted="true">"轮廓粗细: %1$d"</string>
-    <string name="i18n_output_distance" formatted="false">"输出距离 -&gt;"</string>
-    <string name="i18n_overlap_selection_hint" formatted="false">"多个控件重叠，请选择要编辑的控件"</string>
-    <string name="i18n_overlap_selection_title" formatted="false">"选择控件"</string>
-    <string name="i18n_overlap_trigger" formatted="false">"重叠区域触发"</string>
-    <string name="i18n_overlay_permission_is_required_for_float" formatted="false">"需要悬浮窗权限才能使用悬浮模式"</string>
-    <string name="i18n_persistent_notification_while_controlled" formatted="false">"被控端运行期间的常驻通知，用于防止后台被系统清理"</string>
-    <string name="i18n_persistent_notification_while_floating_m" formatted="false">"悬浮模式运行期间的常驻通知"</string>
-    <string name="i18n_persistent_notification_while_running_in_t" formatted="false">"会话运行期间的常驻通知，用于防止后台被系统清理"</string>
-    <string name="i18n_phone_gyro" formatted="false">"手机陀螺仪"</string>
-    <string name="i18n_phone_motor" formatted="false">"手机马达"</string>
-    <string name="i18n_phone_speaker" formatted="false">"手机扬声器"</string>
-    <string name="i18n_physical_gamepad" formatted="false">"实体手柄"</string>
-    <string name="i18n_pointer_acceleration" formatted="false">"指针加速度"</string>
-    <string name="i18n_precision_touchpad" formatted="false">"精确触摸板（WiFi/USB）"</string>
-    <string name="i18n_polling_rate" formatted="false">"轮询率"</string>
-    <string name="i18n_port_0_is_in_use_a_service_may_already_b" formatted="true">"端口 %1$s 被占用，可能已有服务在运行"</string>
-    <string name="i18n_port_0_is_in_use_another_instance_may_al" formatted="true">"端口 %1$s 被占用，可能另一个实例已在运行"</string>
-    <string name="i18n_portrait" formatted="false">"竖屏"</string>
-    <string name="i18n_press" formatted="false">"按下"</string>
-    <string name="i18n_press_back_or_use_the_back_gesture_to_ex" formatted="false">"使用返回键或返回手势退出"</string>
-    <string name="i18n_preview" formatted="false">"预览"</string>
-    <string name="i18n_reconnecting_to_paired_device" formatted="false">"正在自动回连已配对设备…"</string>
-    <string name="i18n_refresh" formatted="false">"刷新"</string>
-    <string name="i18n_registering_hid_profile" formatted="false">"正在注册 HID 配置文件…"</string>
-    <string name="i18n_reject" formatted="false">"拒绝"</string>
-    <string name="i18n_release" formatted="false">"松开"</string>
-    <string name="i18n_rename" formatted="false">"重命名"</string>
-    <string name="i18n_renamed_to_0" formatted="true">"已重命名为「%1$s」"</string>
-    <string name="i18n_request_permission" formatted="false">"申请授权"</string>
-    <string name="i18n_reset" formatted="false">"重置"</string>
-    <string name="i18n_reset_to_straight_line" formatted="false">"重置为直线"</string>
-    <string name="i18n_restore_built_in_layout_0_to_defaults" formatted="true">"确定将内置布局「%1$s」恢复为默认？"</string>
-    <string name="i18n_restore_defaults" formatted="false">"恢复默认"</string>
-    <string name="i18n_restored_0_to_defaults" formatted="true">"已恢复「%1$s」为默认"</string>
-    <string name="i18n_right" formatted="false">"右"</string>
-    <string name="i18n_right_1f0051" formatted="false">"右:"</string>
-    <string name="i18n_right_6a21ce" formatted="false">"向右"</string>
-    <string name="i18n_right_b45922" formatted="false">"右方向"</string>
-    <string name="i18n_right_button_drag" formatted="false">"右键拖拽"</string>
-    <string name="i18n_right_click" formatted="false">"右键点击"</string>
-    <string name="i18n_right_stick" formatted="false">"右摇杆"</string>
-    <string name="i18n_right_stick_click" formatted="false">"右摇杆按下"</string>
-    <string name="i18n_roll" formatted="false">"滚转"</string>
-    <string name="i18n_save" formatted="false">"保存"</string>
-    <string name="i18n_scanning" formatted="false">"正在扫描…"</string>
-    <string name="i18n_screen_off_mode" formatted="false">"息屏模式"</string>
-    <string name="i18n_scroll" formatted="false">"滚动"</string>
-    <string name="i18n_scroll_sensitivity" formatted="false">"滚动灵敏度"</string>
-    <string name="i18n_select" formatted="false">"选择"</string>
-    <string name="i18n_select_background_image" formatted="false">"选择背景图片"</string>
-    <string name="i18n_select_base_image" formatted="false">"选择底座图片"</string>
-    <string name="i18n_select_button_image" formatted="false">"选择按钮图片"</string>
-    <string name="i18n_select_color" formatted="false">"选择颜色"</string>
-    <string name="i18n_select_image" formatted="false">"选择图片"</string>
-    <string name="i18n_select_mapped_key" formatted="false">"选择映射键值"</string>
-    <string name="i18n_select_network_interface" formatted="false">"选择网卡"</string>
-    <string name="i18n_select_stick_cap_image" formatted="false">"选择摇杆帽图片"</string>
-    <string name="i18n_select_touchpad_image" formatted="false">"选择触摸板图片"</string>
-    <string name="i18n_selected_controls_count" formatted="true">"已选择 %1$d 个控件"</string>
-    <string name="i18n_sensitivity" formatted="false">"灵敏度"</string>
-    <string name="i18n_sensitivity_a072e4" formatted="false">"灵敏度(%)"</string>
-    <string name="i18n_sensitivity_curve" formatted="false">"灵敏度曲线"</string>
-    <string name="i18n_service_error_0" formatted="true">"服务异常: %1$s"</string>
-    <string name="i18n_service_information" formatted="false">"服务信息"</string>
-    <string name="i18n_service_started_waiting_for_connection" formatted="false">"服务已启动，等待连接…"</string>
-    <string name="i18n_settings_button" formatted="false">"设置按钮"</string>
-    <string name="i18n_share" formatted="false">"分享"</string>
-    <string name="i18n_shizuku_authorization_failed_grant_permi" formatted="false">"Shizuku 授权失败，请在 Shizuku 中手动授权后重试"</string>
-    <string name="i18n_shizuku_environment" formatted="false">"Shizuku 环境"</string>
-    <string name="i18n_shizuku_initialization_failed_0" formatted="true">"Shizuku 初始化失败: %1$s"</string>
-    <string name="i18n_shizuku_is_too_old_please_update_it" formatted="false">"Shizuku 版本过低，请升级 Shizuku"</string>
-    <string name="i18n_shizuku_not_authorized" formatted="false">"Shizuku 未授权"</string>
-    <string name="i18n_shizuku_not_running" formatted="false">"Shizuku 未运行"</string>
-    <string name="i18n_shizuku_permission_denied" formatted="false">"Shizuku 权限被拒绝"</string>
-    <string name="i18n_shizuku_service_is_in_an_unexpected_stat" formatted="false">"Shizuku 服务状态异常，请重启手机后重试"</string>
-    <string name="i18n_shizuku_stopped" formatted="false">"Shizuku 已停止"</string>
-    <string name="i18n_show_hide_floating_button" formatted="false">"显示/隐藏悬浮按钮"</string>
-    <string name="i18n_single_tap" formatted="false">"单击"</string>
-    <string name="i18n_size" formatted="false">"大小"</string>
-    <string name="i18n_solid_color" formatted="false">"纯色"</string>
-    <string name="i18n_sound_device_0" formatted="true">"声音设备%1$s"</string>
-    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"开源地址：https://github.com/4zyz4/gkme\n"</string>
-    <string name="i18n_sponsor" formatted="false">"赞助"</string>
-    <string name="i18n_square" formatted="false">"方形"</string>
-    <string name="i18n_start_service" formatted="false">"启动服务"</string>
-    <string name="i18n_start_service_automatically_when_the_app" formatted="false">"应用打开时自动启动服务"</string>
-    <string name="i18n_starting_service" formatted="false">"启动服务…"</string>
-    <string name="i18n_starting_service_7b3971" formatted="false">"正在启动服务…"</string>
-    <string name="i18n_starting_shizuku_user_service" formatted="false">"正在启动 Shizuku 用户服务…"</string>
-    <string name="i18n_status_text_color" formatted="false">"状态文本颜色"</string>
-    <string name="i18n_stick" formatted="false">"摇杆"</string>
-    <string name="i18n_stick_cap" formatted="false">"- 摇杆帽"</string>
-    <string name="i18n_stick_cap_color" formatted="false">"摇杆帽颜色"</string>
-    <string name="i18n_stick_cap_outline_color" formatted="false">"摇杆帽轮廓颜色"</string>
-    <string name="i18n_stick_cap_outline_width" formatted="false">"摇杆帽轮廓粗细"</string>
-    <string name="i18n_stick_cap_outline_width_0" formatted="true">"摇杆帽轮廓粗细: %1$d"</string>
-    <string name="i18n_stop" formatted="false">"停止"</string>
-    <string name="i18n_stop_service" formatted="false">"停止服务"</string>
-    <string name="i18n_stop_the_service_first" formatted="false">"请先停止服务"</string>
-    <string name="i18n_supported" formatted="false">"支持"</string>
-    <string name="i18n_swap_left_right_adaptive_triggers" formatted="false">"交换左右自适应扳机"</string>
-    <string name="i18n_swap_left_right_motors" formatted="false">"交换左右马达"</string>
-    <string name="i18n_swipe_direction" formatted="false">"滑动方向"</string>
-    <string name="i18n_swipe_threshold" formatted="false">"滑动判定距离"</string>
-    <string name="i18n_swipe_trigger" formatted="false">"滑动触发"</string>
-    <string name="i18n_switch_gamepad" formatted="false">"Switch 手柄"</string>
-    <string name="i18n_switch_target_platform" formatted="false">"切换目标平台"</string>
-    <string name="i18n_system_default" formatted="false">"系统默认"</string>
-    <string name="i18n_system_effect" formatted="false">"系统效果"</string>
-    <string name="i18n_tap" formatted="false">"轻触"</string>
-    <string name="i18n_tap_anywhere_to_exit" formatted="false">"点击任意处退出"</string>
-    <string name="i18n_target_platform" formatted="false">"目标平台"</string>
-    <string name="i18n_test" formatted="false">"测试"</string>
-    <string name="i18n_thank_you_for_your_support" formatted="false">"感谢您的支持！"</string>
-    <string name="i18n_the_current_screen_orientation_swaps_the" formatted="false">"当前屏幕方向会交换竖屏和倒置竖屏的效果"</string>
-    <string name="i18n_the_saved_paired_device_will_be_removed" formatted="false">"将删除已保存的配对设备，是否继续？"</string>
-    <string name="i18n_this_device" formatted="false">"本机"</string>
-    <string name="i18n_this_device_does_not_support_hd_vibratio" formatted="false">"本机不支持 HD 震动"</string>
-    <string name="i18n_three_finger_swipe" formatted="false">"三指滑动"</string>
-    <string name="i18n_three_finger_tap" formatted="false">"三指点击"</string>
-    <string name="i18n_tick" formatted="false">"滴答"</string>
-    <string name="i18n_top_left" formatted="false">"左上"</string>
-    <string name="i18n_top_left_07092c" formatted="false">"左上方向"</string>
-    <string name="i18n_top_right" formatted="false">"右上"</string>
-    <string name="i18n_top_right_a52f17" formatted="false">"右上方向"</string>
-    <string name="i18n_touchpad" formatted="false">"触摸板"</string>
-    <string name="i18n_touchpad_color" formatted="false">"触摸板颜色"</string>
-    <string name="i18n_touchpad_gamepad" formatted="false">"触摸板（手柄）"</string>
-    <string name="i18n_touchpad_mapping" formatted="false">"触摸板映射"</string>
-    <string name="i18n_touchpad_mode" formatted="false">"触摸板模式"</string>
-    <string name="i18n_touchpad_mouse" formatted="false">"触摸板（鼠标）"</string>
-    <string name="i18n_touchpad_outline_width_0" formatted="true">"触摸板轮廓粗细: %1$d"</string>
-    <string name="i18n_travel" formatted="false">"行程"</string>
-    <string name="i18n_trigger" formatted="false">"扳机"</string>
-    <string name="i18n_trigger_area" formatted="false">"- 触发区域"</string>
-    <string name="i18n_trigger_area_color" formatted="false">"触发区域颜色"</string>
-    <string name="i18n_trigger_area_outline_color" formatted="false">"触发区域轮廓颜色"</string>
-    <string name="i18n_trigger_area_outline_width" formatted="false">"触发区域轮廓粗细"</string>
-    <string name="i18n_trigger_area_outline_width_0" formatted="true">"触发区域轮廓粗细: %1$d"</string>
-    <string name="i18n_trigger_area_width" formatted="false">"触发区域粗细"</string>
-    <string name="i18n_trigger_area_width_0" formatted="true">"触发区域粗细: %1$d"</string>
-    <string name="i18n_trigger_travel" formatted="false">"扳机行程"</string>
-    <string name="i18n_trigger_when_rectangles_overlap" formatted="false">"触发矩形区域重叠触发"</string>
-    <string name="i18n_try_to_connect" formatted="false">"尝试连接"</string>
-    <string name="i18n_turn_on_bluetooth_to_use_bluetooth_mode" formatted="false">"需要开启蓝牙才能使用蓝牙模式"</string>
-    <string name="i18n_two_finger_swipe" formatted="false">"双指滑动"</string>
-    <string name="i18n_two_finger_tap" formatted="false">"双指点击"</string>
-    <string name="i18n_universal_keyboard_mouse" formatted="false">"通用键鼠"</string>
-    <string name="i18n_unmapped" formatted="false">"未映射"</string>
-    <string name="i18n_unpair" formatted="false">"取消配对"</string>
-    <string name="i18n_unpair_from_0_you_will_need_to_pair_agai" formatted="true">"确定取消与「%1$s」的配对？下次连接需要重新配对。"</string>
-    <string name="i18n_unspecified" formatted="false">"不指定"</string>
-    <string name="i18n_unsupported" formatted="false">"不支持"</string>
-    <string name="i18n_up" formatted="false">"上"</string>
-    <string name="i18n_up_00d5a2" formatted="false">"向上"</string>
-    <string name="i18n_up_3f99c7" formatted="false">"上方向"</string>
-    <string name="i18n_usb_device_access_is_blocked_by_system_p" formatted="false">"USB 设备被系统策略禁止访问"</string>
-    <string name="i18n_usb_driver_axixi" formatted="false">"USB驱动·阿西西"</string>
-    <string name="i18n_use_controller_led_color" formatted="false">"使用控制LED颜色"</string>
-    <string name="i18n_used_to_activate_the_gyro" formatted="false">"用于激活陀螺仪"</string>
-    <string name="i18n_used_to_activate_the_gyro_hint" formatted="false">"开启后，当「陀螺仪激活方式」为按住按钮时，按住此控件即可启用体感。"</string>
-    <string name="i18n_version_0" formatted="true">"版本 %1$s"</string>
-    <string name="i18n_vertical" formatted="false">"竖放"</string>
-    <string name="i18n_vibration" formatted="false">"震动"</string>
-    <string name="i18n_vibration_device" formatted="false">"震动设备"</string>
-    <string name="i18n_virtual_gamepad_creation_error_0" formatted="true">"创建虚拟手柄异常: %1$s"</string>
-    <string name="i18n_virtual_gamepad_is_ready" formatted="false">"虚拟手柄已就绪"</string>
-    <string name="i18n_virtual_key" formatted="false">"虚拟键"</string>
-    <string name="i18n_virtual_key_release" formatted="false">"虚拟键释放"</string>
-    <string name="i18n_voice_coil" formatted="false">"音圈马达"</string>
-    <string name="i18n_voice_coil_status" formatted="false">"音圈马达状态"</string>
-    <string name="i18n_volume" formatted="false">"音量 +"</string>
-    <string name="i18n_volume_80d5c3" formatted="false">"音量 -"</string>
-    <string name="i18n_volume_key_mapping" formatted="false">"音量键映射"</string>
-    <string name="i18n_volume_keys" formatted="false">"音量键"</string>
-    <string name="i18n_waiting_for_host_connection" formatted="false">"等待主机连接…"</string>
-    <string name="i18n_waiting_for_host_phone_is_discoverable_b" formatted="false">"等待主机连接 — 手机可被发现 (蓝牙)"</string>
-    <string name="i18n_web_browser" formatted="false">"Web 浏览器"</string>
-    <string name="i18n_web_gamepad" formatted="false">"网页手柄"</string>
-    <string name="i18n_web_gamepad_qr_code" formatted="false">"网页手柄二维码"</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="i18n_0_available_connections" formatted="true" tools:ignore="PluralsCandidate">"%1$d available connections"</string>
+    <string name="i18n_0_motor" formatted="true">"%1$s motor"</string>
+    <string name="i18n_0_motors" formatted="true" tools:ignore="PluralsCandidate">"%1$d motors"</string>
+    <string name="i18n_0_trigger" formatted="true">"%1$s trigger"</string>
+    <string name="i18n_1_open_settings_about_phone_and_tap_buil" formatted="false">"1. Open Settings → About phone and tap Build number 7 times to enable Developer options.\n\n"</string>
+    <string name="i18n_2_open_developer_options_and_enable_usb" formatted="false">"2. Open Developer options and enable USB debugging.\n\n"</string>
+    <string name="i18n_4_way" formatted="false">"4-way"</string>
+    <string name="i18n_8_way" formatted="false">"8-way"</string>
+    <string name="i18n_about" formatted="false">"About"</string>
+    <string name="i18n_active_opacity" formatted="false">"Active opacity (%)"</string>
+    <string name="i18n_adaptive_trigger" formatted="false">"Adaptive trigger"</string>
+    <string name="i18n_adaptive_trigger_device" formatted="false">"Adaptive trigger device"</string>
+    <string name="i18n_add" formatted="false">"+ Add"</string>
+    <string name="i18n_add_b58c75" formatted="false">"Add"</string>
+    <string name="i18n_add_control" formatted="false">"Add control"</string>
+    <string name="i18n_adjust" formatted="false">" Adjust"</string>
+    <string name="i18n_adjust_d198bf" formatted="false">"Adjust"</string>
+    <string name="i18n_always_on" formatted="false">"Always on"</string>
+    <string name="i18n_android_gamepad_only" formatted="false">"Android gamepad only"</string>
+    <string name="i18n_anti_dead_zone" formatted="false">"Anti-dead zone (%)"</string>
+    <string name="i18n_app_icon" formatted="false">"App icon"</string>
+    <string name="i18n_appearance" formatted="false">"Appearance"</string>
+    <string name="i18n_appearance_exported" formatted="false">"Appearance exported"</string>
+    <string name="i18n_appearance_imported" formatted="false">"Appearance imported"</string>
+    <string name="i18n_area_color" formatted="false">"Area color"</string>
+    <string name="i18n_area_height" formatted="false">"Area height"</string>
+    <string name="i18n_area_width" formatted="false">"Area width"</string>
+    <string name="i18n_area_width_0" formatted="true">"Area width: %1$d"</string>
+    <string name="i18n_area_width_875556" formatted="false">"Area width"</string>
+    <string name="i18n_audio" formatted="false">"Audio"</string>
+    <string name="i18n_author_4zyz4_qq_group_639317971" formatted="false">"Author: 4zyz4  QQ group: 639317971\n\n"</string>
+    <string name="i18n_authorized" formatted="false">"Authorized"</string>
+    <string name="i18n_joy_con_pair">Paired Joy-Con (experimental)</string>
+    <string name="i18n_auto" formatted="false">"Auto"</string>
+    <string name="i18n_auto_enter_floating_mode" formatted="false">"Auto-enter floating mode"</string>
+    <string name="i18n_auto_hold" formatted="false">"Auto hold"</string>
+    <string name="i18n_available" formatted="false">"Available"</string>
+    <string name="i18n_back" formatted="false">"Back"</string>
+    <string name="i18n_back_button_bottom_left_p4" formatted="false">"Back button bottom left (P4)"</string>
+    <string name="i18n_back_button_bottom_right_p2" formatted="false">"Back button bottom right (P2)"</string>
+    <string name="i18n_back_button_top_left_p3" formatted="false">"Back button top left (P3)"</string>
+    <string name="i18n_back_button_top_right_p1" formatted="false">"Back button top right (P1)"</string>
+    <string name="i18n_background" formatted="false">"Background"</string>
+    <string name="i18n_background_color" formatted="false">"Background color"</string>
+    <string name="i18n_background_mode" formatted="false">"Background mode"</string>
+    <string name="i18n_base" formatted="false">"- Base"</string>
+    <string name="i18n_base_color" formatted="false">"Base color"</string>
+    <string name="i18n_base_direction" formatted="false">"Base direction"</string>
+    <string name="i18n_base_outline_color" formatted="false">"Base outline color"</string>
+    <string name="i18n_base_outline_width" formatted="false">"Base outline width"</string>
+    <string name="i18n_base_outline_width_0" formatted="true">"Base outline width: %1$d"</string>
+    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"bindUserService attempt #%1$s (%2$s, daemon=%3$s)"</string>
+    <string name="i18n_bit_0" formatted="true">"Bit %1$s"</string>
+    <string name="i18n_bluetooth" formatted="false">"Bluetooth"</string>
+    <string name="i18n_bluetooth_error" formatted="false">"Bluetooth error"</string>
+    <string name="i18n_bluetooth_error_0" formatted="true">"Bluetooth error: %1$s"</string>
+    <string name="i18n_bluetooth_hid_requires_android_9" formatted="false">"Bluetooth HID requires Android 9+"</string>
+    <string name="i18n_bluetooth_paired_0" formatted="true">"Bluetooth paired: %1$s"</string>
+    <string name="i18n_bluetooth_permission_is_required_for_blu" formatted="false">"Bluetooth permission is required for Bluetooth mode"</string>
+    <string name="i18n_bottom_left" formatted="false">"Bottom left"</string>
+    <string name="i18n_bottom_left_a289e9" formatted="false">"Bottom left"</string>
+    <string name="i18n_bottom_right" formatted="false">"Bottom right"</string>
+    <string name="i18n_bottom_right_553067" formatted="false">"Bottom right"</string>
+    <string name="i18n_built_in_layouts_cannot_be_deleted" formatted="false">"Built-in layouts cannot be deleted"</string>
+    <string name="i18n_built_in_layouts_cannot_be_renamed" formatted="false">"Built-in layouts cannot be renamed"</string>
+    <string name="i18n_button" formatted="false">"Button"</string>
+    <string name="i18n_button_color" formatted="false">"Button color"</string>
+    <string name="i18n_button_vibration" formatted="false">"Button vibration"</string>
+    <string name="i18n_cancel" formatted="false">"Cancel"</string>
+    <string name="i18n_center" formatted="false">"Center"</string>
+    <string name="i18n_center_shape" formatted="false">"Center shape"</string>
+    <string name="i18n_center_size" formatted="false">"Center area size (%)"</string>
+    <string name="i18n_circle" formatted="false">"Circle"</string>
+    <string name="i18n_clear" formatted="false">"Clear"</string>
+    <string name="i18n_clear_selection" formatted="false">"Clear selection"</string>
+    <string name="i18n_clockwise" formatted="false">"Clockwise"</string>
+    <string name="i18n_close" formatted="false">"Close"</string>
+    <string name="i18n_collapse_expand_panel" formatted="false">"Collapse/expand panel"</string>
+    <string name="i18n_combo_interval" formatted="false">"Press interval"</string>
+    <string name="i18n_combo_timing" formatted="false">"Chord timing"</string>
+    <string name="i18n_combo_timing_custom" formatted="false">"Custom interval"</string>
+    <string name="i18n_combo_timing_framed" formatted="false">"Frame by frame"</string>
+    <string name="i18n_combo_timing_simultaneous" formatted="false">"Simultaneous"</string>
+    <string name="i18n_confirm" formatted="false">"Confirm"</string>
+    <string name="i18n_confirm_and_go_back" formatted="false">"Confirm and go back"</string>
+    <string name="i18n_connect" formatted="false">"Connect"</string>
+    <string name="i18n_connect_manually" formatted="false">"Connect manually"</string>
+    <string name="i18n_connected" formatted="false">"Connected"</string>
+    <string name="i18n_connected_0" formatted="true">"Connected: %1$s"</string>
+    <string name="i18n_connected_bluetooth" formatted="false">"Connected (Bluetooth)"</string>
+    <string name="i18n_connected_emotion_compatible" formatted="false">"Connected (Emotion compatible)"</string>
+    <string name="i18n_connected_usb" formatted="false">"Connected (USB)"</string>
+    <string name="i18n_connected_wifi" formatted="false">"Connected (WiFi)"</string>
+    <string name="i18n_connecting" formatted="false">"Connecting…"</string>
+    <string name="i18n_connecting_0" formatted="true">"Connecting: %1$s…"</string>
+    <string name="i18n_connecting_to_0" formatted="true">"Connecting to %1$s…"</string>
+    <string name="i18n_connection_failed_0_1" formatted="true">"Connection failed: %1$s (%2$s)"</string>
+    <string name="i18n_connection_lost_0" formatted="true">"Connection lost: %1$s"</string>
+    <string name="i18n_connection_method" formatted="false">"Connection method"</string>
+    <string name="i18n_context" formatted="false">"Context"</string>
+    <string name="i18n_control_color" formatted="false">"Control color"</string>
+    <string name="i18n_control_outline_color" formatted="false">"Control outline color"</string>
+    <string name="i18n_control_outline_width" formatted="false">"Control outline width"</string>
+    <string name="i18n_control_outline_width_0" formatted="true">"Control outline width: %1$d"</string>
+    <string name="i18n_control_type" formatted="false">"Control type"</string>
+    <string name="i18n_controlled_mode" formatted="false">"Controlled mode"</string>
+    <string name="i18n_controlled_mode_5bf179" formatted="false">"Controlled mode"</string>
+    <string name="i18n_controller_audio" formatted="false">"Controller audio"</string>
+    <string name="i18n_controller_audio_output" formatted="false">"Controller audio output"</string>
+    <string name="i18n_forward_microphone" formatted="false">"Forward microphone"</string>
+    <string name="i18n_microphone" formatted="false">"Microphone"</string>
+    <string name="i18n_microphone_permission_is_required" formatted="false">"Microphone permission is required to forward the microphone"</string>
+    <string name="i18n_controller_led" formatted="false">"Controller LED"</string>
+    <string name="i18n_controller_mode" formatted="false">"Controller mode"</string>
+    <string name="i18n_coordinate_system" formatted="false">"Coordinate system"</string>
+    <string name="i18n_copied_as_0" formatted="true">"Copied as \"%1$s\""</string>
+    <string name="i18n_copy_0" formatted="true">"Copy_%1$s"</string>
+    <string name="i18n_copy_79d3ab" formatted="false">"Copy"</string>
+    <string name="i18n_copy_layout" formatted="false">"Copy layout"</string>
+    <string name="i18n_counterclockwise" formatted="false">"Counterclockwise"</string>
+    <string name="i18n_create" formatted="false">"Create"</string>
+    <string name="i18n_created_0" formatted="true">"Created \"%1$s\""</string>
+    <string name="i18n_creating_virtual_gamepad" formatted="false">"Creating virtual gamepad…"</string>
+    <string name="i18n_current_preset_0" formatted="true">"Current preset: %1$s"</string>
+    <string name="i18n_custom" formatted="false">"Custom"</string>
+    <string name="i18n_custom_circle" formatted="false">"Custom (circle)"</string>
+    <string name="i18n_custom_keypad" formatted="false">"Custom keypad"</string>
+    <string name="i18n_custom_rectangle" formatted="false">"Custom (rectangle)"</string>
+    <string name="i18n_d_pad_down" formatted="false">"D-pad Down"</string>
+    <string name="i18n_d_pad_left" formatted="false">"D-pad Left"</string>
+    <string name="i18n_d_pad_right" formatted="false">"D-pad Right"</string>
+    <string name="i18n_d_pad_up" formatted="false">"D-pad Up"</string>
+    <string name="i18n_dead_zone" formatted="false">"Dead zone (%)"</string>
+    <string name="i18n_default_device" formatted="false">"Default device"</string>
+    <string name="i18n_delayed" formatted="false">"Delayed"</string>
+    <string name="i18n_delete" formatted="false">"Delete"</string>
+    <string name="i18n_delete_0" formatted="true">"Delete \"%1$s\"?"</string>
+    <string name="i18n_delete_all_selected" formatted="false">"Delete all"</string>
+    <string name="i18n_delete_control" formatted="false">"Delete control"</string>
+    <string name="i18n_delete_preset" formatted="false">"Delete preset"</string>
+    <string name="i18n_delete_selected_controls" formatted="true">"Delete the %1$d selected controls?"</string>
+    <string name="i18n_delete_selected_point" formatted="false">"Delete selected point"</string>
+    <string name="i18n_delete_this_control" formatted="false">"Delete this control?"</string>
+    <string name="i18n_detect" formatted="false">"Detect"</string>
+    <string name="i18n_detect_gamepad_again" formatted="false">"Detect gamepad again"</string>
+    <string name="i18n_device_found_0" formatted="true">"Device found: %1$s"</string>
+    <string name="i18n_direction_mode" formatted="false">"Direction mode"</string>
+    <string name="i18n_discard" formatted="false">"Discard"</string>
+    <string name="i18n_discard_changes" formatted="false">"Discard changes"</string>
+    <string name="i18n_discard_changes_17a8d0" formatted="false">"Discard changes?"</string>
+    <string name="i18n_discard_the_current_layout_changes" formatted="false">"Discard the current layout changes?"</string>
+    <string name="i18n_disconnect" formatted="false">"Disconnect"</string>
+    <string name="i18n_disconnected" formatted="false">"Disconnected"</string>
+    <string name="i18n_disconnected_7f3a55" formatted="false">"Disconnected"</string>
+    <string name="i18n_disconnected_8439c1" formatted="false">"Disconnected"</string>
+    <string name="i18n_disconnected_reconnecting" formatted="false">"Disconnected, reconnecting…"</string>
+    <string name="i18n_disconnected_waiting_to_reconnect" formatted="false">"Disconnected, waiting to reconnect…"</string>
+    <string name="i18n_display_text" formatted="false">"Display text"</string>
+    <string name="i18n_double_tap_center" formatted="false">"Double-tap center"</string>
+    <string name="i18n_double_tap_press" formatted="false">"Double-tap press"</string>
+    <string name="i18n_double_tap_then_drag" formatted="false">"Double-tap then drag"</string>
+    <string name="i18n_down" formatted="false">"Down"</string>
+    <string name="i18n_down_c4557f" formatted="false">"Down"</string>
+    <string name="i18n_down_c761f5" formatted="false">"Down"</string>
+    <string name="i18n_download_shizuku" formatted="false">"Download Shizuku"</string>
+    <string name="i18n_driver" formatted="false">"Driver"</string>
+    <string name="i18n_ds_gamepad" formatted="false">"DS gamepad"</string>
+    <string name="i18n_dualsense_bluetooth" formatted="false">"DualSense Bluetooth"</string>
+    <string name="i18n_duration_0_ms" formatted="true">"Duration: %1$dms"</string>
+    <string name="i18n_duration_20ms" formatted="false">"Duration: 20ms"</string>
+    <string name="i18n_duration_50ms" formatted="false">"Duration: 50ms"</string>
+    <string name="i18n_dynamic" formatted="false">"Dynamic"</string>
+    <string name="i18n_edit" formatted="false">"Edit"</string>
+    <string name="i18n_emotion_error_0" formatted="true">"Emotion error: %1$s"</string>
+    <string name="i18n_emulate_linear_trigger" formatted="false">"Emulate linear trigger"</string>
+    <string name="i18n_emulated_gamepad_type" formatted="false">"Emulated gamepad type"</string>
+    <string name="i18n_enable_developer_options_and_usb_debuggi" formatted="false">"Enable Developer options and USB debugging"</string>
+    <string name="i18n_enable_hd_vibration" formatted="false">"Enable HD vibration"</string>
+    <string name="i18n_enable_while_a_specific_button_is_held" formatted="false">"Enable while a specific button is held"</string>
+    <string name="i18n_enter" formatted="false">"Enter"</string>
+    <string name="i18n_enter_a_new_preset_name" formatted="false">"Enter a new preset name"</string>
+    <string name="i18n_enter_preset_name" formatted="false">"Enter preset name"</string>
+    <string name="i18n_exit_controlled_mode" formatted="false">"Exit controlled mode"</string>
+    <string name="i18n_exit_edit_mode_first" formatted="false">"Exit edit mode first"</string>
+    <string name="i18n_exit_editing" formatted="false">"Exit editing"</string>
+    <string name="i18n_exit_floating_mode" formatted="false">"Exit floating mode"</string>
+    <string name="i18n_exited_floating_mode" formatted="false">"Exited floating mode"</string>
+    <string name="i18n_export" formatted="false">"Export"</string>
+    <string name="i18n_export_appearance" formatted="false">"Export appearance"</string>
+    <string name="i18n_export_failed_0" formatted="true">"Export failed: %1$s"</string>
+    <string name="i18n_export_successful" formatted="false">"Export successful"</string>
+    <string name="i18n_extended_touch_area" formatted="false">"- Extended touch area"</string>
+    <string name="i18n_extended_touch_area_dac06c" formatted="false">"Extended touch area"</string>
+    <string name="i18n_failed_to_bind_shizuku_user_service_0" formatted="true">"Failed to bind Shizuku user service: %1$s"</string>
+    <string name="i18n_failed_to_create_virtual_gamepad_code_0" formatted="true">"Failed to create virtual gamepad (code=%1$s); you may need to start Shizuku as root"</string>
+    <string name="i18n_failed_to_get_local_ip_address" formatted="false">"Failed to get local IP address"</string>
+    <string name="i18n_failed_to_load_image_0" formatted="true">"Failed to load image: %1$s"</string>
+    <string name="i18n_failed_to_open_settings_open_developer_o" formatted="false">"Failed to open settings. Open Developer options manually"</string>
+    <string name="i18n_failed_to_read_appearance_profile" formatted="false">"Failed to read appearance profile"</string>
+    <string name="i18n_failed_to_request_shizuku_permission_0" formatted="true">"Failed to request Shizuku permission: %1$s"</string>
+    <string name="i18n_fast_response_mode" formatted="false">"Fast response mode"</string>
+    <string name="i18n_finger_distance" formatted="false">"Finger distance -&gt;"</string>
+    <string name="i18n_flat" formatted="false">"Flat"</string>
+    <string name="i18n_floating_mode" formatted="false">"Floating mode"</string>
+    <string name="i18n_floating_mode_enabled_tap_the_floating_b" formatted="false">"Floating mode enabled. Tap the floating button to show or hide"</string>
+    <string name="i18n_floating_mode_is_running" formatted="false">"Floating mode is running"</string>
+    <string name="i18n_floating_opacity" formatted="false">"Floating opacity"</string>
+    <string name="i18n_follow_area_opacity" formatted="false">"Follow-area opacity (%)"</string>
+    <string name="i18n_follow_inside_rectangle" formatted="false">"Follow inside rectangle"</string>
+    <string name="i18n_frequency_0_1_hz" formatted="true">"Frequency: %1$d (%2$dHz)"</string>
+    <string name="i18n_frequency_56" formatted="false">"Frequency: 56"</string>
+    <string name="i18n_full_controller" formatted="false">"Full controller"</string>
+    <string name="i18n_game_vibration" formatted="false">"Game vibration"</string>
+    <string name="i18n_gamepad" formatted="false">"Gamepad"</string>
+    <string name="i18n_gamepad_0" formatted="true">"Gamepad %1$d"</string>
+    <string name="i18n_gamepad_a" formatted="false">"Gamepad: A"</string>
+    <string name="i18n_gamepad_b" formatted="false">"Gamepad: B"</string>
+    <string name="i18n_gamepad_details" formatted="false">"Gamepad details"</string>
+    <string name="i18n_gamepad_display" formatted="false">"Gamepad display"</string>
+    <string name="i18n_gamepad_driver" formatted="false">"Gamepad driver"</string>
+    <string name="i18n_gamepad_gyro" formatted="false">"Gamepad gyro"</string>
+    <string name="i18n_gamepad_home" formatted="false">"Gamepad: Home"</string>
+    <string name="i18n_gamepad_lb" formatted="false">"Gamepad: LB"</string>
+    <string name="i18n_gamepad_left_bumper" formatted="false">"Gamepad: Left bumper"</string>
+    <string name="i18n_gamepad_left_stick" formatted="false">"Gamepad: Left stick"</string>
+    <string name="i18n_gamepad_left_stick_click" formatted="false">"Gamepad: Left stick click"</string>
+    <string name="i18n_gamepad_left_trigger" formatted="false">"Gamepad: Left trigger"</string>
+    <string name="i18n_gamepad_lt" formatted="false">"Gamepad: LT"</string>
+    <string name="i18n_gamepad_menu" formatted="false">"Gamepad: Menu"</string>
+    <string name="i18n_gamepad_rb" formatted="false">"Gamepad: RB"</string>
+    <string name="i18n_gamepad_right_bumper" formatted="false">"Gamepad: Right bumper"</string>
+    <string name="i18n_gamepad_right_stick" formatted="false">"Gamepad: Right stick"</string>
+    <string name="i18n_gamepad_right_stick_click" formatted="false">"Gamepad: Right stick click"</string>
+    <string name="i18n_gamepad_right_trigger" formatted="false">"Gamepad: Right trigger"</string>
+    <string name="i18n_gamepad_rt" formatted="false">"Gamepad: RT"</string>
+    <string name="i18n_gamepad_select" formatted="false">"Gamepad: Select"</string>
+    <string name="i18n_gamepad_share" formatted="false">"Gamepad: Share"</string>
+    <string name="i18n_gamepad_x" formatted="false">"Gamepad: X"</string>
+    <string name="i18n_gamepad_y" formatted="false">"Gamepad: Y"</string>
+    <string name="i18n_gesture_end" formatted="false">"Gesture end"</string>
+    <string name="i18n_gesture_start" formatted="false">"Gesture start"</string>
+    <string name="i18n_gkme_controlled_mode_is_running" formatted="false">"GKME controlled mode is running"</string>
+    <string name="i18n_gkme_is_running_in_the_background" formatted="false">"GKME input service is running"</string>
+    <string name="i18n_global_settings" formatted="false">"Global settings"</string>
+    <string name="i18n_going_back_will_stop_the_service_go_back" formatted="false">"Going back will stop the service. Go back?"</string>
+    <string name="i18n_gyro" formatted="false">"Gyro"</string>
+    <string name="i18n_grid" formatted="false">"Grid"</string>
+    <string name="i18n_use_grid" formatted="false">"Use grid"</string>
+    <string name="i18n_grid_density" formatted="false">"Grid density"</string>
+    <string name="i18n_gyro_activation" formatted="false">"Gyro activation"</string>
+    <string name="i18n_gyro_anti_dead_zone" formatted="false">"Gyro anti-dead zone (%)"</string>
+    <string name="i18n_gyro_behavior" formatted="false">"Gyro behavior"</string>
+    <string name="i18n_gyro_dead_zone" formatted="false">"Gyro dead zone (%)"</string>
+    <string name="i18n_gyro_to_left_stick_direction" formatted="false">"Gyro to left stick direction"</string>
+    <string name="i18n_gyro_to_left_stick_view" formatted="false">"Gyro to left stick view"</string>
+    <string name="i18n_gyro_to_mouse" formatted="false">"Gyro to mouse"</string>
+    <string name="i18n_gyro_to_right_stick_direction" formatted="false">"Gyro to right stick direction"</string>
+    <string name="i18n_gyro_to_right_stick_view" formatted="false">"Gyro to right stick view"</string>
+    <string name="i18n_hd_disabled" formatted="false">"HD disabled"</string>
+    <string name="i18n_hd_ready_0" formatted="true">"HD ready (%1$s)"</string>
+    <string name="i18n_hd_vibration_hd" formatted="false">"HD vibration (HD)"</string>
+    <string name="i18n_height" formatted="false">"Height"</string>
+    <string name="i18n_home" formatted="false">"Home"</string>
+    <string name="i18n_host_disconnected" formatted="false">"Host disconnected"</string>
+    <string name="i18n_host_ip" formatted="false">"Host IP"</string>
+    <string name="i18n_icon_color" formatted="false">"Icon color"</string>
+    <string name="i18n_idle_opacity" formatted="false">"Idle opacity (%)"</string>
+    <string name="i18n_if_enabled_simply_tap_start_service" formatted="false">"If enabled, simply tap Start service."</string>
+    <string name="i18n_image" formatted="false">"Image"</string>
+    <string name="i18n_image_set" formatted="false">"Image set"</string>
+    <string name="i18n_import" formatted="false">"Import"</string>
+    <string name="i18n_import_appearance" formatted="false">"Import appearance"</string>
+    <string name="i18n_import_failed_0" formatted="true">"Import failed: %1$s"</string>
+    <string name="i18n_import_layout" formatted="false">"Import layout"</string>
+    <string name="i18n_imported_0" formatted="true">"Imported \"%1$s\""</string>
+    <string name="i18n_input_gamepad" formatted="false">"Input gamepad"</string>
+    <string name="i18n_input_forwarding_continues_tap_to_retur" formatted="false">"Input forwarding is active. Tap to open the app."</string>
+    <string name="i18n_instant" formatted="false">"Instant"</string>
+    <string name="i18n_integrated_d_pad" formatted="false">"Integrated D-pad"</string>
+    <string name="i18n_integrated_d_pad_custom_keypad" formatted="false">"Integrated D-pad / custom keypad"</string>
+    <string name="i18n_intensity_0" formatted="true">"Intensity: %1$d"</string>
+    <string name="i18n_intensity_128" formatted="false">"Intensity: 128"</string>
+    <string name="i18n_intensity_64" formatted="false">"Intensity: 64"</string>
+    <string name="i18n_invalid_ip_address_format" formatted="false">"Invalid IP address format"</string>
+    <string name="i18n_invert_horizontal_scroll" formatted="false">"Invert horizontal scroll"</string>
+    <string name="i18n_invert_vertical_scroll" formatted="false">"Invert vertical scroll"</string>
+    <string name="i18n_inverted_portrait" formatted="false">"Inverted portrait"</string>
+    <string name="i18n_ip_address" formatted="false">"IP address"</string>
+    <string name="i18n_keep_screen_on" formatted="false">"Keep screen on"</string>
+    <string name="i18n_key_press" formatted="false">"Key press"</string>
+    <string name="i18n_key_release" formatted="false">"Key release"</string>
+    <string name="i18n_keyboard" formatted="false">"Keyboard"</string>
+    <string name="i18n_keyboard_0" formatted="false">"Keyboard: 0"</string>
+    <string name="i18n_keyboard_0046e9" formatted="false">"Keyboard: \\"</string>
+    <string name="i18n_keyboard_06d5f0" formatted="false">"Keyboard: `"</string>
+    <string name="i18n_keyboard_072e9b" formatted="false">"Keyboard: /"</string>
+    <string name="i18n_keyboard_07bb03" formatted="false">"Keyboard: ↑"</string>
+    <string name="i18n_keyboard_1" formatted="false">"Keyboard: 1"</string>
+    <string name="i18n_keyboard_2" formatted="false">"Keyboard: 2"</string>
+    <string name="i18n_keyboard_3" formatted="false">"Keyboard: 3"</string>
+    <string name="i18n_keyboard_4" formatted="false">"Keyboard: 4"</string>
+    <string name="i18n_keyboard_41fe99" formatted="false">"Keyboard: ."</string>
+    <string name="i18n_keyboard_47e933" formatted="false">"Keyboard: ["</string>
+    <string name="i18n_keyboard_5" formatted="false">"Keyboard: 5"</string>
+    <string name="i18n_keyboard_6" formatted="false">"Keyboard: 6"</string>
+    <string name="i18n_keyboard_6adcde" formatted="false">"Keyboard: ,"</string>
+    <string name="i18n_keyboard_7" formatted="false">"Keyboard: 7"</string>
+    <string name="i18n_keyboard_743bab" formatted="false">"Keyboard: -"</string>
+    <string name="i18n_keyboard_7484ad" formatted="false">"Keyboard: ↓"</string>
+    <string name="i18n_keyboard_75eb76" formatted="false">"Keyboard: ]"</string>
+    <string name="i18n_keyboard_8" formatted="false">"Keyboard: 8"</string>
+    <string name="i18n_keyboard_9" formatted="false">"Keyboard: 9"</string>
+    <string name="i18n_keyboard_a" formatted="false">"Keyboard: A"</string>
+    <string name="i18n_keyboard_a77d53" formatted="false">"Keyboard: ;"</string>
+    <string name="i18n_keyboard_altgr" formatted="false">"Keyboard: AltGr"</string>
+    <string name="i18n_keyboard_b" formatted="false">"Keyboard: B"</string>
+    <string name="i18n_keyboard_backspace" formatted="false">"Keyboard: Backspace"</string>
+    <string name="i18n_keyboard_c" formatted="false">"Keyboard: C"</string>
+    <string name="i18n_keyboard_c15dcd" formatted="false">"Keyboard: '"</string>
+    <string name="i18n_keyboard_caps_lock" formatted="false">"Keyboard: Caps Lock"</string>
+    <string name="i18n_keyboard_d" formatted="false">"Keyboard: D"</string>
+    <string name="i18n_keyboard_d4a2fd" formatted="false">"Keyboard: ←"</string>
+    <string name="i18n_keyboard_delete" formatted="false">"Keyboard: Delete"</string>
+    <string name="i18n_keyboard_e" formatted="false">"Keyboard: E"</string>
+    <string name="i18n_keyboard_e013ce" formatted="false">"Keyboard: →"</string>
+    <string name="i18n_keyboard_ea7f6d" formatted="false">"Keyboard: ="</string>
+    <string name="i18n_keyboard_enter" formatted="false">"Keyboard: Enter"</string>
+    <string name="i18n_keyboard_esc" formatted="false">"Keyboard: Esc"</string>
+    <string name="i18n_keyboard_f" formatted="false">"Keyboard: F"</string>
+    <string name="i18n_keyboard_f1" formatted="false">"Keyboard: F1"</string>
+    <string name="i18n_keyboard_f10" formatted="false">"Keyboard: F10"</string>
+    <string name="i18n_keyboard_f11" formatted="false">"Keyboard: F11"</string>
+    <string name="i18n_keyboard_f12" formatted="false">"Keyboard: F12"</string>
+    <string name="i18n_keyboard_f2" formatted="false">"Keyboard: F2"</string>
+    <string name="i18n_keyboard_f3" formatted="false">"Keyboard: F3"</string>
+    <string name="i18n_keyboard_f4" formatted="false">"Keyboard: F4"</string>
+    <string name="i18n_keyboard_f5" formatted="false">"Keyboard: F5"</string>
+    <string name="i18n_keyboard_f6" formatted="false">"Keyboard: F6"</string>
+    <string name="i18n_keyboard_f7" formatted="false">"Keyboard: F7"</string>
+    <string name="i18n_keyboard_f8" formatted="false">"Keyboard: F8"</string>
+    <string name="i18n_keyboard_f9" formatted="false">"Keyboard: F9"</string>
+    <string name="i18n_keyboard_g" formatted="false">"Keyboard: G"</string>
+    <string name="i18n_keyboard_h" formatted="false">"Keyboard: H"</string>
+    <string name="i18n_keyboard_i" formatted="false">"Keyboard: I"</string>
+    <string name="i18n_keyboard_j" formatted="false">"Keyboard: J"</string>
+    <string name="i18n_keyboard_k" formatted="false">"Keyboard: K"</string>
+    <string name="i18n_keyboard_key_0" formatted="true">"Keyboard: Key%1$s"</string>
+    <string name="i18n_keyboard_l" formatted="false">"Keyboard: L"</string>
+    <string name="i18n_keyboard_left_alt" formatted="false">"Keyboard: Left Alt"</string>
+    <string name="i18n_keyboard_left_ctrl" formatted="false">"Keyboard: Left Ctrl"</string>
+    <string name="i18n_keyboard_left_shift" formatted="false">"Keyboard: Left Shift"</string>
+    <string name="i18n_keyboard_m" formatted="false">"Keyboard: M"</string>
+    <string name="i18n_keyboard_menu" formatted="false">"Keyboard: Menu"</string>
+    <string name="i18n_keyboard_n" formatted="false">"Keyboard: N"</string>
+    <string name="i18n_keyboard_o" formatted="false">"Keyboard: O"</string>
+    <string name="i18n_keyboard_p" formatted="false">"Keyboard: P"</string>
+    <string name="i18n_keyboard_q" formatted="false">"Keyboard: Q"</string>
+    <string name="i18n_keyboard_r" formatted="false">"Keyboard: R"</string>
+    <string name="i18n_keyboard_right_ctrl" formatted="false">"Keyboard: Right Ctrl"</string>
+    <string name="i18n_keyboard_right_shift" formatted="false">"Keyboard: Right Shift"</string>
+    <string name="i18n_keyboard_right_win" formatted="false">"Keyboard: Right Win"</string>
+    <string name="i18n_keyboard_s" formatted="false">"Keyboard: S"</string>
+    <string name="i18n_keyboard_space" formatted="false">"Keyboard: Space"</string>
+    <string name="i18n_keyboard_t" formatted="false">"Keyboard: T"</string>
+    <string name="i18n_keyboard_tab" formatted="false">"Keyboard: Tab"</string>
+    <string name="i18n_keyboard_u" formatted="false">"Keyboard: U"</string>
+    <string name="i18n_keyboard_v" formatted="false">"Keyboard: V"</string>
+    <string name="i18n_keyboard_w" formatted="false">"Keyboard: W"</string>
+    <string name="i18n_keyboard_win" formatted="false">"Keyboard: Win"</string>
+    <string name="i18n_keyboard_x" formatted="false">"Keyboard: X"</string>
+    <string name="i18n_keyboard_y" formatted="false">"Keyboard: Y"</string>
+    <string name="i18n_keyboard_z" formatted="false">"Keyboard: Z"</string>
+    <string name="i18n_landscape" formatted="false">"Landscape"</string>
+    <string name="i18n_language" formatted="false">"Language"</string>
+    <string name="i18n_layout" formatted="false">"Layout"</string>
+    <string name="i18n_layout_presets" formatted="false">"Layout presets"</string>
+    <string name="i18n_layout_reorder_hint" formatted="false">"Long press a layout card and drag to reorder"</string>
+    <string name="i18n_left" formatted="false">"Left"</string>
+    <string name="i18n_left_3e0a82" formatted="false">"Left"</string>
+    <string name="i18n_left_a090d7" formatted="false">"Left:"</string>
+    <string name="i18n_left_button_drag" formatted="false">"Left-button drag"</string>
+    <string name="i18n_left_click" formatted="false">"Left click"</string>
+    <string name="i18n_left_d2aff1" formatted="false">"Left"</string>
+    <string name="i18n_left_stick" formatted="false">"Left stick"</string>
+    <string name="i18n_left_stick_click" formatted="false">"Left stick click"</string>
+    <string name="i18n_linear_trigger" formatted="false">"Linear trigger"</string>
+    <string name="i18n_linear_trigger_wireframe" formatted="false">"- Linear trigger wireframe"</string>
+    <string name="i18n_linear_trigger_with_vibration" formatted="false">"Linear trigger with vibration"</string>
+    <string name="i18n_loaded_0" formatted="true">"Loaded \"%1$s\""</string>
+    <string name="i18n_local_ip_0" formatted="true">"Local IP: %1$s"</string>
+    <string name="i18n_local_virtual_gamepad_is_ready" formatted="false">"Local virtual gamepad is ready"</string>
+    <string name="i18n_long_press" formatted="false">"Long press"</string>
+    <string name="i18n_mapped_keys" formatted="false">"Mapped keys"</string>
+    <string name="i18n_max_icon_size_0_sp" formatted="true">"Max icon size: %1$dsp"</string>
+    <string name="i18n_max_icon_size_28sp" formatted="false">"Max icon size: 28sp"</string>
+    <string name="i18n_max_icon_size_unlimited" formatted="false">"Max icon size: Unlimited"</string>
+    <string name="i18n_menu" formatted="false">"Menu"</string>
+    <string name="i18n_mic_mute" formatted="false">"Mic mute"</string>
+    <string name="i18n_middle_button_drag" formatted="false">"Middle-button drag"</string>
+    <string name="i18n_middle_click" formatted="false">"Middle click"</string>
+    <string name="i18n_miscellaneous" formatted="false">"Miscellaneous"</string>
+    <string name="i18n_motion" formatted="false">"Motion"</string>
+    <string name="i18n_motion_orientation" formatted="false">"Motion orientation"</string>
+    <string name="i18n_motion_orientation_is_locked_by_layout_0" formatted="true">"Motion orientation is locked by layout \"%1$s\""</string>
+    <string name="i18n_motion_source" formatted="false">"Motion source"</string>
+    <string name="i18n_mouse" formatted="false">"Mouse"</string>
+    <string name="i18n_mouse_back" formatted="false">"Mouse: Back"</string>
+    <string name="i18n_mouse_forward" formatted="false">"Mouse: Forward"</string>
+    <string name="i18n_mouse_left_button" formatted="false">"Mouse: Left button"</string>
+    <string name="i18n_mouse_lmb" formatted="false">"Mouse: LMB"</string>
+    <string name="i18n_mouse_middle_button" formatted="false">"Mouse: Middle button"</string>
+    <string name="i18n_mouse_mmb" formatted="false">"Mouse: MMB"</string>
+    <string name="i18n_mouse_right_button" formatted="false">"Mouse: Right button"</string>
+    <string name="i18n_mouse_rmb" formatted="false">"Mouse: RMB"</string>
+    <string name="i18n_mouse_sensitivity" formatted="false">"Mouse sensitivity"</string>
+    <string name="i18n_move_cursor" formatted="false">"Move cursor"</string>
+    <string name="i18n_new" formatted="false">"New"</string>
+    <string name="i18n_new_layout" formatted="false">"New layout"</string>
+    <string name="i18n_no_available_network_interface" formatted="false">"No available network interface"</string>
+    <string name="i18n_no_gamepad" formatted="false">"No gamepad"</string>
+    <string name="i18n_no_motion" formatted="false">"No motion"</string>
+    <string name="i18n_non_linear_trigger" formatted="false">"Non-linear trigger"</string>
+    <string name="i18n_none" formatted="false">"None"</string>
+    <string name="i18n_not_started" formatted="false">"Not started"</string>
+    <string name="i18n_note_this_app_is_not_emotion_join_qq_gro" formatted="false">"Note: this app is not Emotion. Join QQ group 1045923515 to download the official Emotion"</string>
+    <string name="i18n_about_intro" formatted="false">"Turn your Android phone into a virtual gamepad — or a virtual keyboard and mouse. Supports WiFi LAN, direct USB, and direct Bluetooth connections."</string>
+    <string name="i18n_about_badge_website" formatted="false">"Website"</string>
+    <string name="i18n_about_section_connections" formatted="false">"Connection Methods"</string>
+    <string name="i18n_about_section_opensource" formatted="false">"Open Source"</string>
+    <string name="i18n_about_section_author" formatted="false">"Author &amp; Feedback"</string>
+    <string name="i18n_about_opensource_intro" formatted="false">"GKME is built on the following open-source projects. Thanks to every contributor."</string>
+    <string name="i18n_about_opensource_referenced" formatted="false">"Referenced &amp; Derived Projects"</string>
+    <string name="i18n_about_opensource_libraries" formatted="false">"Open-Source Libraries Used"</string>
+    <string name="i18n_about_license_notice" formatted="false">"Released under the GNU General Public License v3.0.\nCopyright (C) 2026 4zyz4"</string>
+    <string name="i18n_about_unable_to_open_link" formatted="false">"Unable to open link"</string>
+    <!-- Update check -->
+    <string name="i18n_about_check_update" formatted="false">"Check for updates"</string>
+    <string name="i18n_update_checking" formatted="false">"Checking for updates…"</string>
+    <string name="i18n_update_available_title" formatted="false">"Update available"</string>
+    <string name="i18n_update_available_message" formatted="true">"Version %1$s is available; you are on %2$s. Open the official website to download it?"</string>
+    <string name="i18n_update_go_download" formatted="false">"Go to website"</string>
+    <string name="i18n_update_up_to_date" formatted="false">"You are on the latest version"</string>
+    <string name="i18n_update_check_failed" formatted="false">"Update check failed. Check your network and try again."</string>
+    <string name="i18n_about_connection_wifi" formatted="false">"WiFi LAN"</string>
+    <string name="i18n_about_connection_wifi_desc" formatted="false">"Auto-discovery or manual IP, UDP + Protobuf"</string>
+    <string name="i18n_about_connection_usb" formatted="false">"USB (ADB)"</string>
+    <string name="i18n_about_connection_usb_desc" formatted="false">"Direct link over adb forward, no LAN needed, lower latency"</string>
+    <string name="i18n_about_connection_bt" formatted="false">"Bluetooth HID"</string>
+    <string name="i18n_about_connection_bt_desc" formatted="false">"The phone emulates a Bluetooth HID gamepad for a PC or another phone"</string>
+    <string name="i18n_about_connection_dsu" formatted="false">"Emotion (DSU)"</string>
+    <string name="i18n_about_connection_dsu_desc" formatted="false">"Compatible with the DSU UDP protocol used by DecideX Emotion"</string>
+    <string name="i18n_about_connection_local" formatted="false">"Local (Shizuku)"</string>
+    <string name="i18n_about_connection_local_desc" formatted="false">"No PC needed; creates a virtual gamepad via Shizuku + uinput"</string>
+    <string name="i18n_about_project_hidmaestro_desc" formatted="false">"Virtual gamepad driver framework"</string>
+    <string name="i18n_about_project_usbip_desc" formatted="false">"PC-side virtual HID device bridging driver"</string>
+    <string name="i18n_about_project_moonlight_desc" formatted="false">"Reference for the DualSense touchpad recognition algorithm"</string>
+    <string name="i18n_about_project_axixi_desc" formatted="false">"Source of the physical gamepad USB driver"</string>
+    <string name="i18n_about_project_vplus_desc" formatted="false">"Source of the DS Bluetooth driver"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"Physical gamepad input and HID access"</string>
+    <string name="i18n_about_project_hilt_desc" formatted="false">"Dependency injection framework"</string>
+    <string name="i18n_about_project_shizuku_desc" formatted="false">"Authorization for creating virtual gamepads in local / controlled modes"</string>
+    <string name="i18n_about_project_bouncycastle_desc" formatted="false">"Runtime self-signed certificate for the web gamepad's HTTPS"</string>
+    <string name="i18n_ok" formatted="false">"OK"</string>
+    <string name="i18n_one_finger_swipe" formatted="false">"One-finger swipe"</string>
+    <string name="i18n_open_settings" formatted="false">"Open settings"</string>
+    <string name="i18n_open_shizuku" formatted="false">"Open Shizuku"</string>
+    <string name="i18n_open_the_app_to_exit_floating_mode" formatted="false">"Open the app to exit floating mode"</string>
+    <string name="i18n_outline_color" formatted="false">"Outline color"</string>
+    <string name="i18n_outline_width" formatted="false">"Outline width"</string>
+    <string name="i18n_outline_width_0" formatted="true">"Outline width: %1$d"</string>
+    <string name="i18n_output_distance" formatted="false">"Output distance -&gt;"</string>
+    <string name="i18n_overlap_selection_hint" formatted="false">"Multiple controls overlap. Choose the one to edit."</string>
+    <string name="i18n_overlap_selection_title" formatted="false">"Select control"</string>
+    <string name="i18n_overlap_trigger" formatted="false">"Overlap trigger"</string>
+    <string name="i18n_overlay_permission_is_required_for_float" formatted="false">"Overlay permission is required for floating mode"</string>
+    <string name="i18n_persistent_notification_while_controlled" formatted="false">"Persistent notification while controlled mode is active, used to prevent the system from killing it in the background"</string>
+    <string name="i18n_persistent_notification_while_floating_m" formatted="false">"Persistent notification while floating mode is active"</string>
+    <string name="i18n_persistent_notification_while_running_in_t" formatted="false">"Persistent notification while a session is active, used to prevent the system from killing it in the background"</string>
+    <string name="i18n_phone_gyro" formatted="false">"Phone gyro"</string>
+    <string name="i18n_phone_motor" formatted="false">"Phone motor"</string>
+    <string name="i18n_phone_speaker" formatted="false">"Phone speaker"</string>
+    <string name="i18n_physical_gamepad" formatted="false">"Physical gamepad"</string>
+    <string name="i18n_pointer_acceleration" formatted="false">"Pointer acceleration"</string>
+    <string name="i18n_precision_touchpad" formatted="false">"Precision touchpad (WiFi/USB)"</string>
+    <string name="i18n_polling_rate" formatted="false">"Polling rate"</string>
+    <string name="i18n_port_0_is_in_use_a_service_may_already_b" formatted="true">"Port %1$s is in use; a service may already be running"</string>
+    <string name="i18n_port_0_is_in_use_another_instance_may_al" formatted="true">"Port %1$s is in use; another instance may already be running"</string>
+    <string name="i18n_portrait" formatted="false">"Portrait"</string>
+    <string name="i18n_press" formatted="false">"Press"</string>
+    <string name="i18n_press_back_or_use_the_back_gesture_to_ex" formatted="false">"Press Back or use the Back gesture to exit"</string>
+    <string name="i18n_preview" formatted="false">"Preview"</string>
+    <string name="i18n_reconnecting_to_paired_device" formatted="false">"Reconnecting to paired device…"</string>
+    <string name="i18n_refresh" formatted="false">"Refresh"</string>
+    <string name="i18n_registering_hid_profile" formatted="false">"Registering HID profile…"</string>
+    <string name="i18n_reject" formatted="false">"Reject"</string>
+    <string name="i18n_release" formatted="false">"Release"</string>
+    <string name="i18n_rename" formatted="false">"Rename"</string>
+    <string name="i18n_renamed_to_0" formatted="true">"Renamed to \"%1$s\""</string>
+    <string name="i18n_request_permission" formatted="false">"Request permission"</string>
+    <string name="i18n_reset" formatted="false">"Reset"</string>
+    <string name="i18n_reset_to_straight_line" formatted="false">"Reset to straight line"</string>
+    <string name="i18n_restore_built_in_layout_0_to_defaults" formatted="true">"Restore built-in layout \"%1$s\" to defaults?"</string>
+    <string name="i18n_restore_defaults" formatted="false">"Restore defaults"</string>
+    <string name="i18n_restored_0_to_defaults" formatted="true">"Restored \"%1$s\" to defaults"</string>
+    <string name="i18n_right" formatted="false">"Right"</string>
+    <string name="i18n_right_1f0051" formatted="false">"Right:"</string>
+    <string name="i18n_right_6a21ce" formatted="false">"Right"</string>
+    <string name="i18n_right_b45922" formatted="false">"Right"</string>
+    <string name="i18n_right_button_drag" formatted="false">"Right-button drag"</string>
+    <string name="i18n_right_click" formatted="false">"Right click"</string>
+    <string name="i18n_right_stick" formatted="false">"Right stick"</string>
+    <string name="i18n_right_stick_click" formatted="false">"Right stick click"</string>
+    <string name="i18n_roll" formatted="false">"Roll"</string>
+    <string name="i18n_save" formatted="false">"Save"</string>
+    <string name="i18n_scanning" formatted="false">"Scanning…"</string>
+    <string name="i18n_screen_off_mode" formatted="false">"Screen-off mode"</string>
+    <string name="i18n_scroll" formatted="false">"Scroll"</string>
+    <string name="i18n_scroll_sensitivity" formatted="false">"Scroll sensitivity"</string>
+    <string name="i18n_select" formatted="false">"Select"</string>
+    <string name="i18n_select_background_image" formatted="false">"Select background image"</string>
+    <string name="i18n_select_base_image" formatted="false">"Select base image"</string>
+    <string name="i18n_select_button_image" formatted="false">"Select button image"</string>
+    <string name="i18n_select_color" formatted="false">"Select color"</string>
+    <string name="i18n_select_image" formatted="false">"Select image"</string>
+    <string name="i18n_select_mapped_key" formatted="false">"Select mapped key"</string>
+    <string name="i18n_select_network_interface" formatted="false">"Select network interface"</string>
+    <string name="i18n_select_stick_cap_image" formatted="false">"Select stick cap image"</string>
+    <string name="i18n_select_touchpad_image" formatted="false">"Select touchpad image"</string>
+    <string name="i18n_selected_controls_count" formatted="true">"%1$d controls selected"</string>
+    <string name="i18n_sensitivity" formatted="false">"Sensitivity"</string>
+    <string name="i18n_sensitivity_a072e4" formatted="false">"Sensitivity (%)"</string>
+    <string name="i18n_sensitivity_curve" formatted="false">"Sensitivity curve"</string>
+    <string name="i18n_service_error_0" formatted="true">"Service error: %1$s"</string>
+    <string name="i18n_service_information" formatted="false">"Service information"</string>
+    <string name="i18n_service_started_waiting_for_connection" formatted="false">"Service started, waiting for connection…"</string>
+    <string name="i18n_settings_button" formatted="false">"Settings button"</string>
+    <string name="i18n_share" formatted="false">"Share"</string>
+    <string name="i18n_shizuku_authorization_failed_grant_permi" formatted="false">"Shizuku authorization failed. Grant permission in Shizuku and try again"</string>
+    <string name="i18n_shizuku_environment" formatted="false">"Shizuku environment"</string>
+    <string name="i18n_shizuku_initialization_failed_0" formatted="true">"Shizuku initialization failed: %1$s"</string>
+    <string name="i18n_shizuku_is_too_old_please_update_it" formatted="false">"Shizuku is too old, please update it"</string>
+    <string name="i18n_shizuku_not_authorized" formatted="false">"Shizuku not authorized"</string>
+    <string name="i18n_shizuku_not_running" formatted="false">"Shizuku not running"</string>
+    <string name="i18n_shizuku_permission_denied" formatted="false">"Shizuku permission denied"</string>
+    <string name="i18n_shizuku_service_is_in_an_unexpected_stat" formatted="false">"Shizuku service is in an unexpected state. Restart your phone and try again"</string>
+    <string name="i18n_shizuku_stopped" formatted="false">"Shizuku stopped"</string>
+    <string name="i18n_show_hide_floating_button" formatted="false">"Show/hide floating button"</string>
+    <string name="i18n_single_tap" formatted="false">"Single tap"</string>
+    <string name="i18n_size" formatted="false">"Size"</string>
+    <string name="i18n_solid_color" formatted="false">"Solid color"</string>
+    <string name="i18n_sound_device_0" formatted="true">"Sound device %1$s"</string>
+    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"Source: https://github.com/4zyz4/gkme\n"</string>
+    <string name="i18n_sponsor" formatted="false">"Sponsor"</string>
+    <string name="i18n_square" formatted="false">"Square"</string>
+    <string name="i18n_start_service" formatted="false">"Start service"</string>
+    <string name="i18n_start_service_automatically_when_the_app" formatted="false">"Start service automatically when the app opens"</string>
+    <string name="i18n_starting_service" formatted="false">"Starting service…"</string>
+    <string name="i18n_starting_service_7b3971" formatted="false">"Starting service…"</string>
+    <string name="i18n_starting_shizuku_user_service" formatted="false">"Starting Shizuku user service…"</string>
+    <string name="i18n_status_text_color" formatted="false">"Status text color"</string>
+    <string name="i18n_stick" formatted="false">"Stick"</string>
+    <string name="i18n_stick_cap" formatted="false">"- Stick cap"</string>
+    <string name="i18n_stick_cap_color" formatted="false">"Stick cap color"</string>
+    <string name="i18n_stick_cap_outline_color" formatted="false">"Stick cap outline color"</string>
+    <string name="i18n_stick_cap_outline_width" formatted="false">"Stick cap outline width"</string>
+    <string name="i18n_stick_cap_outline_width_0" formatted="true">"Stick cap outline width: %1$d"</string>
+    <string name="i18n_stop" formatted="false">"Stop"</string>
+    <string name="i18n_stop_service" formatted="false">"Stop service"</string>
+    <string name="i18n_stop_the_service_first" formatted="false">"Stop the service first"</string>
+    <string name="i18n_supported" formatted="false">"Supported"</string>
+    <string name="i18n_swap_left_right_adaptive_triggers" formatted="false">"Swap left/right adaptive triggers"</string>
+    <string name="i18n_swap_left_right_motors" formatted="false">"Swap left/right motors"</string>
+    <string name="i18n_swipe_direction" formatted="false">"Swipe direction"</string>
+    <string name="i18n_swipe_threshold" formatted="false">"Swipe threshold"</string>
+    <string name="i18n_swipe_trigger" formatted="false">"Swipe trigger"</string>
+    <string name="i18n_switch_gamepad" formatted="false">"Switch gamepad"</string>
+    <string name="i18n_switch_target_platform" formatted="false">"Switch target platform"</string>
+    <string name="i18n_system_default" formatted="false">"System default"</string>
+    <string name="i18n_system_effect" formatted="false">"System effect"</string>
+    <string name="i18n_tap" formatted="false">"Tap"</string>
+    <string name="i18n_tap_anywhere_to_exit" formatted="false">"Tap anywhere to exit"</string>
+    <string name="i18n_target_platform" formatted="false">"Target platform"</string>
+    <string name="i18n_test" formatted="false">"Test"</string>
+    <string name="i18n_thank_you_for_your_support" formatted="false">"Thank you for your support!"</string>
+    <string name="i18n_the_current_screen_orientation_swaps_the" formatted="false">"The current screen orientation swaps the portrait and inverted-portrait behavior"</string>
+    <string name="i18n_the_saved_paired_device_will_be_removed" formatted="false">"The saved paired device will be removed. Continue?"</string>
+    <string name="i18n_this_device" formatted="false">"This device"</string>
+    <string name="i18n_this_device_does_not_support_hd_vibratio" formatted="false">"This device does not support HD vibration"</string>
+    <string name="i18n_three_finger_swipe" formatted="false">"Three-finger swipe"</string>
+    <string name="i18n_three_finger_tap" formatted="false">"Three-finger tap"</string>
+    <string name="i18n_tick" formatted="false">"Tick"</string>
+    <string name="i18n_top_left" formatted="false">"Top left"</string>
+    <string name="i18n_top_left_07092c" formatted="false">"Top left"</string>
+    <string name="i18n_top_right" formatted="false">"Top right"</string>
+    <string name="i18n_top_right_a52f17" formatted="false">"Top right"</string>
+    <string name="i18n_touchpad" formatted="false">"Touchpad"</string>
+    <string name="i18n_touchpad_color" formatted="false">"Touchpad color"</string>
+    <string name="i18n_touchpad_gamepad" formatted="false">"Touchpad (gamepad)"</string>
+    <string name="i18n_touchpad_mapping" formatted="false">"Touchpad mapping"</string>
+    <string name="i18n_touchpad_mode" formatted="false">"Touchpad mode"</string>
+    <string name="i18n_touchpad_mouse" formatted="false">"Touchpad (mouse)"</string>
+    <string name="i18n_touchpad_outline_width_0" formatted="true">"Touchpad outline width: %1$d"</string>
+    <string name="i18n_travel" formatted="false">"Travel"</string>
+    <string name="i18n_trigger" formatted="false">"Trigger"</string>
+    <string name="i18n_trigger_area" formatted="false">"- Trigger area"</string>
+    <string name="i18n_trigger_area_color" formatted="false">"Trigger area color"</string>
+    <string name="i18n_trigger_area_outline_color" formatted="false">"Trigger area outline color"</string>
+    <string name="i18n_trigger_area_outline_width" formatted="false">"Trigger area outline width"</string>
+    <string name="i18n_trigger_area_outline_width_0" formatted="true">"Trigger area outline width: %1$d"</string>
+    <string name="i18n_trigger_area_width" formatted="false">"Trigger area width"</string>
+    <string name="i18n_trigger_area_width_0" formatted="true">"Trigger area width: %1$d"</string>
+    <string name="i18n_trigger_travel" formatted="false">"Trigger travel"</string>
+    <string name="i18n_trigger_when_rectangles_overlap" formatted="false">"Trigger when rectangles overlap"</string>
+    <string name="i18n_try_to_connect" formatted="false">"Try to connect"</string>
+    <string name="i18n_turn_on_bluetooth_to_use_bluetooth_mode" formatted="false">"Turn on Bluetooth to use Bluetooth mode"</string>
+    <string name="i18n_two_finger_swipe" formatted="false">"Two-finger swipe"</string>
+    <string name="i18n_two_finger_tap" formatted="false">"Two-finger tap"</string>
+    <string name="i18n_universal_keyboard_mouse" formatted="false">"Universal keyboard/mouse"</string>
+    <string name="i18n_unmapped" formatted="false">"Unmapped"</string>
+    <string name="i18n_unpair" formatted="false">"Unpair"</string>
+    <string name="i18n_unpair_from_0_you_will_need_to_pair_agai" formatted="true">"Unpair from \"%1$s\"? You will need to pair again next time."</string>
+    <string name="i18n_unspecified" formatted="false">"Unspecified"</string>
+    <string name="i18n_unsupported" formatted="false">"Unsupported"</string>
+    <string name="i18n_up" formatted="false">"Up"</string>
+    <string name="i18n_up_00d5a2" formatted="false">"Up"</string>
+    <string name="i18n_up_3f99c7" formatted="false">"Up"</string>
+    <string name="i18n_usb_device_access_is_blocked_by_system_p" formatted="false">"USB device access is blocked by system policy"</string>
+    <string name="i18n_usb_driver_axixi" formatted="false">"USB driver (Axixi)"</string>
+    <string name="i18n_use_controller_led_color" formatted="false">"Use controller LED color"</string>
+    <string name="i18n_used_to_activate_the_gyro" formatted="false">"Used to activate the gyro"</string>
+    <string name="i18n_used_to_activate_the_gyro_hint" formatted="false">"When enabled, holding this control enables motion while gyro activation is set to \"hold a button\"."</string>
+    <string name="i18n_version_0" formatted="true">"Version %1$s"</string>
+    <string name="i18n_vertical" formatted="false">"Vertical"</string>
+    <string name="i18n_vibration" formatted="false">"Vibration"</string>
+    <string name="i18n_vibration_device" formatted="false">"Vibration device"</string>
+    <string name="i18n_virtual_gamepad_creation_error_0" formatted="true">"Virtual gamepad creation error: %1$s"</string>
+    <string name="i18n_virtual_gamepad_is_ready" formatted="false">"Virtual gamepad is ready"</string>
+    <string name="i18n_virtual_key" formatted="false">"Virtual key"</string>
+    <string name="i18n_virtual_key_release" formatted="false">"Virtual key release"</string>
+    <string name="i18n_voice_coil" formatted="false">"Voice coil"</string>
+    <string name="i18n_voice_coil_status" formatted="false">"Voice coil status"</string>
+    <string name="i18n_volume" formatted="false">"Volume +"</string>
+    <string name="i18n_volume_80d5c3" formatted="false">"Volume -"</string>
+    <string name="i18n_volume_key_mapping" formatted="false">"Volume key mapping"</string>
+    <string name="i18n_volume_keys" formatted="false">"Volume keys"</string>
+    <string name="i18n_waiting_for_host_connection" formatted="false">"Waiting for host connection…"</string>
+    <string name="i18n_waiting_for_host_phone_is_discoverable_b" formatted="false">"Waiting for host — phone is discoverable (Bluetooth)"</string>
+    <string name="i18n_web_browser" formatted="false">"Web browser"</string>
+    <string name="i18n_web_gamepad" formatted="false">"Web gamepad"</string>
+    <string name="i18n_web_gamepad_qr_code" formatted="false">"Web gamepad QR code"</string>
     <string name="i18n_web_https" formatted="false">"HTTPS"</string>
-    <string name="i18n_web_https_hint" formatted="false">"HTTP 模式无法使用体感，开启 HTTPS 后可启用陀螺仪。"</string>
-    <string name="i18n_web_https_self_signed" formatted="false">"自签名证书：首次打开时请点「高级 → 继续访问（不安全）」。"</string>
-    <string name="i18n_web_https_failed" formatted="true">"HTTPS 启动失败：%1$s"</string>
-    <string name="i18n_when_the_gamepad_gyro_is_used_motion_ori" formatted="false">"使用手柄陀螺仪后，体感方向由手柄决定，不可调节"</string>
-    <string name="i18n_width" formatted="false">"宽度"</string>
-    <string name="i18n_windows_gamepad_only" formatted="false">"Windows仅手柄"</string>
-    <string name="i18n_wireframe_color" formatted="false">"线框颜色"</string>
-    <string name="i18n_wireframe_width" formatted="false">"线框粗细"</string>
-    <string name="i18n_wireframe_width_0" formatted="true">"线框粗细: %1$d"</string>
-    <string name="i18n_world_space" formatted="false">"世界空间"</string>
-    <string name="i18n_xbox_gamepad" formatted="false">"Xbox 手柄"</string>
-    <string name="i18n_yaw" formatted="false">"偏航"</string>
-    <string name="i18n_yaw_roll" formatted="false">"偏航+滚转"</string>
-    <string name="i18n_zoom_in" formatted="false">"放大"</string>
-    <string name="i18n_zoom_preview" formatted="false">"放大预览"</string>
+    <string name="i18n_web_https_hint" formatted="false">"Motion sensors are unavailable over HTTP; enable HTTPS to use the gyroscope."</string>
+    <string name="i18n_web_https_self_signed" formatted="false">"Self-signed certificate: on the first visit choose Advanced → Proceed (unsafe)."</string>
+    <string name="i18n_web_https_failed" formatted="true">"HTTPS could not start: %1$s"</string>
+    <string name="i18n_when_the_gamepad_gyro_is_used_motion_ori" formatted="false">"When the gamepad gyro is used, motion orientation is determined by the gamepad and cannot be adjusted"</string>
+    <string name="i18n_width" formatted="false">"Width"</string>
+    <string name="i18n_windows_gamepad_only" formatted="false">"Windows gamepad only"</string>
+    <string name="i18n_wireframe_color" formatted="false">"Wireframe color"</string>
+    <string name="i18n_wireframe_width" formatted="false">"Wireframe width"</string>
+    <string name="i18n_wireframe_width_0" formatted="true">"Wireframe width: %1$d"</string>
+    <string name="i18n_world_space" formatted="false">"World space"</string>
+    <string name="i18n_xbox_gamepad" formatted="false">"Xbox gamepad"</string>
+    <string name="i18n_yaw" formatted="false">"Yaw"</string>
+    <string name="i18n_yaw_roll" formatted="false">"Yaw + roll"</string>
+    <string name="i18n_zoom_in" formatted="false">"Zoom in"</string>
+    <string name="i18n_zoom_preview" formatted="false">"Zoom preview"</string>
     <string name="i18n_sdl3" formatted="false">"SDL3"</string>
     <string name="i18n_input_manager" formatted="false">"InputManager"</string>
-    <string name="i18n_settings_button_actions" formatted="false">"设置按钮操作"</string>
-    <string name="i18n_action_previous_layout" formatted="false">"上一个布局"</string>
-    <string name="i18n_action_next_layout" formatted="false">"下一个布局"</string>
-    <string name="i18n_action_open_settings" formatted="false">"打开设置"</string>
-    <string name="i18n_action_toggle_service" formatted="false">"启动/停止服务"</string>
-    <string name="i18n_action_edit_layout" formatted="false">"编辑当前布局"</string>
-    <string name="i18n_wheel_action_previous_layout" formatted="false">"上布局"</string>
-    <string name="i18n_wheel_action_next_layout" formatted="false">"下布局"</string>
-    <string name="i18n_wheel_action_open_settings" formatted="false">"设置"</string>
-    <string name="i18n_wheel_action_toggle_service" formatted="false">"启停服务"</string>
-    <string name="i18n_wheel_action_edit_layout" formatted="false">"编辑布局"</string>
-    <string name="i18n_action_open_layout_picker" formatted="false">"打开布局选择器"</string>
-    <string name="i18n_wheel_action_open_layout_picker" formatted="false">"选布局"</string>
-    <string name="i18n_select_layout" formatted="false">"选择布局"</string>
-    <string name="i18n_stick_mapping" formatted="false">"摇杆映射"</string>
-    <string name="i18n_native_mapping" formatted="false">"原生映射"</string>
-    <string name="i18n_4_way_buttons" formatted="false">"4向按钮"</string>
-    <string name="i18n_8_way_buttons" formatted="false">"8向按钮"</string>
-    <string name="i18n_group_face_buttons" formatted="false">"正面按键"</string>
-    <string name="i18n_group_shoulder_buttons" formatted="false">"肩键与扳机"</string>
-    <string name="i18n_group_stick_dpad" formatted="false">"摇杆按键与方向键"</string>
-    <string name="i18n_group_function_buttons" formatted="false">"功能键"</string>
-    <string name="i18n_group_paddles" formatted="false">"背键"</string>
-    <string name="i18n_group_sticks_touchpad" formatted="false">"摇杆与触摸板"</string>
-    <string name="i18n_other" formatted="false">"其他"</string>
-    <string name="i18n_expand" formatted="false">"展开"</string>
-    <string name="i18n_collapse" formatted="false">"收起"</string>
-    <string name="i18n_gpl3_agreement_title" formatted="false">"GNU GPLv3 用户协议"</string>
-    <string name="i18n_gpl3_agreement_message" formatted="false">"本应用（GKME）是自由软件，依据 GNU 通用公共许可证第 3 版（GPLv3）发布，而非专有软件。\n\n你可以自由运行、研究、修改和重新分发它；分发修改后的版本时，须保留版权与许可声明，并以 GPLv3 提供完整源代码。\n\n本应用按“原样”提供，不附带任何担保。继续即表示你同意 GPLv3；不同意请退出应用。"</string>
-    <string name="i18n_gpl3_view_full" formatted="false">"查看 GPLv3 全文"</string>
-    <string name="i18n_gpl3_full_title" formatted="false">"GNU 通用公共许可证第 3 版"</string>
-    <string name="i18n_gpl3_text_unavailable" formatted="false">"无法读取 GPLv3 全文。"</string>
-    <string name="i18n_agree_and_continue" formatted="false">"同意并继续"</string>
-    <string name="i18n_exit_app" formatted="false">"退出应用"</string>
+    <string name="i18n_settings_button_actions" formatted="false">"Settings button actions"</string>
+    <string name="i18n_action_previous_layout" formatted="false">"Previous layout"</string>
+    <string name="i18n_action_next_layout" formatted="false">"Next layout"</string>
+    <string name="i18n_action_open_settings" formatted="false">"Open settings"</string>
+    <string name="i18n_action_toggle_service" formatted="false">"Start/stop service"</string>
+    <string name="i18n_action_edit_layout" formatted="false">"Edit current layout"</string>
+    <string name="i18n_wheel_action_previous_layout" formatted="false">"Prev"</string>
+    <string name="i18n_wheel_action_next_layout" formatted="false">"Next"</string>
+    <string name="i18n_wheel_action_open_settings" formatted="false">"Settings"</string>
+    <string name="i18n_wheel_action_toggle_service" formatted="false">"Service"</string>
+    <string name="i18n_wheel_action_edit_layout" formatted="false">"Edit"</string>
+    <string name="i18n_action_open_layout_picker" formatted="false">"Open layout picker"</string>
+    <string name="i18n_wheel_action_open_layout_picker" formatted="false">"Layouts"</string>
+    <string name="i18n_select_layout" formatted="false">"Select layout"</string>
+    <string name="i18n_stick_mapping" formatted="false">"Stick mapping"</string>
+    <string name="i18n_native_mapping" formatted="false">"Native mapping"</string>
+    <string name="i18n_4_way_buttons" formatted="false">"4-way buttons"</string>
+    <string name="i18n_8_way_buttons" formatted="false">"8-way buttons"</string>
+    <string name="i18n_group_face_buttons" formatted="false">"Face buttons"</string>
+    <string name="i18n_group_shoulder_buttons" formatted="false">"Bumpers &amp; triggers"</string>
+    <string name="i18n_group_stick_dpad" formatted="false">"Stick clicks &amp; D-pad"</string>
+    <string name="i18n_group_function_buttons" formatted="false">"Function buttons"</string>
+    <string name="i18n_group_paddles" formatted="false">"Back paddles"</string>
+    <string name="i18n_group_sticks_touchpad" formatted="false">"Sticks &amp; touchpad"</string>
+    <string name="i18n_other" formatted="false">"Other"</string>
+    <string name="i18n_expand" formatted="false">"Expand"</string>
+    <string name="i18n_collapse" formatted="false">"Collapse"</string>
+    <string name="i18n_gpl3_agreement_title" formatted="false">"GNU GPLv3 Agreement"</string>
+    <string name="i18n_gpl3_agreement_message" formatted="false">"GKME is free software, released under the GNU General Public License, version 3 (GPLv3), not proprietary software.\n\nYou may run, study, modify and redistribute it; when distributing a modified version, keep the copyright and license notices and provide the complete source code under the GPLv3.\n\nThis app is provided “as is”, without any warranty. Continuing means you agree to the GPLv3; if not, please exit."</string>
+    <string name="i18n_gpl3_view_full" formatted="false">"Read the full GPLv3"</string>
+    <string name="i18n_gpl3_full_title" formatted="false">"GNU General Public License, Version 3"</string>
+    <string name="i18n_gpl3_text_unavailable" formatted="false">"The full GPLv3 text could not be loaded."</string>
+    <string name="i18n_agree_and_continue" formatted="false">"Agree and continue"</string>
+    <string name="i18n_exit_app" formatted="false">"Exit app"</string>
 
-    <!-- 设置项补充说明 -->
-    <string name="i18n_gkme_required_on_target" formatted="false">"使用这个模式需要在被控端安装GKME。"</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"使用这个模式不需要被控端安装GKME，但是不支持震动和手柄陀螺仪。"</string>
-    <string name="i18n_gyro_mapping_hint" formatted="false">"在布局-编辑-全局设置中可以调整陀螺仪映射，例如转视角和模拟方向盘。"</string>
-    <string name="i18n_overlap_trigger_hint" formatted="false">"当这个控件与其他控件重叠时，点击重叠部分，是否按下这个控件。未重叠部分不受影响。"</string>
-    <string name="i18n_follow_area_overlap_hint" formatted="false">"当矩形区域与其他控件重叠时，点击重叠部分，是否触发这个控件。未重叠部分不受影响。"</string>
-    <string name="i18n_touchpad_mode_hint" formatted="false">"这会使摇杆追踪手指的移动方向而非位置，用于转视角。"</string>
-    <string name="i18n_follow_area_hint" formatted="false">"开启后，在矩形区域内点击，摇杆中心会立即移动到手指。这样可以不必注意摇杆本身的位置。"</string>
-    <string name="i18n_auto_hold_hint" formatted="false">"开启后，一次点击会使按钮保持按下，直到下一次点击。"</string>
-    <string name="i18n_fast_response_hint" formatted="false">"开启后，响应速度会变快，但是会牺牲平滑度。"</string>
-    <string name="i18n_linear_trigger_hint" formatted="false">"这会使扳机支持压感，但是触发方法从点击变为滑动。适合于赛车游戏。"</string>
-    <string name="i18n_voice_coil_hint" formatted="false">"Joy-Con的马达属于LRA线性马达，但这里也看作音圈马达。"</string>
-    <string name="i18n_xbox_no_gyro_note" formatted="false">"注意：模拟为Xbox手柄时，不支持体感。"</string>
-    <string name="i18n_settings_button_wheel_hint" formatted="false">"滑动设置按钮，即可执行快捷操作。"</string>
-    <string name="i18n_floating_mode_hint" formatted="false">"应用将会悬浮在其他应用上方，适合串流场景。如果需要在这台手机创建虚拟手柄，请使用连接-本机模式。"</string>
-    <string name="i18n_control_type_hint" formatted="false">"作为控制端：本机发送输入到远端；作为被控端：本机接收远端输入并创建虚拟手柄。"</string>
-    <string name="i18n_target_platform_hint" formatted="false">"选择目标系统。仅手柄模式只发送手柄输入；通用键鼠模式会模拟键盘和鼠标。"</string>
-    <string name="i18n_polling_rate_hint" formatted="false">"手柄输入的每秒上报次数。越高越跟手，但更耗电、对连接质量要求更高。"</string>
-    <string name="i18n_auto_enter_floating_hint" formatted="false">"启动本机模式后自动进入悬浮模式；关闭后仅在手动点击悬浮模式时进入。"</string>
-    <string name="i18n_hd_vibration_hint" formatted="false">"使用手机线性马达播放高频、细腻的 HD 震动；关闭后使用普通振动。"</string>
-    <string name="i18n_button_vibration_hint" formatted="false">"按下和松开屏幕按钮时的触感反馈，可分别选择系统效果或自定义时长、强度、频率。"</string>
-    <string name="i18n_game_vibration_hint" formatted="false">"将游戏下发的震动转发到所选设备；可交换左右马达。"</string>
-    <string name="i18n_adaptive_trigger_hint" formatted="false">"将游戏下发的自适应扳机效果转发到手机马达、手柄马达或手柄扳机；可交换左右扳机。"</string>
-    <string name="i18n_controller_audio_hint" formatted="false">"选择手柄扬声器/耳机音频的输出设备。"</string>
-    <string name="i18n_forward_microphone_hint" formatted="false">"把手机麦克风采集的音频转发为虚拟手柄的麦克风输入。"</string>
-    <string name="i18n_gamepad_driver_hint" formatted="false">"自动会按手柄能力选择驱动；遇到兼容问题时再手动切换。"</string>
-    <string name="i18n_input_gamepad_hint" formatted="false">"选择要映射的实体手柄；多个手柄连接时可分别查看能力。"</string>
-    <string name="i18n_gyro_source_hint" formatted="false">"选择体感输入来源：手机陀螺仪或已连接的手柄陀螺仪。"</string>
-    <string name="i18n_gyro_orientation_hint" formatted="false">"选择手机在手中的握持方向，方向错误会导致体感轴反向。"</string>
-    <string name="i18n_screen_off_mode_hint" formatted="false">"用纯黑遮罩覆盖屏幕，手柄继续工作；按返回键或返回手势退出。"</string>
-    <string name="i18n_double_tap_press_hint" formatted="false">"双击摇杆执行 L3/R3；双击触摸板执行触摸板按下。"</string>
-    <string name="i18n_extended_touch_hint" formatted="false">"开启后，触摸板会响应扩展矩形内的触摸，并把整个矩形按比例映射为触摸板坐标；触摸板外观大小不变。"</string>
-    <string name="i18n_precision_touchpad_hint" formatted="false">"把多指触点原样上报给电脑，由电脑识别手势；开启后下方手势配置不生效。"</string>
-    <string name="i18n_swipe_trigger_hint" formatted="false">"开启后不但可以点击触发，还可以从其他位置滑动到控件来触发。手指滑出控件会松开。"</string>
-    <string name="i18n_joystick_deadzone_hint" formatted="false">"死区是摇杆中心不响应的范围；反死区用于抵消游戏自身的死区。"</string>
-    <string name="i18n_gyro_behavior_hint" formatted="false">"选择陀螺仪的输出方式：模拟手柄体感、转鼠标、转摇杆视角或摇杆方向。"</string>
-    <string name="i18n_gyro_activation_hint" formatted="false">"始终开启，或仅在按住指定激活按钮时开启。"</string>
-    <string name="i18n_grid_hint" formatted="false">"网格仅用于编辑时对齐控件，不会显示在游戏中。"</string>
-    <string name="i18n_gyro_mode_handheld_hint" formatted="false">"模拟手柄的体感输入。"</string>
-    <string name="i18n_gyro_mode_mouse_hint" formatted="false">"就像激光笔一样使用鼠标指针。"</string>
-    <string name="i18n_gyro_mode_view_hint" formatted="false">"通过转动手机来转视角。"</string>
-    <string name="i18n_gyro_mode_direction_hint" formatted="false">"借助陀螺仪把手机模拟成方向盘，适合赛车游戏。"</string>
-    <!-- 被控端连接引导 -->
-    <string name="i18n_controlled_empty_title" formatted="false">"等待控制端连接"</string>
-    <string name="i18n_controlled_empty_intro" formatted="false">"在另一台手机上打开 GKME 并选择「作为控制端」，然后任选一种方式连接："</string>
-    <string name="i18n_controlled_empty_phone" formatted="false">"WiFi：两台手机连接同一局域网，控制端启动服务后会自动出现在下方；也可以在上方输入控制端 IP 手动连接。"</string>
-    <string name="i18n_controlled_empty_web" formatted="false">"网页手柄：在同一局域网内用浏览器打开上方地址，或用相机扫描二维码。"</string>
+    <!-- Setting descriptions -->
+    <string name="i18n_gkme_required_on_target" formatted="false">"This mode requires GKME on the receiving device."</string>
+    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"This mode does not require GKME on the receiving device, but vibration and controller gyro are not supported."</string>
+    <string name="i18n_gyro_mapping_hint" formatted="false">"Gyro mapping can be adjusted in Layout - Edit - Global settings, for example turning the view or emulating a steering wheel."</string>
+    <string name="i18n_overlap_trigger_hint" formatted="false">"When this control overlaps another control, determines whether a tap on the overlapping area presses this control. Non-overlapping areas are unaffected."</string>
+    <string name="i18n_follow_area_overlap_hint" formatted="false">"When the rectangle overlaps another control, determines whether a tap on the overlapping area triggers this control. Non-overlapping areas are unaffected."</string>
+    <string name="i18n_touchpad_mode_hint" formatted="false">"The joystick follows the direction of finger movement instead of its position. Useful for camera control."</string>
+    <string name="i18n_follow_area_hint" formatted="false">"When enabled, tapping inside the rectangle immediately moves the joystick center to the finger, so you do not need to aim for the joystick itself."</string>
+    <string name="i18n_auto_hold_hint" formatted="false">"When enabled, one tap keeps the button pressed until the next tap."</string>
+    <string name="i18n_fast_response_hint" formatted="false">"When enabled, response is faster but less smooth."</string>
+    <string name="i18n_linear_trigger_hint" formatted="false">"Enables pressure-sensitive triggers, but the trigger is pulled by sliding instead of tapping. Suitable for racing games."</string>
+    <string name="i18n_voice_coil_hint" formatted="false">"Joy-Con motors are LRA linear motors, but they are treated as voice-coil motors here."</string>
+    <string name="i18n_xbox_no_gyro_note" formatted="false">"Note: motion control is not supported when emulating an Xbox controller."</string>
+    <string name="i18n_settings_button_wheel_hint" formatted="false">"Slide the settings button to perform quick actions."</string>
+    <string name="i18n_floating_mode_hint" formatted="false">"The app will float above other apps, suitable for streaming. To create a virtual gamepad on this phone, use Connect - This device mode."</string>
+    <string name="i18n_control_type_hint" formatted="false">"Controller role sends input to the remote device; controlled role receives remote input and creates a local virtual gamepad."</string>
+    <string name="i18n_target_platform_hint" formatted="false">"Choose the target system. Gamepad-only modes send gamepad input only; universal keyboard/mouse mode also emulates a keyboard and mouse."</string>
+    <string name="i18n_polling_rate_hint" formatted="false">"How many gamepad reports are sent per second. Higher is more responsive but uses more power and needs a better connection."</string>
+    <string name="i18n_auto_enter_floating_hint" formatted="false">"Automatically enter floating mode after starting this-device mode; when off, enter floating mode only manually."</string>
+    <string name="i18n_hd_vibration_hint" formatted="false">"Uses the phone's linear motor for high-frequency, detailed HD vibration; when off, standard vibration is used."</string>
+    <string name="i18n_button_vibration_hint" formatted="false">"Haptic feedback when pressing and releasing on-screen buttons. Each can use a system effect or a custom duration, intensity and frequency."</string>
+    <string name="i18n_game_vibration_hint" formatted="false">"Forwards game rumble to the selected device; left/right motors can be swapped."</string>
+    <string name="i18n_adaptive_trigger_hint" formatted="false">"Forwards game adaptive-trigger effects to the phone motor, controller motor or controller trigger; left/right triggers can be swapped."</string>
+    <string name="i18n_controller_audio_hint" formatted="false">"Select the output device for controller speaker/headset audio."</string>
+    <string name="i18n_forward_microphone_hint" formatted="false">"Forwards audio captured by the phone microphone as the virtual gamepad's microphone input."</string>
+    <string name="i18n_gamepad_driver_hint" formatted="false">"Auto selects a driver based on controller capabilities; switch manually if you hit compatibility issues."</string>
+    <string name="i18n_input_gamepad_hint" formatted="false">"Select the physical controller to map; when several are connected, each one's capabilities can be viewed separately."</string>
+    <string name="i18n_gyro_source_hint" formatted="false">"Select the motion input source: the phone gyro or a connected controller's gyro."</string>
+    <string name="i18n_gyro_orientation_hint" formatted="false">"Select how the phone is held; a wrong orientation reverses the motion axes."</string>
+    <string name="i18n_screen_off_mode_hint" formatted="false">"Covers the screen with a black overlay while the gamepad keeps working; press Back or use the back gesture to exit."</string>
+    <string name="i18n_double_tap_press_hint" formatted="false">"Double-tap the joystick for L3/R3; double-tap the touchpad for a touchpad click."</string>
+    <string name="i18n_extended_touch_hint" formatted="false">"When enabled, the touchpad responds to touches anywhere in the extended rectangle and maps the whole rectangle to touchpad coordinates; the touchpad's appearance does not change."</string>
+    <string name="i18n_precision_touchpad_hint" formatted="false">"Reports raw multi-touch contacts to the PC so it can recognize gestures; the gesture options below are disabled when this is on."</string>
+    <string name="i18n_swipe_trigger_hint" formatted="false">"When enabled, the control can be triggered by tapping it, or by sliding a finger onto it from elsewhere. Moving the finger outside the control releases it."</string>
+    <string name="i18n_joystick_deadzone_hint" formatted="false">"Dead zone is the non-responsive area around the joystick center; anti-dead zone cancels the game's own dead zone."</string>
+    <string name="i18n_gyro_behavior_hint" formatted="false">"Choose the gyro output: controller motion, mouse, stick camera or stick direction."</string>
+    <string name="i18n_gyro_activation_hint" formatted="false">"Always on, or only while the assigned activation button is held."</string>
+    <string name="i18n_grid_hint" formatted="false">"The grid is only a guide for aligning controls while editing and is not shown in game."</string>
+    <string name="i18n_gyro_mode_handheld_hint" formatted="false">"Simulate the controller's motion input."</string>
+    <string name="i18n_gyro_mode_mouse_hint" formatted="false">"Use the mouse pointer like a laser pointer."</string>
+    <string name="i18n_gyro_mode_view_hint" formatted="false">"Turn the view by rotating the phone."</string>
+    <string name="i18n_gyro_mode_direction_hint" formatted="false">"Use the gyro to simulate a steering wheel with the phone. Suitable for racing games."</string>
+    <!-- Controlled mode connection guide -->
+    <string name="i18n_controlled_empty_title" formatted="false">"Waiting for a controller"</string>
+    <string name="i18n_controlled_empty_intro" formatted="false">"Open GKME on another phone and choose “Controller mode” as the control type, then connect in either way:"</string>
+    <string name="i18n_controlled_empty_phone" formatted="false">"Wi-Fi: join both phones to the same network — once the controller starts its service it appears below automatically; you can also type its IP above to connect manually."</string>
+    <string name="i18n_controlled_empty_web" formatted="false">"Web gamepad: open the address above in a browser on the same network, or scan the QR code with a camera."</string>
 </resources>

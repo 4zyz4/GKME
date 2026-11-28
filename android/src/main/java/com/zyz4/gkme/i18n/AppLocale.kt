@@ -18,7 +18,7 @@ data class LanguageOption(val code: String, val label: String)
  */
 object AppLocale {
 
-    const val SOURCE_LANGUAGE = "zh"
+    const val SOURCE_LANGUAGE = "en"
     const val SYSTEM_LANGUAGE = "system"
     private const val PREFS_NAME = "i18n_prefs"
     private const val KEY_LANGUAGE = "language"

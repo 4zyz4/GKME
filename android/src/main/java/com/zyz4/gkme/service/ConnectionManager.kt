@@ -567,7 +567,14 @@ class ConnectionManager @Inject constructor(
             ConnectionPhase.DISCOVERABLE -> false to AppText.Res(R.string.i18n_waiting_for_host_phone_is_discoverable_b)
             ConnectionPhase.CONNECTED -> true to AppText.Res(R.string.i18n_connected_bluetooth)
             ConnectionPhase.DISCONNECTED -> false to AppText.Res(R.string.i18n_host_disconnected)
-            ConnectionPhase.ERROR -> false to AppText.Res(R.string.i18n_bluetooth_error)
+            ConnectionPhase.ERROR -> {
+                val reason = bluetoothService?.lastError?.value
+                false to if (reason.isNullOrBlank()) {
+                    AppText.Res(R.string.i18n_bluetooth_error)
+                } else {
+                    AppText.Res(R.string.i18n_bluetooth_error_0, listOf(reason))
+                }
+            }
         }
         _connectionState.value = _connectionState.value.copy(
             connected = connected,

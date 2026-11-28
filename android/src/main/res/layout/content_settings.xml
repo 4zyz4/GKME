@@ -1955,10 +1955,16 @@
                 <TextView
                     android:id="@+id/tvConnectionStatus"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="40dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center"
                     android:text="@string/i18n_not_started"
                     android:textColor="@color/text_secondary"
+                    android:textIsSelectable="true"
                     android:textSize="14sp"
                     android:background="@color/bg_surface"
                     android:layout_marginBottom="12dp" />
