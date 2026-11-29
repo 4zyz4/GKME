@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -64,7 +65,14 @@ class ClassicHidTransport(
     private var pendingUnregisterThenRegister = false
     private var registerAttempts = 0
     private var registerJob: Job? = null
+    private var unregisterJob: Job? = null
     private val registerExecutor = Executors.newSingleThreadExecutor()
+
+    /**
+     * Compact, ordered trace of every registration stage. It survives retries so the final
+     * status line can show *where* the pipeline stalled instead of only "no callback".
+     */
+    private val registrationTrace = CopyOnWriteArrayList<String>()
 
     /** True during an explicit re-registration (e.g. target platform switch) to ignore disconnect callbacks. */
     private var restarting = false
@@ -83,18 +91,21 @@ class ClassicHidTransport(
             override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
                 if (stopping.get()) return
                 if (registered) {
+                    addTrace("callback=registered")
                     registerAttempts = 0
                     _lastError.value = null
                     pendingUnregisterThenRegister = false
+                    cancelUnregisterTimeout()
                     restarting = false
                     cancelRegisterWatchdog()
                     scope.launch { tryAutoReconnect() }
                 } else {
                     if (!started.get()) return
-                    Log.w("ClassicHid", "app status: registered=false (pendingUnregister=$pendingUnregisterThenRegister)")
+                    addTrace("callback=unregistered(pending=$pendingUnregisterThenRegister)")
                     if (pendingUnregisterThenRegister) {
                         // Unregister finished — now (re)register with a clean slate.
                         pendingUnregisterThenRegister = false
+                        cancelUnregisterTimeout()
                         scope.launch {
                             delay(300.milliseconds)
                             if (started.get() && !stopping.get() &&
@@ -104,6 +115,9 @@ class ClassicHidTransport(
                             }
                         }
                     } else {
+                        if (_lastError.value == null) {
+                            _lastError.value = "HID app was unregistered by the system"
+                        }
                         handleRegisterFailure()
                     }
                 }
@@ -181,8 +195,17 @@ class ClassicHidTransport(
                 bluetoothAdapter.closeProfileProxy(profile, proxy)
                 return
             }
+            addTrace("proxy=connected")
+            cancelRegisterWatchdog()
             hidDevice = proxy as BluetoothHidDevice
-            startWithCleanRegistration()
+            if (restarting) {
+                // Target-platform switch: the old descriptor must be unregistered first.
+                unregisterThenRegister()
+            } else {
+                // First registration for this start: go straight to registerApp(). Waiting for
+                // an unregister callback that may never arrive could otherwise stall forever.
+                registerApp()
+            }
         }
 
         override fun onServiceDisconnected(profile: Int) {
@@ -209,9 +232,12 @@ class ClassicHidTransport(
             _connectionPhase.value = ConnectionPhase.ERROR
             return
         }
+        cancelRegisterWatchdog()
+        cancelUnregisterTimeout()
         registerAttempts = 0
         pendingUnregisterThenRegister = false
         restarting = false
+        registrationTrace.clear()
         _lastError.value = null
         this.onOutputReport = onOutputReport
         currentSettings = settings
@@ -349,9 +375,11 @@ class ClassicHidTransport(
             return
         }
         cancelRegisterWatchdog()
+        cancelUnregisterTimeout()
         pendingUnregisterThenRegister = false
         registerAttempts = 0
         restarting = true
+        registrationTrace.clear()
         _lastError.value = null
         currentSettings = settings
         this.onOutputReport = onOutputReport
@@ -367,12 +395,13 @@ class ClassicHidTransport(
         if (hidDevice == null) {
             requestProfileProxy()
         } else {
-            startWithCleanRegistration()
+            unregisterThenRegister()
         }
     }
 
     private fun cleanup() {
         cancelRegisterWatchdog()
+        cancelUnregisterTimeout()
         pendingUnregisterThenRegister = false
         restarting = false
         try {
@@ -387,32 +416,93 @@ class ClassicHidTransport(
 
     private fun requestProfileProxy() {
         if (stopping.get() || !started.get()) return
-        try {
+        addTrace("proxy=requested")
+        val requested = try {
             bluetoothAdapter.getProfileProxy(context, profileListener, BluetoothProfile.HID_DEVICE)
         } catch (e: Exception) {
+            addTrace("proxy=threw(${e.javaClass.simpleName})")
             _lastError.value = "getProfileProxy(HID_DEVICE) failed: ${e.javaClass.simpleName}: ${e.message}"
             Log.e("ClassicHid", "getProfileProxy(HID_DEVICE) threw", e)
             handleRegisterFailure()
+            return
         }
-        scheduleRegisterWatchdog()
+        if (!requested) {
+            addTrace("proxy=false")
+            _lastError.value = "HID_DEVICE profile proxy unavailable (getProfileProxy returned false)"
+            Log.e("ClassicHid", "getProfileProxy(HID_DEVICE) returned false")
+            handleRegisterFailure()
+            return
+        }
+        addTrace("proxy=true")
+        startWatchdog(
+            PROXY_TIMEOUT_MS,
+            "HID_DEVICE profile proxy did not connect within ${PROXY_TIMEOUT_MS}ms (onServiceConnected not called)",
+        )
+    }
+
+    private fun addTrace(step: String) {
+        registrationTrace.add(step)
+        while (registrationTrace.size > MAX_TRACE_STEPS) {
+            registrationTrace.removeAt(0)
+        }
+        Log.i("ClassicHid", "registration: $step")
+    }
+
+    private fun traceSummary(): String = registrationTrace.joinToString(" -> ")
+
+    private fun startUnregisterTimeout() {
+        cancelUnregisterTimeout()
+        unregisterJob = scope.launch {
+            delay(UNREGISTER_TIMEOUT_MS.milliseconds)
+            if (started.get() && !stopping.get() && pendingUnregisterThenRegister &&
+                _connectionPhase.value == ConnectionPhase.REGISTERING_PROFILE
+            ) {
+                addTrace("unregister=timeout(${UNREGISTER_TIMEOUT_MS}ms)")
+                pendingUnregisterThenRegister = false
+                // A missing unregister callback must not burn a registration attempt: try to
+                // register anyway. If the app is still registered, registerApp() reports false
+                // and only that genuine failure is counted.
+                registerApp()
+            }
+        }
+    }
+
+    private fun cancelUnregisterTimeout() {
+        unregisterJob?.cancel()
+        unregisterJob = null
     }
 
     /**
      * Unregisters before registering so a stale system-level registration (e.g. left over from a
-     * previous process) can never make registerApp() fail silently with no callback.
+     * previous process or from the old target-platform descriptor) can never make registerApp()
+     * fail silently. Used only for retries and platform switches; the first attempt registers
+     * directly. If the unregister callback never arrives, [startUnregisterTimeout] forces the
+     * registration instead of stalling the whole retry cycle.
      */
-    private fun startWithCleanRegistration() {
+    private fun unregisterThenRegister() {
         if (stopping.get() || !started.get()) return
         if (_connectionPhase.value != ConnectionPhase.REGISTERING_PROFILE) return
-        val hid = hidDevice ?: return
+        val hid = hidDevice
+        if (hid == null) {
+            addTrace("unregister=skipped(no proxy)")
+            requestProfileProxy()
+            return
+        }
+        cancelRegisterWatchdog()
         pendingUnregisterThenRegister = true
+        addTrace("unregister=called")
         val ok = try {
             hid.unregisterApp()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            addTrace("unregister=threw(${e.javaClass.simpleName})")
             false
         }
-        if (!ok) {
+        if (ok) {
+            addTrace("unregister=true")
+            startUnregisterTimeout()
+        } else {
             // Nothing stale registered — no callback will arrive, register directly.
+            addTrace("unregister=false")
             pendingUnregisterThenRegister = false
             scope.launch {
                 delay(300.milliseconds)
@@ -430,6 +520,7 @@ class ClassicHidTransport(
         if (_connectionPhase.value != ConnectionPhase.REGISTERING_PROFILE) return
         val hid = hidDevice
         if (hid == null) {
+            addTrace("register=skipped(no proxy)")
             requestProfileProxy()
             return
         }
@@ -470,16 +561,23 @@ class ClassicHidTransport(
         )
         val diagnostic = "target=${settings?.targetPlatform}, subclass=$subclass, " +
             "descriptor=${desc.size}B, sdk=${Build.VERSION.SDK_INT}"
+        addTrace("register=called($diagnostic)")
         try {
             val ok = hid.registerApp(sdp, qos, qos, registerExecutor, deviceCallback)
             if (ok) {
-                scheduleRegisterWatchdog()
+                addTrace("register=true")
+                startWatchdog(
+                    REGISTER_TIMEOUT_MS,
+                    "no registration callback within ${REGISTER_TIMEOUT_MS}ms",
+                )
             } else {
+                addTrace("register=false")
                 _lastError.value = "registerApp() returned false ($diagnostic)"
                 Log.w("ClassicHid", "registerApp returned false ($diagnostic)")
                 handleRegisterFailure()
             }
         } catch (e: Exception) {
+            addTrace("register=threw(${e.javaClass.simpleName})")
             _lastError.value = "registerApp() threw ${e.javaClass.simpleName}: ${e.message} ($diagnostic)"
             Log.e("ClassicHid", "registerApp threw ($diagnostic)", e)
             handleRegisterFailure()
@@ -490,66 +588,46 @@ class ClassicHidTransport(
         if (stopping.get() || !started.get()) return
         if (_connectionPhase.value == ConnectionPhase.IDLE) return
         cancelRegisterWatchdog()
+        cancelUnregisterTimeout()
+        pendingUnregisterThenRegister = false
         registerAttempts++
+        val reason = _lastError.value
+        if (reason != null) addTrace("fail=$reason")
         if (registerAttempts > MAX_REGISTER_ATTEMPTS) {
-            val previous = _lastError.value
-            _lastError.value = if (previous != null) {
-                "$previous; gave up after $registerAttempts attempts"
-            } else {
-                "HID profile registration failed after $registerAttempts attempts"
+            val trace = traceSummary()
+            _lastError.value = buildString {
+                append(reason ?: "HID profile registration failed")
+                append("; gave up after $registerAttempts attempts")
+                if (trace.isNotBlank()) append("; trace: $trace")
             }
-            Log.e("ClassicHid", "HID profile registration failed after $registerAttempts attempts")
+            Log.e("ClassicHid", "HID profile registration failed after $registerAttempts attempts: $trace")
             _connectionPhase.value = ConnectionPhase.ERROR
             return
         }
         Log.w("ClassicHid", "HID profile registration attempt $registerAttempts failed, retrying")
+        // Clear the per-attempt reason; registrationTrace keeps the full failure history.
+        _lastError.value = null
         _connectionPhase.value = ConnectionPhase.REGISTERING_PROFILE
         scope.launch {
             delay(REGISTER_RETRY_DELAY_MS.milliseconds)
             if (started.get() && !stopping.get() &&
                 _connectionPhase.value == ConnectionPhase.REGISTERING_PROFILE
             ) {
-                recoveryCycle()
+                unregisterThenRegister()
             }
         }
     }
 
-    private fun recoveryCycle() {
-        if (stopping.get() || !started.get()) return
-        if (_connectionPhase.value != ConnectionPhase.REGISTERING_PROFILE) return
-        val hid = hidDevice
-        if (hid == null) {
-            requestProfileProxy()
-            return
-        }
-        pendingUnregisterThenRegister = true
-        val ok = try {
-            hid.unregisterApp()
-        } catch (_: Exception) {
-            false
-        }
-        if (!ok) {
-            pendingUnregisterThenRegister = false
-            scope.launch {
-                delay(300.milliseconds)
-                if (started.get() && !stopping.get() &&
-                    _connectionPhase.value == ConnectionPhase.REGISTERING_PROFILE
-                ) {
-                    registerApp()
-                }
-            }
-        }
-    }
-
-    private fun scheduleRegisterWatchdog() {
+    private fun startWatchdog(timeoutMs: Long, message: String) {
         cancelRegisterWatchdog()
         registerJob = scope.launch {
-            delay(REGISTER_TIMEOUT_MS.milliseconds)
+            delay(timeoutMs.milliseconds)
             if (started.get() && !stopping.get() &&
                 _connectionPhase.value == ConnectionPhase.REGISTERING_PROFILE
             ) {
+                addTrace("timeout=${timeoutMs}ms")
                 if (_lastError.value == null) {
-                    _lastError.value = "no registration callback within ${REGISTER_TIMEOUT_MS}ms"
+                    _lastError.value = message
                 }
                 handleRegisterFailure()
             }
@@ -594,14 +672,23 @@ class ClassicHidTransport(
     }
 
     private companion object {
-        /** How long to wait for the register/unregister callback before forcing a recovery cycle. */
+        /** How long to wait for the HID_DEVICE profile proxy (onServiceConnected). */
+        private const val PROXY_TIMEOUT_MS = 8000L
+
+        /** How long to wait for the register callback before forcing a recovery cycle. */
         private const val REGISTER_TIMEOUT_MS = 8000L
+
+        /** How long to wait for the unregister callback before trying registerApp() anyway. */
+        private const val UNREGISTER_TIMEOUT_MS = 1000L
 
         /** Delay between registration retry cycles. */
         private const val REGISTER_RETRY_DELAY_MS = 1500L
 
         /** Maximum registration attempts before giving up and showing an error. */
         private const val MAX_REGISTER_ATTEMPTS = 5
+
+        /** Keep the diagnostic trace bounded; users copy the final status line by hand. */
+        private const val MAX_TRACE_STEPS = 40
 
         private fun b(v: Int) = v.toByte()
 
