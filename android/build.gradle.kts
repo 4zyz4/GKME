@@ -46,7 +46,7 @@ kotlin {
 android {
     namespace = "com.zyz4.gkme"
     //noinspection GradleDependency
-    compileSdk = 36
+    compileSdk = 37
 
     ndkVersion = "30.0.16248370"
 
@@ -119,6 +119,14 @@ android {
         }
     }
 
+    packaging {
+        resources {
+            // BouncyCastle 1.87 起 bcprov/bcutil/bcpkix 三个 jar 都内嵌 META-INF/LICENSE.md，
+            // 合并 APK 时会冲突；保留一份即可。
+            pickFirsts += "META-INF/LICENSE.md"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -135,44 +143,41 @@ dependencies {
     // 以及用于 Android 触控、键鼠事件桥接的 Video 核心。
     implementation(files("libs/SDL3-3.4.20-input.aar"))
 
-    implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
 
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-android-compiler:2.60.1")
 
-    //noinspection NewerVersionAvailable
-    implementation("com.google.protobuf:protobuf-javalite:3.25.5")
+    implementation("com.google.protobuf:protobuf-javalite:4.36.2")
 
     // 被控端：通过 Shizuku 在 shell/root 进程创建 uinput 虚拟手柄。
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
 
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
-    //noinspection NewerVersionAvailable
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+    implementation("com.google.code.gson:gson:2.15.0")
 
     // 被控端网页手柄的 HTTPS：运行时为当前局域网地址生成自签名证书（对齐电脑端
     // SelfSignedCertificate.cs）。仅用到证书构造与编解码，不注册 BC Provider。
-    implementation("org.bouncycastle:bcprov-jdk18on:1.80.2")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.80.2")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
 
     // 绕过隐藏 API 限制，访问系统 Bluetooth HID Host profile 直连 DualSense
-    //noinspection NewerVersionAvailable
-    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.2")
 
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在 JVM 单测里是 stub；用真实实现测试 HE 解析/序列化。
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
 
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc:3.25.5"
+        artifact = "com.google.protobuf:protoc:4.36.2"
     }
     generateProtoTasks {
         all().forEach { task ->

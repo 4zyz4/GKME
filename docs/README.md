@@ -157,7 +157,7 @@ android/src/main/
 ## 5. 构建与测试
 
 - 单一 Gradle 模块：`:android`（见 `settings.gradle.kts`）。
-- Android `compileSdk/targetSdk = 36`，`minSdk = 26`，Kotlin/Java 17。
+- Android `compileSdk = 37`、`targetSdk = 36`，`minSdk = 26`，Kotlin/Java 17。
 - 依赖：Hilt、DataStore、Gson、protobuf-javalite、Shizuku API、BouncyCastle（网页手柄 HTTPS 证书）、SDL3 AAR（`android/libs/`）。
 - native 由 CMake 构建，产出 `libgkme_sdl.so` 与 `libgkme_uinput.so`。
 - 单元测试位于 `android/src/test/`，当前覆盖纯 JVM 逻辑：RichTap 编解码、PCM 编码、仲裁、
