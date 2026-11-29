@@ -483,6 +483,7 @@
     <string name="i18n_phone_speaker" formatted="false">"Haut-parleur du téléphone"</string>
     <string name="i18n_physical_gamepad" formatted="false">"Manette physique"</string>
     <string name="i18n_pointer_acceleration" formatted="false">"Accélération du pointeur"</string>
+    <string name="i18n_precision_touchpad" formatted="false">"Pavé tactile de précision (WiFi/USB)"</string>
     <string name="i18n_polling_rate" formatted="false">"Fréquence d'interrogation"</string>
     <string name="i18n_port_0_is_in_use_a_service_may_already_b" formatted="true">"Le port %1$s est utilisé ; un service est peut-être déjà en cours d'exécution"</string>
     <string name="i18n_port_0_is_in_use_another_instance_may_al" formatted="true">"Le port %1$s est utilisé ; une autre instance est peut-être déjà en cours d'exécution"</string>

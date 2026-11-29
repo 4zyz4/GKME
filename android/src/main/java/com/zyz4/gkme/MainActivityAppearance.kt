@@ -22,10 +22,14 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.scale
+import androidx.lifecycle.lifecycleScope
 import com.zyz4.gkme.model.AppearanceProfile
 import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.model.FillType
 import com.zyz4.gkme.model.LedAppearance
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -70,30 +74,45 @@ internal fun MainActivity.setupAppearanceImageLaunchers() {
 
 internal fun MainActivity.savePickedImage(uri: Uri, prefix: String, onSaved: (String) -> Unit) {
     val a = this
-    val dir = File(a.filesDir, "appearance_images")
-    dir.mkdirs()
-    val filename = "${prefix}_${System.currentTimeMillis()}.jpg"
-    val file = File(dir, filename)
-    try {
-        val inputStream = a.contentResolver.openInputStream(uri) ?: return
-        val bitmap = BitmapFactory.decodeStream(inputStream)
-        inputStream.close()
-        if (bitmap != null) {
-            val maxDim = maxOf(a.resources.displayMetrics.widthPixels, a.resources.displayMetrics.heightPixels).toFloat()
-            val scale = minOf(1f, maxDim / maxOf(bitmap.width.toFloat(), bitmap.height.toFloat()))
-            val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
-            val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
-            val resized = if (scale < 1f) bitmap.scale(w, h, true) else bitmap
-            FileOutputStream(file).use { out ->
-                resized.compress(Bitmap.CompressFormat.JPEG, 95, out)
-            }
-            onSaved(file.absolutePath)
-            a.syncAppearanceUI()
-            a.updateAppearancePreview()
-            a.showToast(getString(R.string.i18n_image_set))
+    val file = File(File(a.filesDir, "appearance_images"), "${prefix}_${System.currentTimeMillis()}.jpg")
+    // 解码、缩放与压缩放到 IO 线程，避免大图卡住主线程；视图与 Toast 的更新回到主线程执行。
+    a.lifecycleScope.launch(Dispatchers.IO) {
+        val error = try {
+            a.writePickedImage(uri, file)
+            null
+        } catch (e: Exception) {
+            e
         }
-    } catch (e: Exception) {
-        a.showToast(getString(R.string.i18n_failed_to_load_image_0, e.message))
+        withContext(Dispatchers.Main) {
+            when {
+                error != null ->
+                    a.showToast(a.getString(R.string.i18n_failed_to_load_image_0, error.message))
+                file.isFile -> {
+                    onSaved(file.absolutePath)
+                    a.syncAppearanceUI()
+                    a.updateAppearancePreview()
+                    a.showToast(a.getString(R.string.i18n_image_set))
+                }
+            }
+        }
+    }
+}
+
+/** 读取、缩放并压缩选中的图片；在 IO 线程执行，失败时抛异常由调用方提示。 */
+private fun MainActivity.writePickedImage(uri: Uri, file: File) {
+    val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return
+    val maxDim = maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels).toFloat()
+    val scale = minOf(1f, maxDim / maxOf(bitmap.width.toFloat(), bitmap.height.toFloat()))
+    val resized = if (scale < 1f) {
+        val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
+        bitmap.scale(w, h, true)
+    } else {
+        bitmap
+    }
+    file.parentFile?.mkdirs()
+    FileOutputStream(file).use { out ->
+        resized.compress(Bitmap.CompressFormat.JPEG, 95, out)
     }
 }
 
