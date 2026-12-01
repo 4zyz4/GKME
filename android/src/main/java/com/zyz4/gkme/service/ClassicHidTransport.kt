@@ -64,6 +64,13 @@ class ClassicHidTransport(
     /** True while we are waiting for the unregister callback before registering. */
     private var pendingUnregisterThenRegister = false
     private var registerAttempts = 0
+
+    /**
+     * True once the system confirmed a registration during this session. A registration timeout is
+     * only retryable after that point: the very first timeout on a stack that never registered
+     * anything means the ROM's HID Device service failed to start, which a retry cannot fix.
+     */
+    private var everRegistered = false
     private var registerJob: Job? = null
     private var unregisterJob: Job? = null
     private val registerExecutor = Executors.newSingleThreadExecutor()
@@ -93,6 +100,7 @@ class ClassicHidTransport(
                 if (registered) {
                     addTrace("callback=registered")
                     registerAttempts = 0
+                    everRegistered = true
                     _lastError.value = null
                     pendingUnregisterThenRegister = false
                     cancelUnregisterTimeout()
@@ -235,6 +243,7 @@ class ClassicHidTransport(
         cancelRegisterWatchdog()
         cancelUnregisterTimeout()
         registerAttempts = 0
+        everRegistered = false
         pendingUnregisterThenRegister = false
         restarting = false
         registrationTrace.clear()
@@ -378,6 +387,7 @@ class ClassicHidTransport(
         cancelUnregisterTimeout()
         pendingUnregisterThenRegister = false
         registerAttempts = 0
+        everRegistered = false
         restarting = true
         registrationTrace.clear()
         _lastError.value = null
@@ -569,6 +579,7 @@ class ClassicHidTransport(
                 startWatchdog(
                     REGISTER_TIMEOUT_MS,
                     "no registration callback within ${REGISTER_TIMEOUT_MS}ms",
+                    probeSystem = true,
                 )
             } else {
                 addTrace("register=false")
@@ -584,16 +595,20 @@ class ClassicHidTransport(
         }
     }
 
-    private fun handleRegisterFailure() {
+    private fun handleRegisterFailure(probeSystem: Boolean = false) {
         if (stopping.get() || !started.get()) return
         if (_connectionPhase.value == ConnectionPhase.IDLE) return
         cancelRegisterWatchdog()
         cancelUnregisterTimeout()
         pendingUnregisterThenRegister = false
-        registerAttempts++
         val reason = _lastError.value
         if (reason != null) addTrace("fail=$reason")
-        if (registerAttempts > MAX_REGISTER_ATTEMPTS) {
+        // A registration timeout on a stack that has never confirmed a registration means the
+        // HID Device service itself failed to start. Probe the system to tell that apart from a
+        // merely slow callback: unregisterApp() can only succeed if something really registered.
+        if (probeSystem && !everRegistered && !probeSystemHidService()) return
+        registerAttempts++
+        if (registerAttempts >= MAX_REGISTER_ATTEMPTS) {
             val trace = traceSummary()
             _lastError.value = buildString {
                 append(reason ?: "HID profile registration failed")
@@ -618,7 +633,54 @@ class ClassicHidTransport(
         }
     }
 
-    private fun startWatchdog(timeoutMs: Long, message: String) {
+    /**
+     * Probes whether the Bluetooth stack really has a HID Device app registered.
+     *
+     * `registerApp()` returning true only means the request was accepted; the actual registration
+     * happens in the Bluetooth process and is reported back through `onAppStatusChanged()`. When
+     * that never arrives, `unregisterApp()` is the only way to ask the stack directly:
+     * the native `unregister_app()` returns false when its `app_registered` flag is still unset,
+     * i.e. the BTA HID Device enable step (`BTA_HD_ENABLE_EVT` / `HID_DevRegister()` L2CAP PSM
+     * registration) failed. AOSP only logs that failure, which is why the app otherwise sees
+     * nothing but "no callback". Retrying can never fix it, so it is reported as final.
+     *
+     * @return true when the normal retry path should continue, false when a final error was set.
+     */
+    private fun probeSystemHidService(): Boolean {
+        val hid = hidDevice
+        if (hid == null) {
+            addTrace("probe=skipped(no proxy)")
+            return true
+        }
+        val registeredInStack = try {
+            hid.unregisterApp()
+        } catch (e: Exception) {
+            addTrace("probe=threw(${e.javaClass.simpleName})")
+            return true
+        }
+        addTrace("probe-unregister=$registeredInStack")
+        if (registeredInStack) {
+            // Something really is registered (the callback was just lost); let the normal retry
+            // path cycle it, bounded by MAX_REGISTER_ATTEMPTS, instead of declaring the service
+            // unavailable.
+            addTrace("probe=registered-in-stack")
+            return true
+        }
+        val reason = _lastError.value ?: "HID profile registration did not complete"
+        val trace = traceSummary()
+        _lastError.value = buildString {
+            append(reason)
+            append("; unregisterApp()=false, so the Bluetooth stack has no HID Device app registered")
+            append(" and its HID Device service never started (BTA_HD_ENABLE_EVT/HID_DevRegister failed)")
+            append(" - retrying in this session cannot help; restart Bluetooth (or the phone) once and try again")
+            if (trace.isNotBlank()) append("; trace: $trace")
+        }
+        Log.e("ClassicHid", "HID Device service unavailable in this ROM: $trace")
+        _connectionPhase.value = ConnectionPhase.ERROR
+        return false
+    }
+
+    private fun startWatchdog(timeoutMs: Long, message: String, probeSystem: Boolean = false) {
         cancelRegisterWatchdog()
         registerJob = scope.launch {
             delay(timeoutMs.milliseconds)
@@ -629,7 +691,7 @@ class ClassicHidTransport(
                 if (_lastError.value == null) {
                     _lastError.value = message
                 }
-                handleRegisterFailure()
+                handleRegisterFailure(probeSystem = probeSystem)
             }
         }
     }
