@@ -140,4 +140,52 @@ class MacroTest {
         assertEquals(true, button.macroExclusive)
         assertEquals(true, button.isCustom)
     }
+
+    @Test
+    fun referencedMacroIdsOnlyIncludesMacroButtons() {
+        val preset = LayoutPreset(
+            buttons = listOf(
+                ButtonPosition(id = "btnMacroCircle_0", isMacro = true, macroId = "a"),
+                ButtonPosition(id = "btnMacroCircle_1", isMacro = true, macroId = "b"),
+                ButtonPosition(id = "btnMacroCircle_2", isMacro = true, macroId = "a"),
+                ButtonPosition(id = "btnMacroCircle_3", isMacro = true, macroId = null),
+                ButtonPosition(id = "btnA", macroId = "ignored"),
+            )
+        )
+
+        assertEquals(listOf("a", "b"), preset.referencedMacroIds().toList())
+    }
+
+    @Test
+    fun layoutExportBundlesReferencedMacrosAndStillParsesLayout() {
+        val macro = Macro(
+            id = "macro-a",
+            name = "Combo",
+            durationMs = 100,
+            events = listOf(MacroEvent(0, MacroEventType.BUTTON, code = GamepadState.A, pressed = true)),
+        )
+        val preset = LayoutPreset(
+            buttons = listOf(ButtonPosition(id = "btnMacroCircle_0", isMacro = true, macroId = macro.id))
+        )
+
+        val json = LayoutPreset.toJsonWithMacros(preset, listOf(macro))
+
+        val parsedMacros = LayoutPreset.macrosFromJson(json)
+        assertEquals(1, parsedMacros.size)
+        assertEquals("macro-a", parsedMacros.single().id)
+        assertEquals("Combo", parsedMacros.single().name)
+        assertEquals(1, parsedMacros.single().events.size)
+
+        // 内嵌宏不参与布局解析，宏按键引用保持不变。
+        assertEquals("macro-a", LayoutPreset.fromJson(json).buttons.single().macroId)
+    }
+
+    @Test
+    fun layoutJsonWithoutMacrosParsesAsEmptyList() {
+        val legacy = LayoutPreset(
+            buttons = listOf(ButtonPosition(id = "btnMacroCircle_0", isMacro = true, macroId = "macro-a"))
+        ).toJson()
+
+        assertTrue(LayoutPreset.macrosFromJson(legacy).isEmpty())
+    }
 }

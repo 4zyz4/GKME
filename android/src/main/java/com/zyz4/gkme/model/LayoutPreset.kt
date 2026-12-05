@@ -1,6 +1,7 @@
 package com.zyz4.gkme.model
 
 import com.google.gson.Gson
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import java.util.LinkedHashMap
@@ -304,7 +305,52 @@ data class LayoutPreset(
         }
 
         fun toJson(preset: LayoutPreset): String = preset.toJson()
+
+        /**
+         * 导出布局时把布局实际引用到的宏一起写进同一份 JSON（根级 `macros` 数组）。
+         *
+         * 本地保存布局仍使用 [LayoutPreset.toJson]，`macros` 只存在于导出文件里，
+         * 这样宏库仍与布局预设相互独立；旧版本读取时会忽略该字段。
+         */
+        fun toJsonWithMacros(preset: LayoutPreset, macros: List<Macro>): String {
+            val root = gsonInstance.fromJson(preset.toJson(), JsonObject::class.java)
+            if (macros.isNotEmpty()) {
+                root.add("macros", JsonArray().apply {
+                    macros.forEach { add(it.toJsonObject()) }
+                })
+            }
+            return gsonInstance.toJson(root)
+        }
+
+        /**
+         * 读取布局 JSON 中随文件导出的宏列表；没有 `macros` 字段（旧版导出）时返回空列表。
+         *
+         * 以宏 id 去重，避免同一宏被多个宏按键引用时重复导入。
+         */
+        fun macrosFromJson(json: String): List<Macro> {
+            val root = runCatching {
+                gsonInstance.fromJson(json, JsonObject::class.java)
+            }.getOrNull() ?: return emptyList()
+            val array = runCatching { root.getAsJsonArray("macros") }.getOrNull()
+                ?: return emptyList()
+            val seen = HashSet<String>()
+            val macros = ArrayList<Macro>(array.size())
+            array.forEach { element ->
+                if (!element.isJsonObject) return@forEach
+                val macro = runCatching {
+                    Macro.fromJson(element.asJsonObject.toString())
+                }.getOrNull() ?: return@forEach
+                if (seen.add(macro.id)) macros.add(macro)
+            }
+            return macros
+        }
     }
+
+    /** 布局中宏按键引用到的宏 id（去重、忽略空值），导出时据此挑选要打包的宏。 */
+    fun referencedMacroIds(): Set<String> = buttons.asSequence()
+        .filter { it.isMacro }
+        .mapNotNull { it.macroId?.takeIf(String::isNotBlank) }
+        .toCollection(LinkedHashSet())
 
     fun toJson(): String {
         val list: MutableList<Map<String, Any?>> = mutableListOf()

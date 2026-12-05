@@ -274,6 +274,9 @@
     <string name="i18n_import_appearance" formatted="false">"Import appearance"</string>
     <string name="i18n_import_failed_0" formatted="true">"Import failed: %1$s"</string>
     <string name="i18n_import_layout" formatted="false">"Import layout"</string>
+    <string name="i18n_import_macros" formatted="false">"Import macros"</string>
+    <string name="i18n_import_macros_prompt" formatted="true">"This layout uses %1$d macro(s). Import them as well? Name conflicts will be renamed automatically."</string>
+    <string name="i18n_skip" formatted="false">"Skip"</string>
     <string name="i18n_imported_0" formatted="true">"Imported \"%1$s\""</string>
     <string name="i18n_input_gamepad" formatted="false">"Input gamepad"</string>
     <string name="i18n_input_forwarding_continues_tap_to_retur" formatted="false">"Input forwarding is active. Tap to open the app."</string>

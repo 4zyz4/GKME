@@ -36,7 +36,10 @@ data class Macro(
         return copy(durationMs = safeDuration, events = safeEvents, name = name.trim())
     }
 
-    fun toJson(): String {
+    fun toJson(): String = toJsonObject().toString()
+
+    /** 单宏 JSON 对象；布局导出时也用它把宏嵌进布局 JSON 的 `macros` 数组。 */
+    fun toJsonObject(): JsonObject {
         val root = JsonObject()
         root.addProperty("version", 1)
         root.addProperty("id", id)
@@ -46,7 +49,7 @@ data class Macro(
         root.add("events", JsonArray().apply {
             events.forEach { add(it.toJson()) }
         })
-        return root.toString()
+        return root
     }
 
     /**

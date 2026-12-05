@@ -75,6 +75,7 @@ import com.zyz4.gkme.model.gyroSourceFor
 import com.zyz4.gkme.model.gyroControllerIndexFor
 import com.zyz4.gkme.model.HapticEffect
 import com.zyz4.gkme.model.LayoutPreset
+import com.zyz4.gkme.model.Macro
 import com.zyz4.gkme.model.TargetPlatform
 import com.zyz4.gkme.model.VibrationDevice
 import com.zyz4.gkme.model.VibrationDeviceType
@@ -2023,16 +2024,29 @@ internal fun MainActivity.showNewPresetDialog() {
 }
 
 internal fun MainActivity.importPresetFromUri(uri: Uri) {
+    val a = this
     try {
         val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
         val preset = LayoutPreset.fromJson(json)
-        CustomDialog.showInput(this, getString(R.string.i18n_import_layout), hint = getString(R.string.i18n_enter_preset_name),
+        val macros = LayoutPreset.macrosFromJson(json)
+        CustomDialog.showInput(a, getString(R.string.i18n_import_layout), hint = getString(R.string.i18n_enter_preset_name),
             positiveText = getString(R.string.i18n_save), onPositive = { name ->
                 if (name.isNotEmpty()) {
-                    viewModel.savePreset(name, preset)
-                    applyPreset(preset)
-                    refreshPresetList()
-                    showToast(getString(R.string.i18n_imported_0, name))
+                    if (macros.isEmpty()) {
+                        a.saveImportedPreset(name, preset, emptyList())
+                    } else {
+                        val dialog = CustomDialog.showConfirm(
+                            a,
+                            getString(R.string.i18n_import_macros),
+                            getString(R.string.i18n_import_macros_prompt, macros.size),
+                            positiveText = getString(R.string.i18n_import),
+                            negativeText = getString(R.string.i18n_skip),
+                            onPositive = { a.saveImportedPreset(name, preset, macros) },
+                            onNegative = { a.saveImportedPreset(name, preset, emptyList()) },
+                        )
+                        // 点外部或返回键等同“跳过宏”，避免布局已经命名却什么都没导入。
+                        dialog.setOnCancelListener { a.saveImportedPreset(name, preset, emptyList()) }
+                    }
                 }
             })
     } catch (e: Exception) {
@@ -2040,10 +2054,42 @@ internal fun MainActivity.importPresetFromUri(uri: Uri) {
     }
 }
 
+/**
+ * 保存导入的布局；[macros] 非空时先导入宏库，并把布局里引用旧 id 的宏按键改到新 id。
+ *
+ * 已存在同 id 的宏直接复用（例如在本机重复导入自己的导出文件），避免产生重复宏；
+ * 其余宏由宏库分配新 id，重名自动追加序号。
+ */
+private fun MainActivity.saveImportedPreset(name: String, preset: LayoutPreset, macros: List<Macro>) {
+    val idMap = HashMap<String, String>()
+    for (macro in macros) {
+        if (viewModel.macroById(macro.id) != null) continue
+        val saved = runCatching { viewModel.importMacro(macro.toJson()) }.getOrNull() ?: continue
+        idMap[macro.id] = saved.id
+    }
+    val imported = if (idMap.isEmpty()) {
+        preset
+    } else {
+        preset.copy(buttons = preset.buttons.map { button ->
+            val newId = button.macroId?.let { oldId ->
+                if (button.isMacro) idMap[oldId] else null
+            }
+            if (newId != null) button.copy(macroId = newId) else button
+        })
+    }
+    if (idMap.isNotEmpty()) refreshMacroList()
+    viewModel.savePreset(name, imported)
+    applyPreset(imported)
+    refreshPresetList()
+    showToast(getString(R.string.i18n_imported_0, name))
+}
+
 internal fun MainActivity.exportPresetToUri(uri: Uri) {
     val a = this
     try {
-        val json = a.viewModel.currentPreset.value.toJson()
+        val preset = a.viewModel.currentPreset.value
+        val macros = preset.referencedMacroIds().mapNotNull { a.viewModel.macroById(it) }
+        val json = LayoutPreset.toJsonWithMacros(preset, macros)
         a.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
         a.showToast(getString(R.string.i18n_export_successful))
     } catch (e: Exception) {

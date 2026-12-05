@@ -224,6 +224,8 @@ fun AppSettings.virtualGamepadUhidProfile(): Int     // 1 DS4 / 2 DS5 / 3 Switch
 - `listMacros` / `loadMacro` / `saveMacro` / `deleteMacro` / `renameMacro`。
 - `importMacro`：总是分配新 id，重名自动追加序号；导出为单宏 JSON。
 - 宏与布局预设完全独立，布局中的宏按键只保存 `macroId`。
+- 导出布局时由 `LayoutPreset.toJsonWithMacros` 把用到的宏写进根级 `macros` 数组，
+  导入时 `LayoutPreset.macrosFromJson` 读取并询问是否一并导入；本地布局文件不含该字段。
 
 ### 3.5 其他持久化
 
