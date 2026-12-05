@@ -33,6 +33,7 @@ import com.zyz4.gkme.view.OverlapSelectionPopup
 import com.zyz4.gkme.view.JoystickView
 import com.zyz4.gkme.view.RotatableButton
 import com.zyz4.gkme.view.CustomKeypadView
+import com.zyz4.gkme.view.AutoHoldTokens
 import kotlin.math.roundToInt
 
 private fun lastIndexOfUnderscore(s: String): Int = s.lastIndexOf('_')
@@ -967,7 +968,8 @@ internal fun MainActivity.createCustomButtonView(pos: ButtonPosition): View {
 @SuppressLint("ClickableViewAccessibility")
 internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, pos: com.zyz4.gkme.model.ButtonPosition) {
     val a = this
-    val holdState = mutableMapOf<String, Boolean>()
+    val autoHold = a.autoHoldController
+    val tokens = if (keyCode != 0) listOf(AutoHoldTokens.key(keyCode)) else emptyList()
     val swipeActive = mutableMapOf<String, Boolean>()
 
     fun getButtonBounds(): android.graphics.Rect? {
@@ -992,12 +994,15 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                     swipeActive[pos.id] = true
                     doKeyDown()
                 } else if (pos.autoHold) {
-                    val oldHeld = holdState[pos.id] == true
-                    if (oldHeld) {
-                        holdState[pos.id] = false
+                    if (autoHold.isHeld(pos.id)) {
+                        autoHold.release(pos.id)
                         doKeyUp()
+                        autoHold.releaseOutputs(tokens)
                     } else {
-                        holdState[pos.id] = true
+                        autoHold.hold(pos.id, tokens) {
+                            // 输出已被同键值的普通按键松开：只同步锁存状态，不重复上报。
+                            v.isPressed = false
+                        }
                         doKeyDown()
                     }
                 } else {
@@ -1020,6 +1025,7 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                         } else if (!shouldPress && wasActive) {
                             swipeActive[pos.id] = false
                             doKeyUp()
+                            autoHold.releaseOutputs(tokens)
                             v.isPressed = false
                         }
                     }
@@ -1032,17 +1038,21 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                 v.isPressed = false
                 if (pos.swipeTrigger) {
                     swipeActive.remove(pos.id)?.let { wasActive ->
-                        if (wasActive) doKeyUp()
+                        if (wasActive) {
+                            doKeyUp()
+                            autoHold.releaseOutputs(tokens)
+                        }
                     }
                 } else if (pos.autoHold) {
-                    if (holdState[pos.id] == true) {
+                    if (autoHold.isHeld(pos.id)) {
                         v.isPressed = true
                     } else {
                         v.isPressed = false
-                        holdState.remove(pos.id)
+                        autoHold.release(pos.id)
                     }
                 } else {
                     doKeyUp()
+                    autoHold.releaseOutputs(tokens)
                 }
                 true
             }
@@ -1088,6 +1098,8 @@ fun parseSuffix(id: String): Int? {
 
 internal fun MainActivity.ensureViewsForAllPresetButtons() {
     val a = this
+    // 旧视图即将全部移除，先丢弃它们可能残留的自动保持锁存。
+    a.autoHoldController.clear()
     val buttons = a.gamepadLayout.currentButtons
     val triggerBaseIds = setOf("btnLT", "btnRT")
 
@@ -1553,6 +1565,7 @@ internal fun MainActivity.recreateViewForButton(buttonId: String, pos: ButtonPos
         }
     }
     if (existingView == null) return
+    a.autoHoldController.forget(buttonId)
     a.gamepadLayout.removeViewAt(viewIndex)
 
     val mode = a.viewModel.settings.value.displayMode

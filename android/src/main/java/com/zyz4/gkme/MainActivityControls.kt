@@ -32,6 +32,7 @@ import com.zyz4.gkme.view.GamepadLayout
 import com.zyz4.gkme.view.PrecisionTouchpad
 import com.zyz4.gkme.view.ButtonEventHandler
 import com.zyz4.gkme.view.ButtonTracker
+import com.zyz4.gkme.view.AutoHoldTokens
 
 private val _mainHandler = Handler(Looper.getMainLooper())
 
@@ -632,32 +633,47 @@ internal fun MainActivity.setupTouchHandler(
             when (e.action) {
                 // onDpad 内部已经触发按下/松开振动，这里不能再调用一次，否则会重复振动。
                 MotionEvent.ACTION_DOWN -> { v.isPressed = true; v.performClick(); a.viewModel.onDpad(bit, true); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v.isPressed = false; a.viewModel.onDpad(bit, false); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    a.viewModel.onDpad(bit, false)
+                    a.autoHoldController.releaseOutputs(listOf(AutoHoldTokens.bit(bit)))
+                    true
+                }
                 else -> true
             }
         }
         isTrigger -> {
             val analogFn: (Int) -> Unit = if (bit == GamepadState.LT) a.viewModel::onLeftTrigger else a.viewModel::onRightTrigger
+            val tokens = listOf(AutoHoldTokens.bit(bit))
             var latched = false
             var releasedOnDown = false
             view.setOnTouchListener { v, e ->
-                val holdEnabled = (v.tag as? String)?.let { id ->
-                    a.gamepadLayout.currentButtons.find { it.id == id }?.autoHold
-                } == true
+                val viewId = v.tag as? String ?: ""
+                val holdEnabled = a.gamepadLayout.currentButtons.find { it.id == viewId }?.autoHold == true
                 when (e.action) {
                     MotionEvent.ACTION_DOWN -> {
                         v.performClick()
                         if (latched) {
                             latched = false
+                            a.autoHoldController.release(viewId)
                             releasedOnDown = true
                             v.isPressed = false
                             a.viewModel.onButtonUp(bit)
                             a.viewModel.triggerHapticRelease()
                             analogFn(0)
+                            a.autoHoldController.releaseOutputs(tokens)
                         } else {
                             releasedOnDown = false
                             latched = holdEnabled
                             v.isPressed = true
+                            if (latched) {
+                                a.autoHoldController.hold(viewId, tokens) {
+                                    // 同键值的普通控件已松开该输出：只同步锁存/行程，不重复上报。
+                                    latched = false
+                                    v.isPressed = false
+                                    analogFn(0)
+                                }
+                            }
                             a.viewModel.onButtonDown(bit)
                             a.viewModel.triggerHapticPress()
                             analogFn(255)
@@ -672,6 +688,7 @@ internal fun MainActivity.setupTouchHandler(
                             a.viewModel.onButtonUp(bit)
                             a.viewModel.triggerHapticRelease()
                             analogFn(0)
+                            a.autoHoldController.releaseOutputs(tokens)
                         }
                         true
                     }
@@ -684,7 +701,9 @@ internal fun MainActivity.setupTouchHandler(
             val curPos = id?.let { a.gamepadLayout.currentButtons.find { it.id == id } }
             val holdEnabled = curPos?.autoHold == true
             val gyroActivate = curPos?.gyroActivate == true
-            val tracker = ButtonTracker()
+            val tracker = ButtonTracker(a.autoHoldController) {
+                if (bit != 0) listOf(AutoHoldTokens.bit(bit)) else emptyList()
+            }
             val handler = object : ButtonEventHandler {
                 override fun onPress(viewId: String, bit: Int) {
                     a.viewModel.triggerHapticPress()
@@ -1564,8 +1583,11 @@ internal fun MainActivity.setupCustomTouchHandler(view: View) {
     val curPos = id.let { a.gamepadLayout.currentButtons.find { it.id == id } }
     val holdEnabled = curPos?.autoHold == true
     val gyroActivate = curPos?.gyroActivate == true
-    val tracker = ButtonTracker()
-    val customBits = curPos?.customBits.orEmpty()
+    val tracker = ButtonTracker(a.autoHoldController) {
+        AutoHoldTokens.custom(
+            a.gamepadLayout.currentButtons.find { it.id == id }?.customBits.orEmpty(),
+        )
+    }
     val handler = object : ButtonEventHandler {
         override fun onPress(viewId: String, bit: Int) {
             val pos = a.gamepadLayout.currentButtons.find { it.id == viewId }
@@ -1577,6 +1599,16 @@ internal fun MainActivity.setupCustomTouchHandler(view: View) {
             )
         }
         override fun onRelease(viewId: String, bit: Int) {
+            val pos = a.gamepadLayout.currentButtons.find { it.id == viewId }
+            a.viewModel.onCustomButtonUp(
+                "custom:$viewId",
+                pos?.customBits.orEmpty(),
+                pos?.comboTiming ?: ComboTiming.SIMULTANEOUS,
+                pos?.comboIntervalMs ?: ComboTiming.DEFAULT_INTERVAL_MS,
+            )
+        }
+        override fun onAutoHoldCancel(viewId: String) {
+            // 输出已被同键值的普通控件松开；这里只清掉组合键来源，避免下次点击状态错乱。
             val pos = a.gamepadLayout.currentButtons.find { it.id == viewId }
             a.viewModel.onCustomButtonUp(
                 "custom:$viewId",

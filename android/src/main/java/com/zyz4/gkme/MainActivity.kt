@@ -58,6 +58,7 @@ import com.zyz4.gkme.service.ConnectionPhase
 import com.zyz4.gkme.service.FloatingOverlayService
 import com.zyz4.gkme.service.SessionKeepAliveService
 import com.zyz4.gkme.view.FloatingEditorPanel
+import com.zyz4.gkme.view.AutoHoldController
 import com.zyz4.gkme.view.GamepadLayout
 import com.zyz4.gkme.view.ExternalInputFrameLayout
 import com.zyz4.gkme.view.LayoutGlobalSettingsPanel
@@ -88,6 +89,8 @@ class MainActivity : ComponentActivity() {
     /** 同步下拉框选中项时抑制回调，避免把同步写回设置。 */
     internal var settingsButtonActionsSyncing = false
     internal val controlViews = mutableMapOf<String, View>()
+    /** 自动保持锁存的共享状态：同一输出（手柄位/键盘键值）上的普通控件松开时同步取消。 */
+    internal val autoHoldController = AutoHoldController()
     internal val touchpadLabels = mutableListOf<TextView>()
     internal val mousepadLabels = mutableListOf<TextView>()
     internal var discoverableRequested = false

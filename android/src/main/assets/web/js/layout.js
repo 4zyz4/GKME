@@ -2352,7 +2352,59 @@ export class GamepadLayout {
         intervalMs: b.comboIntervalMs,
       });
     }
+    this._releaseLatchedSiblings(b);
     this.render();
+  }
+
+  /** Outputs of a control, matching the host bridge encoding
+   *  (negative = keyboard HID code, non-negative = gamepad/mouse bit). */
+  _outputTokens(b) {
+    const c = getControl(b.id);
+    if (c && c.isKeyboard) return c.keyCode ? [`key:${c.keyCode}`] : [];
+    if (c && c.bit) return [`bit:${c.bit}`];
+    if (b.isCustom) {
+      return (b.customBits || []).flatMap((v) =>
+        v > 0 ? [`bit:${v}`] : v < 0 ? [`key:${-v}`] : []
+      );
+    }
+    return [];
+  }
+
+  /**
+   * A normal control has released [b]'s output(s), so any auto-hold control that
+   * latches the same output no longer matches the host state. Release those
+   * latches as well; otherwise they keep their highlight (and combo source)
+   * even though the output is already up.
+   */
+  _releaseLatchedSiblings(b) {
+    const tokens = this._outputTokens(b);
+    if (!tokens.length) return;
+    this._releaseLatchedForTokens(tokens, b.id);
+  }
+
+  _releaseLatchedForTokens(tokens, exceptId) {
+    const tokenSet = new Set(tokens);
+    const ids = [];
+    for (const id of this.controlActive.keys()) {
+      if (id === exceptId || !this.controlActive.get(id)) continue;
+      const other = this.getButton(id);
+      if (!other || !other.autoHold) continue;
+      if (this._outputTokens(other).some((t) => tokenSet.has(t))) ids.push(id);
+    }
+    for (const id of ids) {
+      if (!this.controlActive.get(id)) continue;
+      const other = this.getButton(id);
+      if (!other) continue;
+      if (other.isTrigger && other.linearTriggerEnabled) {
+        // Linear auto-hold keeps its travel/analog value; the sibling's release
+        // already lifted the bit, so reset the analog side without re-pressing.
+        other._triggerOffset = 0;
+        other._triggerValue = 0;
+        other._triggerDown = false;
+        this.cb.onTrigger && this.cb.onTrigger(other._which, 0);
+      }
+      this._releaseControl(other);
+    }
   }
 
   setKeyboardShift(active) {
@@ -2376,6 +2428,7 @@ export class GamepadLayout {
     } else {
       this.controlActive.set(b.id, false);
       this.cb.onButtonUp && this.cb.onButtonUp(b.id, bit);
+      this._releaseLatchedForTokens([`bit:${bit}`], b.id);
     }
     this.render();
   }

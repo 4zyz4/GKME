@@ -10,8 +10,10 @@ import android.view.View
  * Layer 2 - ButtonTracker: tracks per-view pressed/autoHold state, calls handler
  * Layer 3 - StateManagement (handler impl): consumes events → manages bit state, haptic, gyro
  */
-
-internal class ButtonTracker {
+internal class ButtonTracker(
+    private val autoHold: AutoHoldController,
+    private val outputTokens: () -> List<String>,
+) {
     private val holdState = mutableMapOf<String, Boolean>()
 
     fun feed(
@@ -29,12 +31,22 @@ internal class ButtonTracker {
                 view.performClick()
                 if (holdEnabled) {
                     val oldHeld = holdState[viewId] == true
+                    val tokens = outputTokens()
                     if (oldHeld) {
                         holdState[viewId] = false
+                        autoHold.release(viewId)
                         handler.onRelease(viewId, bit)
                         handler.onGyroActivateUp(viewId)
+                        autoHold.releaseOutputs(tokens)
                     } else {
                         holdState[viewId] = true
+                        autoHold.hold(viewId, tokens) {
+                            // 输出已被同键值的普通控件松开：只同步锁存状态，不重复上报。
+                            view.isPressed = false
+                            holdState[viewId] = false
+                            handler.onAutoHoldCancel(viewId)
+                            handler.onGyroActivateUp(viewId)
+                        }
                         handler.onPress(viewId, bit)
                         handler.onGyroActivateDown(viewId)
                     }
@@ -50,9 +62,11 @@ internal class ButtonTracker {
                     val wasHeld = holdState[viewId] == true
                     view.isPressed = false
                     holdState[viewId] = false
+                    autoHold.release(viewId)
                     if (!wasHeld && !holdEnabled) {
                         handler.onRelease(viewId, bit)
                         handler.onGyroActivateUp(viewId)
+                        autoHold.releaseOutputs(outputTokens())
                     }
                 }
             }
@@ -60,12 +74,21 @@ internal class ButtonTracker {
         return true
     }
 
-    fun clear(viewId: String) { holdState.remove(viewId) }
+    fun clear(viewId: String) {
+        holdState.remove(viewId)
+        autoHold.forget(viewId)
+    }
 }
 
 internal interface ButtonEventHandler {
     fun onPress(viewId: String, bit: Int)
     fun onRelease(viewId: String, bit: Int)
+
+    /**
+     * 自动保持锁存因同输出被普通控件松开而取消。输出已经为抬起状态，处理方只需
+     * 清理自己的来源状态（例如组合键 sequencer），不要再次触发按下/抬起反馈。
+     */
+    fun onAutoHoldCancel(viewId: String) {}
     fun onGyroActivateDown(viewId: String)
     fun onGyroActivateUp(viewId: String)
 }
