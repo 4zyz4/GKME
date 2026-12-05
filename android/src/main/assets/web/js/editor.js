@@ -13,7 +13,7 @@ import { showMacroPicker } from "./macro-page.js";
 import {
   baseId, getControl, isKeypadId, bitName,
   controlDisplayName, isButtonId, isSettingsId, DOUBLE_CLICK_IDS, JOYSTICK_IDS,
-  MOUSE_TAP_ACTIONS, MOUSE_SWIPE_ACTIONS, mouseActionLabel, CUSTOM_BUTTON_DEFAULT_TEXT,
+  MOUSE_TAP_ACTIONS, MOUSE_SWIPE_ACTIONS, mouseActionLabel, CUSTOM_BUTTON_DEFAULT_TEXT, MACRO_BUTTON_DEFAULT_TEXT,
 } from "./controls.js";
 import { t, keypadDefaultTexts } from "./i18n.js";
 import { centerSizeOf } from "./layout.js";
@@ -1023,7 +1023,7 @@ export class LayoutEditor {
   _buildMacroParams(button) {
     const id = button.id;
     this.params.append(
-      this._text(t("editor.displayText"), button.customText || t("macro.buttonDefaultText"), (v) => this._update(id, { customText: v || t("macro.buttonDefaultText") }))
+      this._text(t("editor.displayText"), button.customText || MACRO_BUTTON_DEFAULT_TEXT, (v) => this._update(id, { customText: v || MACRO_BUTTON_DEFAULT_TEXT }))
     );
     this.params.append(this._section(t("macro.macro")));
     const current = button.macroId ? this.app.macroById(button.macroId) : null;

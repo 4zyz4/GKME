@@ -799,7 +799,6 @@
     <string name="i18n_no_macro_selected" formatted="false">"No macro selected"</string>
     <string name="i18n_macro_button_circle" formatted="false">"Macro button (circle)"</string>
     <string name="i18n_macro_button_rect" formatted="false">"Macro button (rectangle)"</string>
-    <string name="i18n_macro_button_default_text" formatted="false">"Macro"</string>
     <string name="i18n_macro_exclusive" formatted="false">"Exclusive mode"</string>
     <string name="i18n_macro_exclusive_hint" formatted="false">"Block all other input while the macro plays."</string>
     <string name="i18n_macro_long_press" formatted="false">"Long-press trigger"</string>

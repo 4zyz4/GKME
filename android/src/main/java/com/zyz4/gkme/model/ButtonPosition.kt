@@ -148,6 +148,9 @@ data class ButtonPosition(
         /** 自定义按钮的默认显示文字：固定英文 [CUSTOM_BUTTON_DEFAULT_TEXT]，不随界面语言变化。 */
         const val CUSTOM_BUTTON_DEFAULT_TEXT = "Custom"
 
+        /** 宏按键的默认显示文字：固定英文 [MACRO_BUTTON_DEFAULT_TEXT]，不随界面语言变化。 */
+        const val MACRO_BUTTON_DEFAULT_TEXT = "Macro"
+
         // 圆形按钮（与 AppearanceApplier 绘制圆形背景的按钮一致）。
         private val CIRCLE_BUTTON_IDS = setOf(
             "btnA", "btnB", "btnX", "btnY",

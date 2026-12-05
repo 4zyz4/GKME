@@ -936,7 +936,7 @@ internal fun MainActivity.addControl(entry: CtrlEntry) {
             isCustom = entry.isCustom,
             isMacro = entry.isMacro,
             customText = when {
-                entry.isMacro -> getString(R.string.i18n_macro_button_default_text)
+                entry.isMacro -> ButtonPosition.MACRO_BUTTON_DEFAULT_TEXT
                 else -> mouseTexts[entry.baseId] ?: ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT
             },
             customBits = if (entry.isCustom) emptyList() else listOfNotNull(a.getBitForEntry(entry)),

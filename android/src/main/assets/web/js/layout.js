@@ -9,7 +9,7 @@
 import {
   BIT, DPAD, Kb, CONTROLS, baseId, getControl, isKeypadId, lockAspectFor,
   controlLabel, keyboardCaption, KB_MODIFIER_CODES, MODIFIER_BITS,
-  CUSTOM_BUTTON_DEFAULT_TEXT,
+  CUSTOM_BUTTON_DEFAULT_TEXT, MACRO_BUTTON_DEFAULT_TEXT,
 } from "./controls.js";
 import { drawIcon } from "./icons.js";
 import { t, keypadDefaultTexts, localizeKeypadText } from "./i18n.js";
@@ -131,7 +131,7 @@ export function normalizeButton(raw) {
   if (c && c.isSettings) b.isSettings = true;
   if (b.isCustom && !b.customBits) b.customBits = [];
   if (b.isCustom && b.customText == null) {
-    b.customText = b.isMacro ? t("macro.buttonDefaultText") : CUSTOM_BUTTON_DEFAULT_TEXT;
+    b.customText = b.isMacro ? MACRO_BUTTON_DEFAULT_TEXT : CUSTOM_BUTTON_DEFAULT_TEXT;
   }
   return b;
 }
@@ -594,7 +594,7 @@ export class GamepadLayout {
         if (b.swipeTrigger) o.swipeTrigger = true;
         if (b.isCustom) {
           o.isCustom = true;
-          o.customText = b.customText || (b.isMacro ? t("macro.buttonDefaultText") : CUSTOM_BUTTON_DEFAULT_TEXT);
+          o.customText = b.customText || (b.isMacro ? MACRO_BUTTON_DEFAULT_TEXT : CUSTOM_BUTTON_DEFAULT_TEXT);
           o.customBits = b.customBits || [];
         }
         if (b.isMacro) {

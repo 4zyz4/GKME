@@ -799,7 +799,6 @@
     <string name="i18n_no_macro_selected" formatted="false">"未选择宏"</string>
     <string name="i18n_macro_button_circle" formatted="false">"宏按键（圆形）"</string>
     <string name="i18n_macro_button_rect" formatted="false">"宏按键（矩形）"</string>
-    <string name="i18n_macro_button_default_text" formatted="false">"宏"</string>
     <string name="i18n_macro_exclusive" formatted="false">"独占模式"</string>
     <string name="i18n_macro_exclusive_hint" formatted="false">"播放宏期间屏蔽其他按键输入。"</string>
     <string name="i18n_macro_long_press" formatted="false">"长按触发"</string>

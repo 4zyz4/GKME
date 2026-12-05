@@ -799,7 +799,6 @@
     <string name="i18n_no_macro_selected" formatted="false">"未選擇巨集"</string>
     <string name="i18n_macro_button_circle" formatted="false">"巨集按鍵（圓形）"</string>
     <string name="i18n_macro_button_rect" formatted="false">"巨集按鍵（矩形）"</string>
-    <string name="i18n_macro_button_default_text" formatted="false">"巨集"</string>
     <string name="i18n_macro_exclusive" formatted="false">"獨佔模式"</string>
     <string name="i18n_macro_exclusive_hint" formatted="false">"播放巨集期間封鎖其他按鍵輸入。"</string>
     <string name="i18n_macro_long_press" formatted="false">"長按觸發"</string>

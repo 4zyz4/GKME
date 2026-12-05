@@ -230,6 +230,9 @@ export const AREA_IDS = new Set(["leftJoystick", "rightJoystick", "touchpad", "d
 // 自定义按钮默认显示文本：固定英文 Custom，不随界面语言变化（与 Android 一致）。
 export const CUSTOM_BUTTON_DEFAULT_TEXT = "Custom";
 
+// 宏按键默认显示文本：固定英文 Macro，不随界面语言变化（与 Android 一致）。
+export const MACRO_BUTTON_DEFAULT_TEXT = "Macro";
+
 export function baseId(id) {
   return id.split("_")[0];
 }

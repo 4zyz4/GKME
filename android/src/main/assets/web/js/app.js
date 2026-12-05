@@ -7,7 +7,7 @@ import { Connection, getDeviceName, setDeviceName } from "./protocol.js";
 import { GamepadLayout, DEFAULT_APPEARANCE, normalizeButton, onScreenGridSize } from "./layout.js";
 import {
   BIT, Kb, KB_MODIFIER_CODES, MODIFIER_BITS, CONTROLS, getControl, DPAD,
-  DISPLAY_MODES, defaultSizeFor, controlDisplayName, CUSTOM_BUTTON_DEFAULT_TEXT,
+  DISPLAY_MODES, defaultSizeFor, controlDisplayName, CUSTOM_BUTTON_DEFAULT_TEXT, MACRO_BUTTON_DEFAULT_TEXT,
   mouseButtonsFromBits,
 } from "./controls.js";
 import {
@@ -2149,7 +2149,7 @@ class App {
     if (baseId === "btnMacroCircle" || baseId === "btnMacroRect") {
       raw.isCustom = true;
       raw.isMacro = true;
-      raw.customText = t("macro.buttonDefaultText");
+      raw.customText = MACRO_BUTTON_DEFAULT_TEXT;
       raw.customBits = [];
       raw.roundShape = baseId === "btnMacroCircle";
     }
