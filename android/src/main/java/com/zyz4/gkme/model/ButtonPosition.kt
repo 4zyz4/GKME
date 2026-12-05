@@ -92,8 +92,10 @@ data class ButtonPosition(
     // ── 按下时阻止其他按键 ──
     // 按住本按键时，[blockedBits] 中的输出（负数为 HID 键值）会被锁定，无法被按下；
     // 松开本按键后恢复。blockedBits 不含组合键时序。
+    // blockRestoreOnRelease：松开本按键后，是否重新按下被强制松开的按键（默认开启）。
     val blockKeysEnabled: Boolean = false,
     val blockedBits: List<Int>? = null,
+    val blockRestoreOnRelease: Boolean = true,
     // ── Keyboard control ──
     val isKeyboard: Boolean = false,
 ) {

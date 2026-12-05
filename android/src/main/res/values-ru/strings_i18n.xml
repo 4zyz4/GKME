@@ -754,5 +754,7 @@
     <string name="i18n_block_keys_on_press" formatted="false">"Блокировать клавиши при удержании"</string>
     <string name="i18n_blocked_keys" formatted="false">"Блокируемые клавиши"</string>
     <string name="i18n_select_blocked_keys" formatted="false">"Выберите блокируемые клавиши"</string>
-    <string name="i18n_block_keys_hint" formatted="false">"Пока эта клавиша удерживается, клавиши из списка заблокированы и не нажимаются; уже нажатые клавиши отпускаются. После отпускания этой клавиши они нажимаются снова, если всё ещё удерживаются."</string>
+    <string name="i18n_block_keys_hint" formatted="false">"Пока эта клавиша удерживается, клавиши из списка заблокированы и не нажимаются; уже нажатые клавиши отпускаются."</string>
+    <string name="i18n_block_restore_on_release" formatted="false">"Восстанавливать прерванные клавиши после отпускания"</string>
+    <string name="i18n_block_restore_on_release_hint" formatted="false">"Если включено, после отпускания этой клавиши прерванные клавиши нажимаются снова, пока удерживаются. Если выключено, они остаются отпущенными до нового нажатия."</string>
 </resources>

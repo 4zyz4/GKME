@@ -1694,6 +1694,22 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
             addHint(buttonParamsInner, R.string.i18n_block_keys_hint)
 
             if (button.blockKeysEnabled) {
+                val cbRestoreBlocked = CheckBox(context).apply {
+                    text = context.getString(R.string.i18n_block_restore_on_release)
+                    setTextColor(-0x444445)
+                    textSize = 14f
+                    isChecked = button.blockRestoreOnRelease
+                    setOnCheckedChangeListener { _, isChecked ->
+                        val current = currentButton ?: return@setOnCheckedChangeListener
+                        val updated = current.copy(blockRestoreOnRelease = isChecked)
+                        currentButton = updated
+                        editorListener?.onButtonUpdated(buttonId, updated)
+                        showParameters(buttonId, updated)
+                    }
+                }
+                buttonParamsInner.addView(cbRestoreBlocked, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (8f * density).toInt() })
+                addHint(buttonParamsInner, R.string.i18n_block_restore_on_release_hint)
+
                 val tvBlockedLabel = TextView(context).apply {
                     text = context.getString(R.string.i18n_blocked_keys)
                     setTextColor(-0x1)

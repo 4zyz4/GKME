@@ -51,6 +51,44 @@ class BlockedKeysSerializationTest {
     }
 
     @Test
+    fun blockRestoreOnRelease_defaultsToEnabled() {
+        val preset = LayoutPreset(
+            buttons = listOf(
+                ButtonPosition(
+                    id = "btnCustomCircle",
+                    isCustom = true,
+                    blockKeysEnabled = true,
+                    blockedBits = listOf(GamepadState.B),
+                )
+            )
+        )
+
+        val restored = LayoutPreset.fromJson(preset.toJson()).buttons.single()
+
+        assertTrue(restored.blockRestoreOnRelease)
+    }
+
+    @Test
+    fun blockRestoreOnRelease_disabledRoundTrip() {
+        val preset = LayoutPreset(
+            buttons = listOf(
+                ButtonPosition(
+                    id = "btnCustomCircle",
+                    isCustom = true,
+                    blockKeysEnabled = true,
+                    blockedBits = listOf(GamepadState.B),
+                    blockRestoreOnRelease = false,
+                )
+            )
+        )
+
+        val restored = LayoutPreset.fromJson(preset.toJson()).buttons.single()
+
+        assertFalse(restored.blockRestoreOnRelease)
+        assertEquals(listOf(GamepadState.B), restored.blockedBits)
+    }
+
+    @Test
     fun legacyJson_defaultsToDisabledWithoutBlockedBits() {
         val json = """
             {
@@ -62,6 +100,7 @@ class BlockedKeysSerializationTest {
         val restored = LayoutPreset.fromJson(json).buttons.single()
 
         assertFalse(restored.blockKeysEnabled)
+        assertTrue(restored.blockRestoreOnRelease)
         assertEquals(emptyList<Int>(), restored.blockedBits)
     }
 }

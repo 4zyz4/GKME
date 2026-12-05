@@ -754,5 +754,7 @@
     <string name="i18n_block_keys_on_press" formatted="false">"Block key presses while held"</string>
     <string name="i18n_blocked_keys" formatted="false">"Blocked keys"</string>
     <string name="i18n_select_blocked_keys" formatted="false">"Select blocked keys"</string>
-    <string name="i18n_block_keys_hint" formatted="false">"While this key is held, the keys in the list are locked and cannot be pressed; keys already held are released. Releasing this key presses them again if they are still held."</string>
+    <string name="i18n_block_keys_hint" formatted="false">"While this key is held, the keys in the list are locked and cannot be pressed; keys already held are released."</string>
+    <string name="i18n_block_restore_on_release" formatted="false">"Restore interrupted keys after release"</string>
+    <string name="i18n_block_restore_on_release_hint" formatted="false">"When enabled, releasing this key presses the interrupted keys again if they are still held; when disabled, they stay released until pressed again."</string>
 </resources>

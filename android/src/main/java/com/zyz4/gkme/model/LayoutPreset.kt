@@ -193,6 +193,7 @@ data class LayoutPreset(
                     if (!btnObj.has("blockedBits")) {
                         btnObj.add("blockedBits", com.google.gson.JsonArray())
                     }
+                    if (!btnObj.has("blockRestoreOnRelease")) btnObj.addProperty("blockRestoreOnRelease", true)
                     // Fix slideDirection: Gson uses enum name, not jsonValue
                     val dirStr = btnObj.get("slideDirection")?.asString
                     if (dirStr != null) {
@@ -408,6 +409,7 @@ data class LayoutPreset(
             if (b.autoHold) m["autoHold"] = b.autoHold
             if (b.blockKeysEnabled) m["blockKeysEnabled"] = b.blockKeysEnabled
             if (!b.blockedBits.isNullOrEmpty()) m["blockedBits"] = b.blockedBits
+            if (!b.blockRestoreOnRelease) m["blockRestoreOnRelease"] = false
             list.add(m)
         }
         val obj = LinkedHashMap<String, Any?>()

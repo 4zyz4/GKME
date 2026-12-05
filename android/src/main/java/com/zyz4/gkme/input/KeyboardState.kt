@@ -38,6 +38,23 @@ internal class KeyboardState {
         return publish()
     }
 
+    /**
+     * 丢弃 [source] 对 [codes] 的所有权，用于关闭「松开后恢复」时让被屏蔽的键保持抬起。
+     * 仍在 [blocked] 中的键不会立即写入报告，等解除屏蔽后也不会复活；其他来源的持有保持不变。
+     */
+    @Synchronized
+    fun releaseCodes(codes: Collection<Int>, source: Any): Boolean {
+        var changed = false
+        for (code in codes) {
+            val usage = normalize(code)
+            val heldBy = owners[usage] ?: continue
+            if (heldBy.remove(source)) changed = true
+            if (heldBy.isEmpty()) owners.remove(usage)
+        }
+        if (changed) publish()
+        return changed
+    }
+
     @Synchronized
     fun applyChanges(down: Collection<Int>, up: Collection<Int>, source: Any): Boolean {
         for (code in up) {

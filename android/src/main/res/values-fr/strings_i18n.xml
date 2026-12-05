@@ -754,5 +754,7 @@
     <string name="i18n_block_keys_on_press" formatted="false">"Bloquer les touches pendant l'appui"</string>
     <string name="i18n_blocked_keys" formatted="false">"Touches bloquées"</string>
     <string name="i18n_select_blocked_keys" formatted="false">"Sélectionner les touches à bloquer"</string>
-    <string name="i18n_block_keys_hint" formatted="false">"Tant que cette touche est maintenue, les touches de la liste sont verrouillées et ne peuvent pas être pressées ; celles déjà maintenues sont relâchées. En relâchant cette touche, elles sont pressées à nouveau si elles sont toujours maintenues."</string>
+    <string name="i18n_block_keys_hint" formatted="false">"Tant que cette touche est maintenue, les touches de la liste sont verrouillées et ne peuvent pas être pressées ; celles déjà maintenues sont relâchées."</string>
+    <string name="i18n_block_restore_on_release" formatted="false">"Restaurer les touches interrompues après relâchement"</string>
+    <string name="i18n_block_restore_on_release_hint" formatted="false">"Activé : en relâchant cette touche, les touches interrompues encore maintenues sont pressées à nouveau. Désactivé : elles restent relâchées jusqu'à une nouvelle pression."</string>
 </resources>

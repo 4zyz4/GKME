@@ -754,5 +754,7 @@
     <string name="i18n_block_keys_on_press" formatted="false">"按下时阻止其他按键"</string>
     <string name="i18n_blocked_keys" formatted="false">"被阻止的按键"</string>
     <string name="i18n_select_blocked_keys" formatted="false">"选择要阻止的按键"</string>
-    <string name="i18n_block_keys_hint" formatted="false">"按住此按键时，列表中的按键会被锁定，无法被按下；已经按下的按键会先松开。松开此按键后，仍保持按下的按键会重新按下。"</string>
+    <string name="i18n_block_keys_hint" formatted="false">"按住此按键时，列表中的按键会被锁定，无法被按下；已经按下的按键会先松开。"</string>
+    <string name="i18n_block_restore_on_release" formatted="false">"松开后恢复被打断的按键"</string>
+    <string name="i18n_block_restore_on_release_hint" formatted="false">"开启后，松开此按键时，仍保持按下的被打断按键会重新按下；关闭后保持松开，直到重新按一次。"</string>
 </resources>

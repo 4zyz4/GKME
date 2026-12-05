@@ -127,6 +127,15 @@ class KeyboardStateTest {
         assertFalse(state.isHeld(0x04))
     }
 
+    @Test fun releaseCodesKeepsBlockedKeyUpWhenUnmasked() {
+        state.keyDown(0x04, KeyboardSource.VIRTUAL)
+        state.setBlockedCodes(listOf(0x04))
+        assertTrue(state.releaseCodes(listOf(0x04), KeyboardSource.VIRTUAL))
+        assertFalse(state.isHeld(0x04))
+        state.setBlockedCodes(emptySet())
+        assertEquals(KeyboardReport(), state.snapshot())
+    }
+
     @Test fun clearAlsoDropsBlockedCodes() {
         state.keyDown(0x04, KeyboardSource.VIRTUAL)
         state.setBlockedCodes(listOf(0x04))

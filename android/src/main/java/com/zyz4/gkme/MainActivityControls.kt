@@ -1595,7 +1595,12 @@ internal fun MainActivity.setupCustomTouchHandler(view: View) {
         override fun onPress(viewId: String, bit: Int) {
             val pos = a.gamepadLayout.currentButtons.find { it.id == viewId }
             if (pos?.blockKeysEnabled == true) {
-                a.viewModel.setKeyBlock("custom:$viewId", pos.blockedBits.orEmpty(), true)
+                a.viewModel.setKeyBlock(
+                    "custom:$viewId",
+                    pos.blockedBits.orEmpty(),
+                    true,
+                    pos.blockRestoreOnRelease,
+                )
             }
             a.viewModel.onCustomButtonDown(
                 "custom:$viewId",
