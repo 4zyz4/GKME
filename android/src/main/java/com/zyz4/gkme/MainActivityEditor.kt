@@ -44,7 +44,12 @@ private fun lastIndexOfUnderscore(s: String): Int = s.lastIndexOf('_')
 // constructed during startup.
 internal fun MainActivity.createFloatingEditor(): FloatingEditorPanel {
     val a = this
-    return FloatingEditorPanel(a).apply {
+    val contentRoot = a.findViewById<View>(android.R.id.content) as ViewGroup
+    // 首次冷启动时 resources.displayMetrics 可能还是竖屏尺寸，浮窗会按错误方向排版。
+    // 内容根视图已由 WMS 按当前窗口方向布局，优先用它的真实尺寸。
+    val hostWidth = contentRoot.width.takeIf { it > 0 } ?: a.resources.displayMetrics.widthPixels
+    val hostHeight = contentRoot.height.takeIf { it > 0 } ?: a.resources.displayMetrics.heightPixels
+    return FloatingEditorPanel(a, hostWidth, hostHeight).apply {
         visibility = View.GONE
         gridColsProvider = { a.gamepadLayout.getGridCols() }
         editorListener = object : FloatingEditorPanel.EditorListener {
@@ -192,11 +197,11 @@ override fun onOpacityPreviewEnd(buttonId: String) {
             }
         }
     }.also { panel ->
-        (a.findViewById<View>(android.R.id.content) as ViewGroup).addView(
+        contentRoot.addView(
             panel,
             FrameLayout.LayoutParams(
-                (a.resources.displayMetrics.widthPixels * 0.4f).toInt(),
-                (a.resources.displayMetrics.heightPixels * 0.8f).toInt()
+                (hostWidth * 0.4f).toInt(),
+                (hostHeight * 0.8f).toInt()
             )
         )
     }

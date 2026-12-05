@@ -41,7 +41,11 @@ import com.zyz4.gkme.Kb
 import com.zyz4.gkme.BitNameMapper
 import java.util.Locale
 
-class FloatingEditorPanel(context: Context) : FrameLayout(context) {
+class FloatingEditorPanel(
+    context: Context,
+    initialScreenWidth: Int = context.resources.displayMetrics.widthPixels,
+    initialScreenHeight: Int = context.resources.displayMetrics.heightPixels,
+) : FrameLayout(context) {
 
     interface EditorListener {
         fun onSave()
@@ -152,7 +156,8 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
     private var separatorLine: View? = null
     private var btnGlobalSettings: Button? = null
     private var adjustingReturnButtonText: String? = null
-    private var contentW = 0
+    private var screenW = 0
+    private var screenH = 0
     private var panelW = 0
 
     /** True while a hide animation is pending; guards the end-action against a quick re-show. */
@@ -354,12 +359,7 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
 
     init {
         val density = context.resources.displayMetrics.density
-        val screenW = context.resources.displayMetrics.widthPixels
-        val screenH = context.resources.displayMetrics.heightPixels
-        panelW = (screenW * 0.4f).toInt()
-        val panelH = (screenH * 0.8f).toInt()
-        panelX = screenW - panelW - (12f * density)
-        panelY = ((screenH - panelH) / 2f).coerceAtLeast(12f * density)
+        applyHostSize(initialScreenWidth, initialScreenHeight)
 
         setPadding((4f * density).toInt(), (4f * density).toInt(), (4f * density).toInt(), (4f * density).toInt())
         background = GradientDrawable().apply {
@@ -372,10 +372,38 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        val lp = layoutParams as FrameLayout.LayoutParams
-        lp.width = panelW
-        expandedHeight = (context.resources.displayMetrics.heightPixels * 0.8f).toInt()
-        lp.height = expandedHeight
+        // 宿主是 android.R.id.content，其尺寸来自 WMS 的真实窗口布局。
+        // 不能再用 resources.displayMetrics：首次冷启动时它可能仍是竖屏值。
+        val host = parent as? View
+        if (host != null && host.width > 0 && host.height > 0) {
+            applyHostSize(host.width, host.height)
+        } else {
+            post {
+                val p = parent as? View
+                if (p != null && p.width > 0 && p.height > 0) applyHostSize(p.width, p.height)
+            }
+        }
+    }
+
+    /** 按宿主视图的真实像素尺寸重算浮窗尺寸与初始位置。 */
+    private fun applyHostSize(width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        if (width == screenW && height == screenH) return
+        val density = resources.displayMetrics.density
+        screenW = width
+        screenH = height
+        panelW = (width * 0.4f).toInt()
+        expandedHeight = (height * 0.8f).toInt()
+        val margin = 12f * density
+        panelX = (width - panelW - margin).coerceAtLeast(0f)
+        panelY = ((height - expandedHeight) / 2f).coerceAtLeast(margin)
+        (layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+            lp.width = panelW
+            lp.height = if (collapsed) collapsedHeight() else expandedHeight
+            layoutParams = lp
+        }
+        translationX = panelX
+        translationY = panelY
         requestLayout()
     }
 
@@ -388,15 +416,14 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
     private fun buildContent() {
         removeAllViews()
         val density = context.resources.displayMetrics.density
-        contentW = panelW - paddingLeft - paddingRight
 
         val root = LinearLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(contentW, ViewGroup.LayoutParams.MATCH_PARENT)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             orientation = LinearLayout.VERTICAL
         }
 
         val header = LinearLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(contentW, ViewGroup.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setOnTouchListener { _, event -> handleDrag(event); true }
@@ -422,7 +449,7 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
         root.addView(header)
 
         val scroll = NestedScrollView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(contentW, ViewGroup.LayoutParams.MATCH_PARENT)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             isFillViewport = true
         }
         scrollView = scroll
@@ -523,7 +550,7 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
 
     private fun buildGripBar(density: Float): View {
         val bar = LinearLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(contentW, (34f * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (34f * density).toInt())
             gravity = Gravity.CENTER
             orientation = LinearLayout.VERTICAL
             setOnTouchListener { _, event -> handleDrag(event); true }

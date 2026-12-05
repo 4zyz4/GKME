@@ -102,7 +102,8 @@ flowchart TB
 ### 2.4 MainActivityEditor.kt（浮动编辑器、全局设置、添加控件、视图重建）
 
 - `createFloatingEditor`：懒加载 `FloatingEditorPanel`，实现 `EditorListener`，挂到 `android.R.id.content`
-  （宽 40% 高 80%）。
+  （宽 40% 高 80%）。尺寸与初始位置取宿主视图的真实像素尺寸而非 `resources.displayMetrics`
+  （首次冷启动时后者可能仍是竖屏值），挂载后还会按父视图尺寸再校正一次。
 - `showLayoutGlobalSettings` / `hideLayoutGlobalSettings`：全屏 `LayoutGlobalSettingsPanel`。
 - 曲线放大：`showCurveZoom` / `hideCurveZoom`。
 - `showAddButtonDialog`（4 个 Tab：手柄/鼠标/键盘/自定义）。
