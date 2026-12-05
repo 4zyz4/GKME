@@ -192,6 +192,25 @@
                     android:autoSizeStepGranularity="1sp"/>
 
                 <Button
+                    android:id="@+id/btnCategoryMacros"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/i18n_macros"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:stateListAnimator="@null"
+                    android:background="@drawable/bg_sidebar_item"
+                    android:textAllCaps="false"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="13sp"
+                    android:autoSizeStepGranularity="1sp"/>
+
+                <Button
                     android:id="@+id/btnCategoryMisc"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
@@ -3294,6 +3313,61 @@
 
                 </LinearLayout>
 
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Page: 宏 -->
+        <ScrollView
+            android:id="@+id/pageMacros"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/i18n_macros"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_marginBottom="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/i18n_macro_hint"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="12dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="12dp">
+
+                    <Button
+                        android:id="@+id/btnMacroRecord"
+                        style="@style/GamepadChip"
+                        android:text="@string/i18n_record_macro"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnMacroImport"
+                        style="@style/GamepadChip"
+                        android:text="@string/i18n_import" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/macroListContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
             </LinearLayout>
         </ScrollView>
 

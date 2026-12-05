@@ -96,6 +96,16 @@ data class ButtonPosition(
     val blockKeysEnabled: Boolean = false,
     val blockedBits: List<Int>? = null,
     val blockRestoreOnRelease: Boolean = true,
+    // ── Macro button ──
+    // 宏按键只播放绑定的宏，不输出 customBits。几何/外观/文字等仍复用自定义按钮字段。
+    val isMacro: Boolean = false,
+    val macroId: String? = null,
+    // true：按住即播放，松开立即中止；false：点击播放一次。
+    val macroLongPress: Boolean = false,
+    // 仅 macroLongPress=true 时生效：保持按住时循环播放。
+    val macroLoop: Boolean = false,
+    // 播放该宏期间屏蔽其他输入。
+    val macroExclusive: Boolean = false,
     // ── Keyboard control ──
     val isKeyboard: Boolean = false,
 ) {
@@ -143,6 +153,7 @@ data class ButtonPosition(
             "btnA", "btnB", "btnX", "btnY",
             "btnDpadUp", "btnDpadDown", "btnDpadLeft", "btnDpadRight",
             "btnHome", "btnSelect", "btnMenu", "btnLS", "btnRS", "btnShare", "btnMic",
+            "btnMacroCircle",
         )
 
         /** 该 id 是否属于固定画成圆形的内置控件。 */

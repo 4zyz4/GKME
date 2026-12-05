@@ -52,6 +52,7 @@ import com.zyz4.gkme.model.ComboTiming
 import com.zyz4.gkme.model.ConnectionMode
 import com.zyz4.gkme.model.ControlType
 import com.zyz4.gkme.model.HapticEffect
+import com.zyz4.gkme.model.Macro
 import com.zyz4.gkme.model.SettingsButtonDirection
 import com.zyz4.gkme.model.VibrationType
 import com.zyz4.gkme.service.ConnectionPhase
@@ -106,6 +107,17 @@ class MainActivity : ComponentActivity() {
     internal var lastAppliedSettings: AppSettings? = null
     internal var lastPresetInfos: Any? = null
     internal var lastPresetCurrentName: String? = null
+
+    // ── 宏：录制按钮 / 详情页 / 导出 ──
+    internal var macroRecordingMode = false
+    internal var macroRecordingActive = false
+    internal var macroDetailRoot: View? = null
+    internal var macroDetailList: LinearLayout? = null
+    internal var macroDetailDraft: Macro? = null
+    internal var macroDetailPage = 0
+    internal var macroDetailChips: MutableList<Button> = mutableListOf()
+    internal var macroDetailTitle: TextView? = null
+    internal var pendingMacroExport: Macro? = null
 
     private var floatingStartedAt = 0L
     private var pendingFloatingStart = false
@@ -236,6 +248,18 @@ class MainActivity : ComponentActivity() {
         NoUserLeaveHintContract(ActivityResultContracts.CreateDocument("application/json"))
     ) { uri ->
         uri?.let { exportPresetToUri(it) }
+    }
+
+    internal val importMacroLauncher = registerForActivityResult(
+        NoUserLeaveHintContract(ActivityResultContracts.OpenDocument())
+    ) { uri ->
+        uri?.let { importMacroFromUri(it) }
+    }
+
+    internal val exportMacroLauncher = registerForActivityResult(
+        NoUserLeaveHintContract(ActivityResultContracts.CreateDocument("application/json"))
+    ) { uri ->
+        uri?.let { exportMacroToUri(it) }
     }
 
     internal val exportAppearanceLauncher = registerForActivityResult(
@@ -375,6 +399,11 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     isScreenOff -> exitScreenOffMode()
+                    macroDetailRoot?.visibility == View.VISIBLE -> hideMacroDetail()
+                    macroRecordingMode -> {
+                        if (macroRecordingActive) finishMacroRecording()
+                        else cancelMacroRecordingFlow()
+                    }
                     previewZoomVisible -> hidePreviewZoom()
                     isCurveZoomVisible() -> hideCurveZoom()
                     layoutGlobalSettingsPanel?.isCurveOverlayVisible() == true -> layoutGlobalSettingsPanel?.hideCurveOverlay()
@@ -448,6 +477,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         dismissOverlapSelectionPicker()
+        if (macroRecordingMode) {
+            viewModel.cancelMacroRecording()
+            macroRecordingMode = false
+            macroRecordingActive = false
+        }
+        if (isFinishing) viewModel.stopAllMacros()
         if (::gamepadLayout.isInitialized) {
             if (BuildConfig.DEBUG) physicalControllerDiagnostics.stop()
             viewModel.releaseExternalInput()

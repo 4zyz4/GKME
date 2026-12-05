@@ -52,6 +52,10 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
         fun onPickOutputValues(buttonId: String, currentBits: List<Int>, onResult: (List<Int>) -> Unit)
         /** 自定义按键的「按下时阻止」列表：多选输出，不含组合键时序。 */
         fun onPickBlockedKeys(buttonId: String, currentBits: List<Int>, onResult: (List<Int>) -> Unit)
+        /** 宏按键：选择一个宏 id；null 表示不绑定。 */
+        fun onPickMacro(buttonId: String, currentMacroId: String?, onResult: (String?) -> Unit)
+        /** 返回宏显示名，供编辑面板展示当前绑定。 */
+        fun macroName(macroId: String?): String
         fun onEnterFollowAreaAdjust(buttonId: String)
         fun onExitFollowAreaAdjust()
         fun onOpacityPreviewStart(buttonId: String, isIdle: Boolean)
@@ -168,7 +172,7 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
 
     private fun isButton(id: String): Boolean {
         val base = id.substringBefore("_")
-        return base in BUTTON_IDS || base.startsWith("btnCustom")
+        return base in BUTTON_IDS || base.startsWith("btnCustom") || base.startsWith("btnMacro")
     }
 
     private fun isSettingsButton(id: String): Boolean = id == GamepadLayout.SETTINGS_BUTTON_ID
@@ -252,6 +256,8 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
             "customKeypad" -> context.getString(R.string.i18n_custom_keypad)
             "btnCustomCircle" -> context.getString(R.string.i18n_custom_circle)
             "btnCustomRect" -> context.getString(R.string.i18n_custom_rectangle)
+            "btnMacroCircle" -> context.getString(R.string.i18n_macro_button_circle)
+            "btnMacroRect" -> context.getString(R.string.i18n_macro_button_rect)
             "btnMic" -> context.getString(R.string.i18n_mic_mute)
             "btnMouseLMB" -> context.getString(R.string.i18n_mouse_left_button)
             "btnMouseRMB" -> context.getString(R.string.i18n_mouse_right_button)
@@ -1594,7 +1600,90 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
             }
             buttonParamsInner.addView(etCustomText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (12f * density).toInt() })
 
-            // ── Output values section ──
+            if (button.isMacro) {
+                val tvMacroLabel = TextView(context).apply {
+                    text = context.getString(R.string.i18n_macro)
+                    setTextColor(-0x1)
+                    textSize = 14f
+                }
+                buttonParamsInner.addView(tvMacroLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (4f * density).toInt() })
+
+                val tvMacroName = TextView(context).apply {
+                    text = editorListener?.macroName(button.macroId)
+                        ?: context.getString(R.string.i18n_no_macro_selected)
+                    setTextColor(-0x444445)
+                    textSize = 13f
+                    setBackgroundResource(R.drawable.bg_small_btn)
+                    setPadding((8f * density).toInt(), (6f * density).toInt(), (8f * density).toInt(), (6f * density).toInt())
+                }
+                buttonParamsInner.addView(tvMacroName, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (6f * density).toInt() })
+
+                val btnChooseMacro = EditorButton(context).apply {
+                    text = context.getString(R.string.i18n_select_macro)
+                    setTextColor(-0x1)
+                    textSize = 12f
+                    setBackgroundResource(R.drawable.button_flat)
+                    setOnClickListener {
+                        editorListener?.onPickMacro(buttonId, currentButton?.macroId) { macroId ->
+                            currentButton = currentButton?.copy(macroId = macroId)
+                            currentButton?.let { editorListener?.onButtonUpdated(buttonId, it) }
+                            showParameters(buttonId, currentButton!!)
+                        }
+                    }
+                }
+                buttonParamsInner.addView(btnChooseMacro, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (12f * density).toInt() })
+
+                val cbExclusive = CheckBox(context).apply {
+                    text = context.getString(R.string.i18n_macro_exclusive)
+                    setTextColor(-0x444445)
+                    textSize = 14f
+                    isChecked = button.macroExclusive
+                    setOnCheckedChangeListener { _, isChecked ->
+                        val current = currentButton ?: return@setOnCheckedChangeListener
+                        val updated = current.copy(macroExclusive = isChecked)
+                        currentButton = updated
+                        editorListener?.onButtonUpdated(buttonId, updated)
+                    }
+                }
+                buttonParamsInner.addView(cbExclusive, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addHint(buttonParamsInner, R.string.i18n_macro_exclusive_hint)
+
+                val cbLongPress = CheckBox(context).apply {
+                    text = context.getString(R.string.i18n_macro_long_press)
+                    setTextColor(-0x444445)
+                    textSize = 14f
+                    isChecked = button.macroLongPress
+                    setOnCheckedChangeListener { _, isChecked ->
+                        val current = currentButton ?: return@setOnCheckedChangeListener
+                        val updated = current.copy(
+                            macroLongPress = isChecked,
+                            macroLoop = if (isChecked) current.macroLoop else false,
+                        )
+                        currentButton = updated
+                        editorListener?.onButtonUpdated(buttonId, updated)
+                        showParameters(buttonId, updated)
+                    }
+                }
+                buttonParamsInner.addView(cbLongPress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10f * density).toInt() })
+                addHint(buttonParamsInner, R.string.i18n_macro_long_press_hint)
+
+                val cbLoop = CheckBox(context).apply {
+                    text = context.getString(R.string.i18n_macro_loop)
+                    setTextColor(-0x444445)
+                    textSize = 14f
+                    isChecked = button.macroLongPress && button.macroLoop
+                    isEnabled = button.macroLongPress
+                    setOnCheckedChangeListener { _, isChecked ->
+                        val current = currentButton ?: return@setOnCheckedChangeListener
+                        val updated = current.copy(macroLoop = isChecked && current.macroLongPress)
+                        currentButton = updated
+                        editorListener?.onButtonUpdated(buttonId, updated)
+                    }
+                }
+                buttonParamsInner.addView(cbLoop, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (8f * density).toInt() })
+                addHint(buttonParamsInner, R.string.i18n_macro_loop_hint)
+            } else {
+                // ── Output values section ──
             val tvOutputLabel = TextView(context).apply {
                 text = context.getString(R.string.i18n_mapped_keys)
                 setTextColor(-0x1)
@@ -1780,6 +1869,7 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
                 btnBlockRow.addView(btnAddBlocked, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = (4f * density).toInt() })
                 btnBlockRow.addView(btnClearBlocked, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 buttonParamsInner.addView(btnBlockRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (12f * density).toInt() })
+            }
             }
         }
 

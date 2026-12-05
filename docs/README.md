@@ -28,7 +28,7 @@ GKME 是一个 Android 应用，把手机变成虚拟游戏手柄 / 键盘 / 鼠
 ```mermaid
 flowchart TB
     subgraph UI["view / UI 层"]
-        MA["MainActivity<br/>(8 个 partial)"]
+        MA["MainActivity<br/>(多个 partial)"]
         VM["GkViewModel"]
         GL["GamepadLayout<br/>+ FloatingEditorPanel"]
         FMC["FloatingModeController"]
@@ -115,6 +115,7 @@ flowchart TB
 | [external-mouse.md](external-mouse.md) | Android 控制端的外接实体鼠标捕获、直通与回归验证 |
 | [usb-drivers.md](usb-drivers.md) | `input/usb/*.java`：各厂商手柄 USB HID 解析、DualSense 音圈 PCM、Switch HD rumble |
 | [view-ui.md](view-ui.md) | `MainActivity` partial、`GkViewModel`、布局编辑/渲染/命中、`inputdispatcher` 策略层、外观、悬浮窗 |
+| [macro.md](macro.md) | 宏库、录制/预览裁切/导入导出、宏按键、播放输出层与独占模式 |
 | [haptic.md](haptic.md) | RichTap 手机 HD 震动、Android 16+ PWLE 包络震动（PCM2PWLE）、PCM→HE 流式管线、仲裁、native DualSense 音频触觉（实验细节见 [richtap-hd-vibration.md](richtap-hd-vibration.md)） |
 | [controlled-native.md](controlled-native.md) | 被控端模式、Shizuku UserService 绑定、`GamepadInjector`/`HapticInjector`、uinput/uhid 原生虚拟 HID、HID 描述符 |
 | [model-data.md](model-data.md) | 数据模型、`AppSettings`/`LayoutPreset`、DataStore 持久化、布局预设仓库、Hilt 注入 |
@@ -137,7 +138,7 @@ android/src/main/
 │   ├── pwle/                        # libgkme_pwle（Google PCM2PWLE + JNI）
 │   └── gkme_hid_descriptors.h       # HID report descriptor（自动生成）
 ├── java/com/zyz4/gkme/
-│   ├── MainActivity*.kt             # 8 个 partial（外壳/外观/控件/编辑/订阅/映射/设置/USB）
+│   ├── MainActivity*.kt             # 多个 partial（外壳/外观/控件/编辑/订阅/映射/设置/宏/USB 等）
 │   ├── GkViewModel.kt               # 唯一 UI 状态中枢
 │   ├── FloatingModeController.kt    # 悬浮窗模式
 │   ├── data/                        # SettingsRepository / LayoutRepository / PairingStateRepository

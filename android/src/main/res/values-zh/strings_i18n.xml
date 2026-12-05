@@ -757,4 +757,68 @@
     <string name="i18n_block_keys_hint" formatted="false">"按住此按键时，列表中的按键会被锁定，无法被按下；已经按下的按键会先松开。"</string>
     <string name="i18n_block_restore_on_release" formatted="false">"松开后恢复被打断的按键"</string>
     <string name="i18n_block_restore_on_release_hint" formatted="false">"开启后，松开此按键时，仍保持按下的被打断按键会重新按下；关闭后保持松开，直到重新按一次。"</string>
+
+    <!-- Macro -->
+    <string name="i18n_macros" formatted="false">"宏"</string>
+    <string name="i18n_macro" formatted="false">"宏"</string>
+    <string name="i18n_macro_hint" formatted="false">"在主界面录制宏，并在布局编辑中把宏映射到宏按键。"</string>
+    <string name="i18n_record_macro" formatted="false">"录制宏"</string>
+    <string name="i18n_no_macros" formatted="false">"还没有宏。"</string>
+    <string name="i18n_macro_duration_events" formatted="true">"%1$s · %2$d 个事件"</string>
+    <string name="i18n_delete_macro" formatted="false">"删除宏"</string>
+    <string name="i18n_delete_macro_confirm" formatted="true">"删除宏 %1$s？"</string>
+    <string name="i18n_rename_macro" formatted="false">"重命名宏"</string>
+    <string name="i18n_macro_imported" formatted="true">"已导入宏 %1$s"</string>
+    <string name="i18n_macro_import_failed" formatted="true">"导入失败：%1$s"</string>
+    <string name="i18n_macro_exported" formatted="false">"宏已导出"</string>
+    <string name="i18n_macro_export_failed" formatted="true">"导出失败：%1$s"</string>
+    <string name="i18n_record" formatted="false">"录制"</string>
+    <string name="i18n_macro_record_hint" formatted="false">"点按设置按钮开始录制，再次点按结束；按住并拖动可调整位置。"</string>
+    <string name="i18n_macro_too_short" formatted="false">"录制时间太短。"</string>
+    <string name="i18n_macro_save_title" formatted="false">"保存宏"</string>
+    <string name="i18n_macro_save_hint" formatted="false">"为宏命名，或重新录制 / 放弃。"</string>
+    <string name="i18n_macro_default_name" formatted="true">"宏 %1$d"</string>
+    <string name="i18n_re_record" formatted="false">"重新录制"</string>
+    <string name="i18n_macro_saved" formatted="true">"已保存宏 %1$s"</string>
+    <string name="i18n_done" formatted="false">"完成"</string>
+    <string name="i18n_macro_detail_title" formatted="true">"宏 · %1$s · %2$s"</string>
+    <string name="i18n_macro_preview" formatted="false">"预览"</string>
+    <string name="i18n_macro_page_preview" formatted="false">"预览"</string>
+    <string name="i18n_macro_page_trim" formatted="false">"裁切"</string>
+    <string name="i18n_no_events" formatted="false">"没有事件"</string>
+    <string name="i18n_left_trigger" formatted="false">"左扳机"</string>
+    <string name="i18n_right_trigger" formatted="false">"右扳机"</string>
+    <string name="i18n_mouse_move_short" formatted="false">"鼠标移动"</string>
+    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d 个触点 · 按键 %2$d"</string>
+    <string name="i18n_touchpad_touch" formatted="false">"触摸"</string>
+    <string name="i18n_touchpad_click" formatted="false">"按下"</string>
+    <string name="i18n_select_macro" formatted="false">"选择宏"</string>
+    <string name="i18n_no_macro_selected" formatted="false">"未选择宏"</string>
+    <string name="i18n_macro_button_circle" formatted="false">"宏按键（圆形）"</string>
+    <string name="i18n_macro_button_rect" formatted="false">"宏按键（矩形）"</string>
+    <string name="i18n_macro_button_default_text" formatted="false">"宏"</string>
+    <string name="i18n_macro_exclusive" formatted="false">"独占模式"</string>
+    <string name="i18n_macro_exclusive_hint" formatted="false">"播放宏期间屏蔽其他按键输入。"</string>
+    <string name="i18n_macro_long_press" formatted="false">"长按触发"</string>
+    <string name="i18n_macro_long_press_hint" formatted="false">"按住播放宏，松开立即中止；关闭后点击播放一次。"</string>
+    <string name="i18n_macro_loop" formatted="false">"循环模式"</string>
+    <string name="i18n_macro_loop_hint" formatted="false">"必须打开长按触发；保持按住可循环播放。"</string>
+    <string name="i18n_macro_not_found" formatted="false">"映射的宏不存在。"</string>
+    <string name="i18n_macro_legend_curve" formatted="false">"曲线表示模拟量：摇杆 X（亮）/ Y（灰），以及扳机力度。"</string>
+    <string name="i18n_macro_legend_point" formatted="false">"圆点表示数字量：实心按下，空心松开。"</string>
+    <string name="i18n_macro_contents" formatted="false">"内容"</string>
+    <string name="i18n_macro_analog_channels" formatted="false">"模拟量"</string>
+    <string name="i18n_macro_digital_channels" formatted="false">"数字量"</string>
+    <string name="i18n_macro_frames" formatted="true">"%1$d 帧"</string>
+    <string name="i18n_macro_occurrences" formatted="true">"%1$d 次"</string>
+    <string name="i18n_macro_trim_hint" formatted="false">"拖动预览两侧的把手，选择要保留的区间。"</string>
+    <string name="i18n_macro_trim_range" formatted="true">"保留 %1$s – %2$s · %3$s"</string>
+    <string name="i18n_macro_trim_apply" formatted="false">"应用裁切"</string>
+    <string name="i18n_macro_trim_reset" formatted="false">"重置"</string>
+    <string name="i18n_macro_trim_applied" formatted="true">"已裁切为 %1$s"</string>
+    <string name="i18n_macro_trim_note" formatted="false">"跨越裁切点的持续输入会保留为起始状态，裁切后的宏仍能正确开始。"</string>
+    <string name="i18n_macro_lane_left_stick" formatted="false">"LS"</string>
+    <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
+    <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
+    <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
 </resources>

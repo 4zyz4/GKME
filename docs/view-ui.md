@@ -146,7 +146,7 @@ flowchart TB
 
 ### 2.7 MainActivitySettings.kt（设置页，最大 partial）
 
-- `SETTINGS_PAGES` / `SETTINGS_CATEGORY_BUTTONS`（9 个分类）。
+- `SETTINGS_PAGES` / `SETTINGS_CATEGORY_BUTTONS`（10 个分类）。
 - 惰性 inflate：`ensureSettingsInflated`（`ViewStub`）；`showSettings`/`hideSettings` 用圆形揭示
   `ViewAnimationUtils.createCircularReveal`。
 - `selectSettingsCategory`：页面位移动画 + 侧边栏高亮；第 2 页触发外观预览，第 4 页启动震动 UI 轮询，
@@ -164,6 +164,17 @@ flowchart TB
 
 - `isUsbDebuggingEnabled`（读 `Settings.Global.ADB_ENABLED`）、`checkUsbAdbAndStart`、
   `showUsbAdbGuideDialog`、`openDeveloperOptions`。
+
+### 2.9 MainActivityMacros.kt（宏页 / 录制 / 预览与裁切）
+
+- `setupMacrosPage` / `refreshMacroList`：宏设置页，录制、预览、重命名、删除、单宏导入/导出。
+- `startMacroRecordingFlow`：关闭设置页，把游戏界面的设置按钮变成录制按钮（红色圆点，可拖动）；
+  点按开始/结束录制，结束后进入命名/重录/放弃流程。
+- `showMacroDetail`：全屏只读详情页，分「预览」与「裁切」两页。预览用曲线展示模拟量、
+  用点展示数字量；裁切页拖动预览两侧把手选择保留区间，`Macro.trimmed` 负责平移时间并补齐初始状态。
+- `setupMacroTouchHandler`：宏按键触摸逻辑（点击播放一次 / 长按播放并在松开时中止 / 循环 /
+  独占）；宏按键不输出普通键值。
+- `showMacroPicker`：布局编辑器中为宏按键选择宏。
 
 ---
 
@@ -305,6 +316,7 @@ Activity **不直接改 ViewModel 内部状态**：
 自动保持；摇杆矩形跟随、触摸板模式、预测、灵敏度、死区/反死区、灵敏度曲线；触摸板扩展范围；
 鼠标板 7 个手势动作 + 灵敏度/滑动判定/滚动灵敏度/指针加速度/滚动反转；线性扳机滑动方向/行程、预测；
 `dpadPad`/`customKeypad` 中心形状、方向模式、每区域文本与映射；自定义按钮文本 + 映射键值；
+宏按键的宏选择 + 独占 / 长按触发 / 循环模式；
 自定义按钮「按下时阻止其他按键」开关 + 被阻止键位多选列表（不含时序）+「松开后恢复被打断的按键」开关
 （默认开启）。阻止生效瞬间会先松开列表中已经按下的输出；开启恢复时，松开阻止按键后仍保持请求的按键
 会重新按下，关闭恢复时则保持松开直到重新按一次。

@@ -115,14 +115,12 @@ object GamepadLayoutGeometry {
             val cid = getButtonId(child) ?: continue
             val pos = currentButtons.find { it.id == cid } ?: continue
             val vb = visualBounds(pos)
-            // Linear triggers slide away from their grid position while held or latched;
-            // hit-test at the visible position instead of the original slot.
+            // Controls can be visually offset by translation (e.g. a slid trigger or the
+            // draggable macro-recording settings button); hit-test at the visible position.
             var vx = vb[0]
             var vy = vb[1]
-            if (child is LinearTriggerView) {
-                if (cellW > 0f) vx += child.translationX / cellW
-                if (cellH > 0f) vy += child.translationY / cellH
-            }
+            if (cellW > 0f) vx += child.translationX / cellW
+            if (cellH > 0f) vy += child.translationY / cellH
             val hit = if (isRoundHitTarget(child, pos)) {
                 // Circle buttons: use the inscribed circle so the square slot's
                 // corners do not steal touches from neighbouring controls.

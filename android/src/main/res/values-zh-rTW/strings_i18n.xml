@@ -757,4 +757,68 @@
     <string name="i18n_block_keys_hint" formatted="false">"按住此按鍵時，列表中的按鍵會被鎖定，無法被按下；已經按下的按鍵會先鬆開。"</string>
     <string name="i18n_block_restore_on_release" formatted="false">"放開後恢復被打斷的按鍵"</string>
     <string name="i18n_block_restore_on_release_hint" formatted="false">"開啟後，放開此按鍵時，仍保持按下的被打斷按鍵會重新按下；關閉後保持鬆開，直到重新按一次。"</string>
+
+    <!-- Macro -->
+    <string name="i18n_macros" formatted="false">"巨集"</string>
+    <string name="i18n_macro" formatted="false">"巨集"</string>
+    <string name="i18n_macro_hint" formatted="false">"在主畫面錄製巨集，並在版面編輯中把巨集對應到巨集按鍵。"</string>
+    <string name="i18n_record_macro" formatted="false">"錄製巨集"</string>
+    <string name="i18n_no_macros" formatted="false">"還沒有巨集。"</string>
+    <string name="i18n_macro_duration_events" formatted="true">"%1$s · %2$d 個事件"</string>
+    <string name="i18n_delete_macro" formatted="false">"刪除巨集"</string>
+    <string name="i18n_delete_macro_confirm" formatted="true">"刪除巨集 %1$s？"</string>
+    <string name="i18n_rename_macro" formatted="false">"重新命名巨集"</string>
+    <string name="i18n_macro_imported" formatted="true">"已匯入巨集 %1$s"</string>
+    <string name="i18n_macro_import_failed" formatted="true">"匯入失敗：%1$s"</string>
+    <string name="i18n_macro_exported" formatted="false">"巨集已匯出"</string>
+    <string name="i18n_macro_export_failed" formatted="true">"匯出失敗：%1$s"</string>
+    <string name="i18n_record" formatted="false">"錄製"</string>
+    <string name="i18n_macro_record_hint" formatted="false">"點按設定按鈕開始錄製，再次點按結束；按住並拖動可調整位置。"</string>
+    <string name="i18n_macro_too_short" formatted="false">"錄製時間太短。"</string>
+    <string name="i18n_macro_save_title" formatted="false">"儲存巨集"</string>
+    <string name="i18n_macro_save_hint" formatted="false">"為巨集命名，或重新錄製 / 放棄。"</string>
+    <string name="i18n_macro_default_name" formatted="true">"巨集 %1$d"</string>
+    <string name="i18n_re_record" formatted="false">"重新錄製"</string>
+    <string name="i18n_macro_saved" formatted="true">"已儲存巨集 %1$s"</string>
+    <string name="i18n_done" formatted="false">"完成"</string>
+    <string name="i18n_macro_detail_title" formatted="true">"巨集 · %1$s · %2$s"</string>
+    <string name="i18n_macro_preview" formatted="false">"預覽"</string>
+    <string name="i18n_macro_page_preview" formatted="false">"預覽"</string>
+    <string name="i18n_macro_page_trim" formatted="false">"裁切"</string>
+    <string name="i18n_no_events" formatted="false">"沒有事件"</string>
+    <string name="i18n_left_trigger" formatted="false">"左扳機"</string>
+    <string name="i18n_right_trigger" formatted="false">"右扳機"</string>
+    <string name="i18n_mouse_move_short" formatted="false">"滑鼠移動"</string>
+    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d 個觸點 · 按鍵 %2$d"</string>
+    <string name="i18n_touchpad_touch" formatted="false">"觸控"</string>
+    <string name="i18n_touchpad_click" formatted="false">"按下"</string>
+    <string name="i18n_select_macro" formatted="false">"選擇巨集"</string>
+    <string name="i18n_no_macro_selected" formatted="false">"未選擇巨集"</string>
+    <string name="i18n_macro_button_circle" formatted="false">"巨集按鍵（圓形）"</string>
+    <string name="i18n_macro_button_rect" formatted="false">"巨集按鍵（矩形）"</string>
+    <string name="i18n_macro_button_default_text" formatted="false">"巨集"</string>
+    <string name="i18n_macro_exclusive" formatted="false">"獨佔模式"</string>
+    <string name="i18n_macro_exclusive_hint" formatted="false">"播放巨集期間封鎖其他按鍵輸入。"</string>
+    <string name="i18n_macro_long_press" formatted="false">"長按觸發"</string>
+    <string name="i18n_macro_long_press_hint" formatted="false">"按住播放巨集，放開立即中止；關閉後點擊播放一次。"</string>
+    <string name="i18n_macro_loop" formatted="false">"循環模式"</string>
+    <string name="i18n_macro_loop_hint" formatted="false">"必須開啟長按觸發；保持按住可循環播放。"</string>
+    <string name="i18n_macro_not_found" formatted="false">"對應的巨集不存在。"</string>
+    <string name="i18n_macro_legend_curve" formatted="false">"曲線表示類比量：搖桿 X（亮）/ Y（灰），以及扳機力度。"</string>
+    <string name="i18n_macro_legend_point" formatted="false">"圓點表示數位量：實心按下，空心放開。"</string>
+    <string name="i18n_macro_contents" formatted="false">"內容"</string>
+    <string name="i18n_macro_analog_channels" formatted="false">"類比量"</string>
+    <string name="i18n_macro_digital_channels" formatted="false">"數位量"</string>
+    <string name="i18n_macro_frames" formatted="true">"%1$d 幀"</string>
+    <string name="i18n_macro_occurrences" formatted="true">"%1$d 次"</string>
+    <string name="i18n_macro_trim_hint" formatted="false">"拖動預覽兩側的把手，選擇要保留的區間。"</string>
+    <string name="i18n_macro_trim_range" formatted="true">"保留 %1$s – %2$s · %3$s"</string>
+    <string name="i18n_macro_trim_apply" formatted="false">"套用裁切"</string>
+    <string name="i18n_macro_trim_reset" formatted="false">"重設"</string>
+    <string name="i18n_macro_trim_applied" formatted="true">"已裁切為 %1$s"</string>
+    <string name="i18n_macro_trim_note" formatted="false">"跨越裁切點的持續輸入會保留為起始狀態，裁切後的巨集仍能正確開始。"</string>
+    <string name="i18n_macro_lane_left_stick" formatted="false">"LS"</string>
+    <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
+    <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
+    <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
 </resources>

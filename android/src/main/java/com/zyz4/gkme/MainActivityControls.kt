@@ -329,6 +329,7 @@ internal data class CtrlEntry(
     val keyboardKeyCode: Int = 0,
     val useImageButton: Boolean = false,
     val isCustom: Boolean = false,
+    val isMacro: Boolean = false,
     val bit: Int = 0,
     val w: Int = 10, val h: Int = 10,
     val lockAspect: Boolean = false,
@@ -378,6 +379,8 @@ internal val allControls = listOf(
     CtrlEntry("btnMenu", R.string.i18n_gamepad_menu, R.drawable.btn_menu_xbox, bit = GamepadState.START, w = 9, h = 9, lockAspect = true),
     CtrlEntry("btnCustomCircle", R.string.i18n_custom_circle, R.drawable.button_circle, isCustom = true, lockAspect = true),
     CtrlEntry("btnCustomRect", R.string.i18n_custom_rectangle, R.drawable.button_rounded_rect, R.drawable.button_rounded_rect, w = 14, h = 8, lockAspect = false, isCustom = true),
+    CtrlEntry("btnMacroCircle", R.string.i18n_macro_button_circle, R.drawable.button_circle, isCustom = true, isMacro = true, lockAspect = true),
+    CtrlEntry("btnMacroRect", R.string.i18n_macro_button_rect, R.drawable.button_rounded_rect, R.drawable.button_rounded_rect, w = 14, h = 8, lockAspect = false, isCustom = true, isMacro = true),
     CtrlEntry("customKeypad", R.string.i18n_custom_keypad, R.drawable.ic_custom_keypad, isKeypad = true, w = 17, h = 17, lockAspect = true),
     CtrlEntry("btnMic", R.string.i18n_mic_mute, R.drawable.ic_mic, useImageButton = true, bit = GamepadState.MIC_MUTE, w = 9, h = 9, lockAspect = true),
 
@@ -1569,6 +1572,7 @@ private fun MainActivity.sendMouseReportDirect(
     buttonDown: Int, buttonUp: Int,
     dx: Short, dy: Short, wheel: Short = 0, hWheel: Short = 0
 ) {
+    if (this.viewModel.isMacroExclusive()) return
     val button = (buttonDown or buttonUp).toByte()
     this.viewModel.connectionManager.sendMouseReport(
         button = button,
@@ -1654,7 +1658,7 @@ internal fun MainActivity.updateButtonLabels(mode: DisplayMode) {
         val tag = child.tag as? String ?: continue
         val baseId = tag.substringBefore("_") ?: continue
 
-        if (baseId.startsWith("btnCustom")) {
+        if (baseId.startsWith("btnCustom") || baseId.startsWith("btnMacro")) {
             val pos = a.gamepadLayout.currentButtons.find { it.id == tag }
             (child as? TextView)?.apply {
                 text = (pos?.customText ?: ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT).ifEmpty { ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT }

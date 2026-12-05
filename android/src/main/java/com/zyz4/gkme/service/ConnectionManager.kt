@@ -131,6 +131,9 @@ class ConnectionManager @Inject constructor(
     // _gamepadState，使鼠标数据跟普通手柄数据合并到同一个 UDP 包里发送。
     var onMouseReport: ((button: Int, dx: Int, dy: Int, wheel: Int, hWheel: Int, source: MouseReportSource) -> Unit)? = null
 
+    /** 仅用于宏录制：观察所有实际发出的鼠标报文（含蓝牙与直通鼠标）。 */
+    var onMouseOutputObserved: ((button: Int, dx: Int, dy: Int, wheel: Int, hWheel: Int, source: MouseReportSource) -> Unit)? = null
+
     private var _lastMouseButtonsBt = 0
 
     private val _connectionState = MutableStateFlow(ConnectionState())
@@ -1124,6 +1127,9 @@ class ConnectionManager @Inject constructor(
         button: Byte, dx: Short, dy: Short, wheel: Short, hWheel: Short = 0,
         source: MouseReportSource = MouseReportSource.VIRTUAL,
     ) {
+        onMouseOutputObserved?.invoke(
+            button.toInt(), dx.toInt(), dy.toInt(), wheel.toInt(), hWheel.toInt(), source
+        )
         when (_settings.value.connectionMode) {
             ConnectionMode.BLUETOOTH -> {
                 val phase = _connectionState.value.phase

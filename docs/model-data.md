@@ -17,6 +17,7 @@ flowchart TB
     subgraph DATA
         SR["SettingsRepository<br/>DataStore app_settings"]
         LR["LayoutRepository<br/>外部文件 layouts/*.json + 缓存"]
+        MR["MacroRepository<br/>filesDir/macros/*.json"]
         PR["PairingStateRepository<br/>DataStore pairing_state"]
     end
     subgraph MODEL
@@ -26,6 +27,7 @@ flowchart TB
         GS["GamepadState"]
         AP["AppearanceProfile"]
         LA["LedAppearance"]
+        MC["Macro / MacroEvent"]
     end
     VM --> SR
     VM --> LR
@@ -121,7 +123,8 @@ fun AppSettings.virtualGamepadUhidProfile(): Int     // 1 DS4 / 2 DS5 / 3 Switch
 （`mouseSensitivity/Acceleration/scrollSensitivity/mouseMoveSlop/invertScroll*` 与 7 个手势动作）、
 `linearTriggerEnabled/slideDirection/travelDistance`、`gyroActivate`、`autoHold`、
 `blockKeysEnabled/blockedBits/blockRestoreOnRelease`（自定义按钮按住时锁定列表中的输出，
-松开后是否恢复被强制松开的按键）、`isKeyboard`。
+松开后是否恢复被强制松开的按键）、`isKeyboard`、`isMacro/macroId/macroLongPress/macroLoop/macroExclusive`
+（宏按键只播放绑定的宏，不输出 `customBits`）。
 
 #### JSON 序列化与向后兼容
 
@@ -214,7 +217,15 @@ fun AppSettings.virtualGamepadUhidProfile(): Int     // 1 DS4 / 2 DS5 / 3 Switch
 `data/PairingStateRepository.kt`。DataStore（name `pairing_state`）保存蓝牙已配对设备
 `address`/`name`。`savePairedDevice` / `clearPairedDevice` / `getPairedDeviceAddress`。
 
-### 3.4 其他持久化
+### 3.4 MacroRepository
+
+`data/MacroRepository.kt`。全局宏库，文件保存在 `filesDir/macros/<id>.json`。
+
+- `listMacros` / `loadMacro` / `saveMacro` / `deleteMacro` / `renameMacro`。
+- `importMacro`：总是分配新 id，重名自动追加序号；导出为单宏 JSON。
+- 宏与布局预设完全独立，布局中的宏按键只保存 `macroId`。
+
+### 3.5 其他持久化
 
 - 外观图片：`filesDir/appearance_images`（JPEG）。
 - 外观 ZIP 导入导出：见 [view-ui.md §2.2](view-ui.md#22-mainactivityappearancekt外观页)。

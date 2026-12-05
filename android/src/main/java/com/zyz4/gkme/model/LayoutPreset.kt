@@ -13,7 +13,7 @@ private val gson = Gson()
  */
 private val LOCK_ASPECT_FALSE_IDS = setOf(
     "btnLB", "btnRB", "btnLT", "btnRT",
-    "touchpad", "mousepad", "btnCustomRect",
+    "touchpad", "mousepad", "btnCustomRect", "btnMacroRect",
     "btnMouseLMB", "btnMouseRMB", "btnMouseMMB", "btnMouseBack", "btnMouseForward",
 )
 
@@ -194,6 +194,10 @@ data class LayoutPreset(
                         btnObj.add("blockedBits", com.google.gson.JsonArray())
                     }
                     if (!btnObj.has("blockRestoreOnRelease")) btnObj.addProperty("blockRestoreOnRelease", true)
+                    if (!btnObj.has("isMacro")) btnObj.addProperty("isMacro", false)
+                    if (!btnObj.has("macroLongPress")) btnObj.addProperty("macroLongPress", false)
+                    if (!btnObj.has("macroLoop")) btnObj.addProperty("macroLoop", false)
+                    if (!btnObj.has("macroExclusive")) btnObj.addProperty("macroExclusive", false)
                     // Fix slideDirection: Gson uses enum name, not jsonValue
                     val dirStr = btnObj.get("slideDirection")?.asString
                     if (dirStr != null) {
@@ -222,6 +226,7 @@ data class LayoutPreset(
                     buttons.add(bp.copy(
                         lockAspect = lockAspect,
                         isKeyboard = isKeyboard(baseId),
+                        isCustom = bp.isCustom || bp.isMacro,
                         centerSize = if (bp.centerSize >= 0) {
                             bp.centerSize.coerceIn(
                                 com.zyz4.gkme.model.ButtonPosition.CENTER_SIZE_MIN,
@@ -331,6 +336,13 @@ data class LayoutPreset(
                 m["isCustom"] = b.isCustom
                 m["customText"] = (b.customText ?: ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT)
                 m["customBits"] = (b.customBits ?: listOf<Int>())
+            }
+            if (b.isMacro) {
+                m["isMacro"] = true
+                b.macroId?.takeIf { it.isNotBlank() }?.let { m["macroId"] = it }
+                if (b.macroLongPress) m["macroLongPress"] = true
+                if (b.macroLoop) m["macroLoop"] = true
+                if (b.macroExclusive) m["macroExclusive"] = true
             }
             if (b.comboTiming != ComboTiming.SIMULTANEOUS) m["comboTiming"] = b.comboTiming.name
             if (b.comboIntervalMs != ComboTiming.DEFAULT_INTERVAL_MS) {

@@ -3,7 +3,7 @@ package com.zyz4.gkme.input
 /** An immutable snapshot shared by the UI thread and the network send loop. */
 internal data class KeyboardReport(val modifier: Int = 0, val keys: List<Int> = emptyList())
 
-internal enum class KeyboardSource { VIRTUAL, GAMEPAD }
+internal enum class KeyboardSource { VIRTUAL, GAMEPAD, MACRO }
 
 /**
  * Tracks ownership, rather than putting duplicate usages in the six HID slots.

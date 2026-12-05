@@ -151,6 +151,11 @@ internal fun MainActivity.createFloatingEditor(): FloatingEditorPanel {
                     onResult = onResult,
                 )
             }
+            override fun onPickMacro(buttonId: String, currentMacroId: String?, onResult: (String?) -> Unit) {
+                a.showMacroPicker(currentMacroId, onResult)
+            }
+            override fun macroName(macroId: String?): String =
+                a.viewModel.macroById(macroId)?.name ?: a.getString(R.string.i18n_no_macro_selected)
             override fun onEnterFollowAreaAdjust(buttonId: String) {
                 a.floatingEditor.isAdjustingFollowArea = true
                 a.gamepadLayout.enterFollowAreaAdjust(buttonId)
@@ -423,6 +428,7 @@ internal fun MainActivity.getPreviewText(entry: CtrlEntry, mode: DisplayMode): S
         "btnMouseBack" -> "BACK"
         "btnMouseForward" -> "FWD"
         "btnCustomCircle", "btnCustomRect" -> ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT
+        "btnMacroCircle", "btnMacroRect" -> "M"
         else -> null
     }
 }
@@ -432,7 +438,7 @@ internal fun MainActivity.getPreviewIcon(entry: CtrlEntry, mode: DisplayMode): I
     if (text != null) {
         return when (entry.baseId) {
             "btnLB", "btnRB", "btnLT", "btnRT" -> R.drawable.button_rounded_rect
-            "btnCustomRect", "btnMouseLMB", "btnMouseRMB", "btnMouseMMB", "btnMouseBack", "btnMouseForward" -> R.drawable.button_rounded_rect
+            "btnCustomRect", "btnMacroRect", "btnMouseLMB", "btnMouseRMB", "btnMouseMMB", "btnMouseBack", "btnMouseForward" -> R.drawable.button_rounded_rect
             else -> R.drawable.button_circle
         }
     }
@@ -512,10 +518,14 @@ internal fun MainActivity.showAddButtonDialog() {
 // Categorize controls
     val gamepadControls = allControls.filter {
         val base = it.baseId
-        !base.startsWith("btnMouse") && base != "mousepad" && base != "btnCustomCircle" && base != "btnCustomRect" && base != "customKeypad" && !it.isKeyboard
+        !base.startsWith("btnMouse") && base != "mousepad" &&
+            base != "btnCustomCircle" && base != "btnCustomRect" && base != "customKeypad" &&
+            base != "btnMacroCircle" && base != "btnMacroRect" && !it.isKeyboard && !it.isMacro
     }
     val mouseControls = allControls.filter { it.baseId.startsWith("btnMouse") || it.baseId == "mousepad" }
-    val customControls = allControls.filter { it.baseId in listOf("btnCustomCircle", "btnCustomRect", "customKeypad") }
+    val customControls = allControls.filter {
+        it.baseId in listOf("btnCustomCircle", "btnCustomRect", "customKeypad", "btnMacroCircle", "btnMacroRect")
+    }
     val keyboardControls = allControls.filter { it.isKeyboard }
 
     fun createPreviewView(entry: CtrlEntry): View {
@@ -919,9 +929,13 @@ internal fun MainActivity.addControl(entry: CtrlEntry) {
             width = entryW, height = entryH,
             lockAspect = entry.lockAspect,
             isCustom = entry.isCustom,
-            customText = mouseTexts[entry.baseId] ?: ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT,
+            isMacro = entry.isMacro,
+            customText = when {
+                entry.isMacro -> getString(R.string.i18n_macro_button_default_text)
+                else -> mouseTexts[entry.baseId] ?: ButtonPosition.CUSTOM_BUTTON_DEFAULT_TEXT
+            },
             customBits = if (entry.isCustom) emptyList() else listOfNotNull(a.getBitForEntry(entry)),
-            roundShape = entry.baseId == "btnCustomCircle",
+            roundShape = entry.baseId == "btnCustomCircle" || entry.baseId == "btnMacroCircle",
         )
     }
 
@@ -930,7 +944,9 @@ internal fun MainActivity.addControl(entry: CtrlEntry) {
         a.gamepadLayout.addButtonPosition(pos)
 
         if (!entry.isTouchpad && !entry.isMousepad && !entry.isDpadPad && !entry.isKeyboard) {
-            if (entry.isCustom) {
+            if (entry.isMacro) {
+                a.setupMacroTouchHandler(view)
+            } else if (entry.isCustom) {
                 a.setupCustomTouchHandler(view)
             } else if (!entry.isKeypad) {
                 a.setupTouchHandler(view, entry.bit, entry.isDpad, entry.isTrigger, entry.isJoystick)
@@ -973,7 +989,7 @@ internal fun MainActivity.createCustomButtonView(pos: ButtonPosition): View {
         }
     }
     a.gamepadLayout.addView(view)
-    a.setupCustomTouchHandler(view)
+    if (pos.isMacro) a.setupMacroTouchHandler(view) else a.setupCustomTouchHandler(view)
     return view
 }
 

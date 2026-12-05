@@ -98,13 +98,13 @@ internal const val PAGE_SWITCH_OFFSET_DP = 24f
 
 private val SETTINGS_PAGES = listOf(
     R.id.pageConnection, R.id.pagePresets, R.id.pageAppearance, R.id.pagePhysicalController,
-    R.id.pageVibration, R.id.pageGyro, R.id.pageAudio, R.id.pageMisc, R.id.pageAbout
+    R.id.pageVibration, R.id.pageGyro, R.id.pageAudio, R.id.pageMacros, R.id.pageMisc, R.id.pageAbout
 )
 
 private val SETTINGS_CATEGORY_BUTTONS = listOf(
     R.id.btnCategoryConnection, R.id.btnCategoryPresets, R.id.btnCategoryAppearance,
     R.id.btnCategoryPhysicalController, R.id.btnCategoryVibration, R.id.btnCategoryGyro,
-    R.id.btnCategoryAudio, R.id.btnCategoryMisc, R.id.btnCategoryAbout
+    R.id.btnCategoryAudio, R.id.btnCategoryMacros, R.id.btnCategoryMisc, R.id.btnCategoryAbout
 )
 
 internal fun easeOutQuint(): Interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
@@ -309,6 +309,9 @@ internal fun MainActivity.selectSettingsCategory(index: Int, animate: Boolean = 
             }
         }
     }
+    if (index == MACRO_SETTINGS_INDEX) {
+        a.refreshMacroList()
+    }
     if (index == 6) {
         // Re-read the phone sound-device list so hotplugged outputs show up.
         a.syncVoiceCoilUI()
@@ -414,8 +417,11 @@ internal fun MainActivity.setupSettings() {
     a.findViewById<Button>(R.id.btnCategoryVibration).setOnClickListener { a.selectSettingsCategory(4) }
     a.findViewById<Button>(R.id.btnCategoryGyro).setOnClickListener { a.selectSettingsCategory(5) }
     a.findViewById<Button>(R.id.btnCategoryAudio).setOnClickListener { a.selectSettingsCategory(6) }
-    a.findViewById<Button>(R.id.btnCategoryMisc).setOnClickListener { a.selectSettingsCategory(7) }
-    a.findViewById<Button>(R.id.btnCategoryAbout).setOnClickListener { a.selectSettingsCategory(8) }
+    a.findViewById<Button>(R.id.btnCategoryMacros).setOnClickListener { a.selectSettingsCategory(MACRO_SETTINGS_INDEX) }
+    a.findViewById<Button>(R.id.btnCategoryMisc).setOnClickListener { a.selectSettingsCategory(8) }
+    a.findViewById<Button>(R.id.btnCategoryAbout).setOnClickListener { a.selectSettingsCategory(9) }
+
+    a.setupMacrosPage()
 
     // Sliding sidebar highlight
     SETTINGS_CATEGORY_BUTTONS.forEach { id ->
@@ -2303,6 +2309,7 @@ internal fun MainActivity.syncSettingsUI() {
     a.syncPhysicalControllerUI()
 
     a.refreshPresetList()
+    a.refreshMacroList()
     a.syncAudioUI()
 }
 

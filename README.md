@@ -85,6 +85,7 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | Feature | Description |
 |---------|-------------|
 | **Custom button layout** | Fully customizable layout with drag-to-resize and drag-to-move; import/export layouts as JSON |
+| **Macro recording** | Record gamepad, keyboard, and mouse output on the main screen; preview curves/points and trim the beginning/end, import/export single macros, and map them to circle/rectangle macro buttons with exclusive, long-press, and loop modes |
 | **Layout preset system** | Create, copy, rename, and delete presets with graphical previews |
 | **Button display styles** | Xbox / PlayStation / Nintendo Switch button styles; shows the shifted character when Shift is held |
 | **Appearance customization** | Backgrounds, buttons, sticks, and touchpads support solid colors or custom images, adjustable control opacity (100% by default), exportable as ZIP configs, and colors can bind to gamepad LEDs |

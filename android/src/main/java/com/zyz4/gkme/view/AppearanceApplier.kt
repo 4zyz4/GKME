@@ -516,7 +516,8 @@ object AppearanceApplier {
         val isContentButton = child is Button &&
             (!child.text.isNullOrEmpty() || base in adaptiveForegroundButtonIds)
         if (!(isAdaptiveImage || isContentButton)) return false
-        return base in adaptiveContentButtonIds || base.startsWith("btnCustomCircle")
+        return base in adaptiveContentButtonIds || base.startsWith("btnCustomCircle") ||
+            base == "btnMacroCircle"
     }
 }
 

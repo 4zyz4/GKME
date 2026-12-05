@@ -9,9 +9,12 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.zyz4.gkme.data.LayoutRepository
+import com.zyz4.gkme.data.MacroRepository
 import com.zyz4.gkme.i18n.AppText
 import com.zyz4.gkme.input.AccelSteeringMapper
 import com.zyz4.gkme.input.ComboSequencer
+import com.zyz4.gkme.input.MacroCapture
+import com.zyz4.gkme.input.MacroSample
 import com.zyz4.gkme.input.PhysicalStickRouting
 import com.zyz4.gkme.input.PhysicalTouchpadGestureRecognizer
 import com.zyz4.gkme.input.ExternalKeyboardPassthrough
@@ -46,6 +49,9 @@ import com.zyz4.gkme.model.ButtonPosition
 import com.zyz4.gkme.model.HapticEffect
 import com.zyz4.gkme.model.LayoutPreset
 import com.zyz4.gkme.model.LedAppearance
+import com.zyz4.gkme.model.Macro
+import com.zyz4.gkme.model.MacroEvent
+import com.zyz4.gkme.model.MacroEventType
 import com.zyz4.gkme.model.MouseGestureAction
 import com.zyz4.gkme.model.PhysicalInputs
 import com.zyz4.gkme.model.PhysicalStickDirectionSettings
@@ -83,6 +89,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class GkViewModel @Inject constructor(
     val connectionManager: ConnectionManager,
     private val layoutRepository: LayoutRepository,
+    private val macroRepository: MacroRepository,
     app: Application,
 ) : AndroidViewModel(app) {
 
@@ -106,6 +113,34 @@ class GkViewModel @Inject constructor(
 
     private val _presetInfos = MutableStateFlow<List<PresetInfo>>(emptyList())
     val presetInfos: StateFlow<List<PresetInfo>> = _presetInfos.asStateFlow()
+
+    // ── 宏 ──
+    private val _macros = MutableStateFlow<List<Macro>>(emptyList())
+    val macros: StateFlow<List<Macro>> = _macros.asStateFlow()
+
+    private val _macroRecording = MutableStateFlow(false)
+    val macroRecording: StateFlow<Boolean> = _macroRecording.asStateFlow()
+
+    private val _macroPlaying = MutableStateFlow(false)
+    val macroPlaying: StateFlow<Boolean> = _macroPlaying.asStateFlow()
+
+    @Volatile private var macroCapture: MacroCapture? = null
+    private var macroCaptureJob: Job? = null
+    private var macroPlaybackJob: Job? = null
+    private var macroPlaybackToken = 0
+    @Volatile private var macroExclusiveActive = false
+    private var macroButtons: UInt = 0u
+    private var macroLeftStickX: Short = 0
+    private var macroLeftStickY: Short = 0
+    private var macroRightStickX: Short = 0
+    private var macroRightStickY: Short = 0
+    private var macroLeftTrigger: Int = 0
+    private var macroRightTrigger: Int = 0
+    private var macroMouseButtons: Int = 0
+    private var macroTouchpadActive = false
+
+    /** 宏独占播放期间，屏幕/实体手柄/键鼠输入是否应被屏蔽。 */
+    fun isMacroExclusive(): Boolean = macroExclusiveActive
 
     private val _selectedButtonId = MutableStateFlow<String?>(null)
 
@@ -188,13 +223,18 @@ class GkViewModel @Inject constructor(
         onKeyUp = { code, source -> onKeyUp(code, source) },
     )
     internal val externalMouse = ExternalMousePassthrough { report ->
-        if (connectionManager.canForwardExternalInput) {
+        if (!macroExclusiveActive && connectionManager.canForwardExternalInput) {
             for (chunk in report.chunks()) {
                 connectionManager.sendMouseReport(chunk.buttons.toByte(), chunk.dx.toShort(), chunk.dy.toShort(),
                     chunk.wheel.toShort(), chunk.pan.toShort(), MouseReportSource.EXTERNAL)
             }
         } else {
             inputReports.reset(keyboardState.snapshot())
+            // 服务未运行或外部输入不直通时，仍然让宏录制能观察到外接鼠标。
+            macroCapture?.onMouseReport(
+                report.buttons, report.dx, report.dy, report.wheel, report.pan,
+                MouseReportSource.EXTERNAL,
+            )
         }
     }
 
@@ -492,7 +532,9 @@ class GkViewModel @Inject constructor(
     /** 由当前请求方向重新计算 D-pad 有效值，确保被阻止的方向在阻止期间保持松开。 */
     private fun refreshDpadAfterBlockChange() {
         // 只过滤屏幕侧来源（方向键控件、自定义/按键盘输出）；实体手柄的方向保持原样。
-        val phoneBits = filterBlockedDpadMask(_dpadBits or dpadHatFromButtonBits(phoneButtons))
+        val phoneBits = filterBlockedDpadMask(
+            _dpadBits or dpadHatFromButtonBits(phoneButtons or physicalMappedButtonBits or macroButtons)
+        )
         _gamepadState.value = _gamepadState.value.copy(
             dpad = combinedDpadHat(phoneBits or _physicalDpadBits),
         )
@@ -519,6 +561,10 @@ class GkViewModel @Inject constructor(
     var onHapticFeedbackRelease: (() -> Unit)? = null
 
     init {
+        connectionManager.onMouseOutputObserved = { button, dx, dy, wheel, pan, source ->
+            macroCapture?.onMouseReport(button, dx, dy, wheel, pan, source)
+        }
+        refreshMacros()
         // Keep this collector alive independently of the Activity's STARTED state.
         viewModelScope.launch {
             var previousMode = settings.value.connectionMode
@@ -580,6 +626,430 @@ class GkViewModel @Inject constructor(
             val preset = layoutRepository.loadPreset(name)
             PresetInfo(name = name, buttons = preset?.buttons ?: emptyList())
         }
+    }
+
+    // ── 宏库 ──
+
+    fun refreshMacros() {
+        _macros.value = macroRepository.listMacros()
+    }
+
+    fun macroById(id: String?): Macro? {
+        if (id == null) return null
+        _macros.value.firstOrNull { it.id == id }?.let { return it }
+        return macroRepository.loadMacro(id)
+    }
+
+    fun saveMacro(macro: Macro): Macro {
+        val saved = macroRepository.saveMacro(macro)
+        refreshMacros()
+        return saved
+    }
+
+    fun deleteMacro(id: String) {
+        macroRepository.deleteMacro(id)
+        refreshMacros()
+    }
+
+    fun renameMacro(id: String, name: String): Macro? {
+        val saved = macroRepository.renameMacro(id, name)
+        refreshMacros()
+        return saved
+    }
+
+    fun importMacro(json: String): Macro {
+        val imported = macroRepository.importMacro(json)
+        refreshMacros()
+        return imported
+    }
+
+    // ── 宏录制 ──
+
+    /** 开始采集当前「映射后的最终输出」。返回 false 表示已经在录制。 */
+    fun startMacroRecording(): Boolean {
+        if (macroCapture?.isActive() == true) return false
+        val capture = MacroCapture { currentMacroSample() }
+        macroCapture = capture
+        capture.start()
+        _macroRecording.value = true
+        macroCaptureJob?.cancel()
+        macroCaptureJob = viewModelScope.launch(Dispatchers.Main.immediate) {
+            var next = SystemClock.elapsedRealtime()
+            while (isActive && capture.isActive()) {
+                capture.tick()
+                next += MACRO_SAMPLE_INTERVAL_MS
+                val wait = next - SystemClock.elapsedRealtime()
+                if (wait > 0) {
+                    delay(wait)
+                } else {
+                    next = SystemClock.elapsedRealtime()
+                }
+            }
+        }
+        return true
+    }
+
+    fun cancelMacroRecording() {
+        macroCaptureJob?.cancel()
+        macroCaptureJob = null
+        macroCapture?.cancel()
+        macroCapture = null
+        _macroRecording.value = false
+    }
+
+    /** 停止录制并返回未命名的宏；[startMacroRecording] 未调用时返回 null。 */
+    fun stopMacroRecording(): Macro? {
+        macroCaptureJob?.cancel()
+        macroCaptureJob = null
+        val macro = macroCapture?.stop()
+        macroCapture = null
+        _macroRecording.value = false
+        return macro
+    }
+
+    private fun currentMacroSample(): MacroSample {
+        val state = _gamepadState.value
+        val leftX = (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt())
+            .coerceIn(-32768, 32767).toShort()
+        val leftY = (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt())
+            .coerceIn(-32768, 32767).toShort()
+        val rightX = (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt())
+            .coerceIn(-32768, 32767).toShort()
+        val rightY = (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt())
+            .coerceIn(-32768, 32767).toShort()
+        return MacroSample(
+            buttons = phoneButtons or physicalMappedButtonBits or macroButtons,
+            dpad = currentCombinedDpadHat(),
+            leftStickX = leftX,
+            leftStickY = leftY,
+            rightStickX = rightX,
+            rightStickY = rightY,
+            leftTrigger = maxOf(phoneLT.toInt(), physicalLeftTriggerAnalog, macroLeftTrigger),
+            rightTrigger = maxOf(phoneRT.toInt(), physicalRightTriggerAnalog, macroRightTrigger),
+            keyboard = keyboardState.snapshot(),
+            mouseButtons = state.mouseButtons or state.mouseGestureButtons or macroMouseButtons,
+            touchpadX = state.touchpadX,
+            touchpadY = state.touchpadY,
+            touchpadTouch = state.touchpadTouch,
+            touchpadClick = state.touchpadClick,
+            touches = state.touches,
+            precisionTouchpad = state.precisionTouchpad,
+        )
+    }
+
+    // ── 宏播放 ──
+
+    /**
+     * 播放一个宏。同一个时刻只播放一个宏；新的播放会先停止并释放上一个宏的输出。
+     *
+     * [loop] 仅对长按触发的宏按键有意义：[stopMacro] 或松开按键时立即停止。
+     * [exclusive] 为 true 时，播放期间其他屏幕/实体手柄/键鼠输入都会被屏蔽。
+     */
+    fun playMacro(
+        macroId: String,
+        loop: Boolean = false,
+        exclusive: Boolean = false,
+        sourceKey: String = "macro",
+    ) {
+        val macro = macroById(macroId)?.normalized() ?: return
+        stopAllMacros()
+        macroPlaybackSourceKey = sourceKey
+        if (exclusive) {
+            macroExclusiveActive = true
+            releaseNonMacroInputsForExclusive()
+        }
+        val token = ++macroPlaybackToken
+        _macroPlaying.value = true
+        macroPlaybackJob = viewModelScope.launch(Dispatchers.Main.immediate) {
+            try {
+                do {
+                    val start = SystemClock.elapsedRealtime()
+                    for (event in macro.events) {
+                        val target = start + event.timeMs
+                        val wait = target - SystemClock.elapsedRealtime()
+                        if (wait > 0) delay(wait)
+                        applyMacroEvent(event)
+                    }
+                    val tail = start + macro.durationMs - SystemClock.elapsedRealtime()
+                    if (tail > 0) delay(tail)
+                    if (loop && token == macroPlaybackToken) releaseMacroOutputs()
+                } while (loop && isActive && token == macroPlaybackToken)
+            } finally {
+                if (token == macroPlaybackToken) {
+                    releaseMacroOutputs()
+                    macroExclusiveActive = false
+                    _macroPlaying.value = false
+                    macroPlaybackJob = null
+                    macroPlaybackSourceKey = null
+                }
+            }
+        }
+    }
+
+    /** 仅当当前正在播放的宏来自 [sourceKey] 时才停止；用于长按松开。 */
+    fun stopMacro(sourceKey: String) {
+        if (macroPlaybackSourceKey != sourceKey) return
+        stopAllMacros()
+    }
+
+    fun stopAllMacros() {
+        macroPlaybackToken++
+        macroPlaybackJob?.cancel()
+        macroPlaybackJob = null
+        releaseMacroOutputs()
+        macroExclusiveActive = false
+        _macroPlaying.value = false
+        macroPlaybackSourceKey = null
+    }
+
+    private var macroPlaybackSourceKey: String? = null
+
+    private fun applyMacroEvent(event: MacroEvent) {
+        when (event.type) {
+            MacroEventType.BUTTON -> macroSetButton(event.code, event.pressed)
+            MacroEventType.KEY -> {
+                if (event.pressed) onKeyDown(event.code, KeyboardSource.MACRO)
+                else onKeyUp(event.code, KeyboardSource.MACRO)
+            }
+            MacroEventType.STICK -> macroSetStick(event.code, event.x, event.y)
+            MacroEventType.TRIGGER -> macroSetTrigger(event.code, event.value)
+            MacroEventType.MOUSE_BUTTON -> macroSetMouseButton(event.code, event.pressed)
+            MacroEventType.MOUSE_MOVE -> macroAddMouseMove(event.dx, event.dy, event.wheel, event.pan)
+            MacroEventType.TOUCHPAD -> macroSetTouchpad(event)
+        }
+    }
+
+    private fun macroSetButton(bit: Int, down: Boolean) {
+        val before = macroButtons
+        macroButtons = if (down) macroButtons or bit.toUInt() else macroButtons and bit.toUInt().inv()
+        if (macroButtons != before) refreshButtonSources()
+    }
+
+    /** 按当前所有来源重建手柄键位与方向键，避免宏释放时误松开用户仍按住的键。 */
+    private fun refreshButtonSources() {
+        val buttons = phoneButtons or physicalMappedButtonBits or macroButtons
+        _gamepadState.value = _gamepadState.value.copy(
+            buttons = buttons,
+            dpad = combinedDpadHat(
+                filterBlockedDpadMask(
+                    _dpadBits or dpadHatFromButtonBits(buttons)
+                )
+            ),
+        )
+    }
+
+    private fun macroSetStick(code: Int, x: Int, y: Int) {
+        val sx = x.coerceIn(-32768, 32767).toShort()
+        val sy = y.coerceIn(-32768, 32767).toShort()
+        if (code == MacroEvent.STICK_LEFT) {
+            macroLeftStickX = sx
+            macroLeftStickY = sy
+        } else {
+            macroRightStickX = sx
+            macroRightStickY = sy
+        }
+        refreshStickOutputs()
+    }
+
+    private fun refreshStickOutputs() {
+        val state = _gamepadState.value
+        _gamepadState.value = state.copy(
+            leftStickX = (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt())
+                .coerceIn(-32768, 32767).toShort(),
+            leftStickY = (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt())
+                .coerceIn(-32768, 32767).toShort(),
+            rightStickX = (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt())
+                .coerceIn(-32768, 32767).toShort(),
+            rightStickY = (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt())
+                .coerceIn(-32768, 32767).toShort(),
+        )
+    }
+
+    private fun macroSetTrigger(code: Int, value: Int) {
+        val v = value.coerceIn(0, 255)
+        if (code == MacroEvent.TRIGGER_LEFT) {
+            macroLeftTrigger = v
+            _gamepadState.value = _gamepadState.value.copy(
+                leftTrigger = maxOf(phoneLT.toInt(), physicalLeftTriggerAnalog, macroLeftTrigger),
+            )
+        } else {
+            macroRightTrigger = v
+            _gamepadState.value = _gamepadState.value.copy(
+                rightTrigger = maxOf(phoneRT.toInt(), physicalRightTriggerAnalog, macroRightTrigger),
+            )
+        }
+    }
+
+    private fun macroSetMouseButton(mask: Int, down: Boolean) {
+        macroMouseButtons = if (down) macroMouseButtons or mask else macroMouseButtons and mask.inv()
+        var newMouse = if (down) {
+            _gamepadState.value.mouseButtons or mask
+        } else {
+            _gamepadState.value.mouseButtons and mask.inv()
+        }
+        // 仍由屏幕按钮 / 实体手柄映射 / 其他宏事件按住的键保持不变。
+        val requestedPhone = (phoneButtons and MOUSE_OUTPUT_BITS.toUInt()).toInt()
+        newMouse = newMouse or requestedPhone or physicalMappedMouseButtons or macroMouseButtons
+        _gamepadState.value = _gamepadState.value.copy(mouseButtons = newMouse)
+        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+            viewModelScope.launch {
+                connectionManager.sendMouseReport(
+                    button = effectiveMouseButtons(newMouse).toByte(),
+                    dx = 0, dy = 0, wheel = 0, hWheel = 0,
+                )
+            }
+        }
+    }
+
+    private fun macroAddMouseMove(dx: Int, dy: Int, wheel: Int, pan: Int) {
+        if (dx == 0 && dy == 0 && wheel == 0 && pan == 0) return
+        val state = _gamepadState.value
+        _gamepadState.value = state.copy(
+            mouseDx = (state.mouseDx.toInt() + dx).coerceIn(-32768, 32767).toShort(),
+            mouseDy = (state.mouseDy.toInt() + dy).coerceIn(-32768, 32767).toShort(),
+            mouseWheel = (state.mouseWheel.toInt() + wheel).coerceIn(-32768, 32767).toShort(),
+            mousePan = (state.mousePan.toInt() + pan).coerceIn(-32768, 32767).toShort(),
+        )
+    }
+
+    private fun macroSetTouchpad(event: MacroEvent) {
+        macroTouchpadActive = true
+        if (event.precision) {
+            _gamepadState.value = _gamepadState.value.copy(
+                precisionTouchpad = PrecisionTouchpadState(
+                    contacts = event.contacts.map {
+                        PrecisionTouchpadContact(id = it.id, x = it.x, y = it.y)
+                    },
+                    buttons = event.precisionButtons and 0x1F,
+                ),
+                touchpadX = event.x,
+                touchpadY = event.y,
+                touchpadTouch = event.touch,
+                touchpadClick = event.click,
+            )
+        } else {
+            _gamepadState.value = _gamepadState.value.copy(
+                precisionTouchpad = null,
+                touchpadX = event.x,
+                touchpadY = event.y,
+                touchpadTouch = event.touch,
+                touchpadClick = event.click,
+                touches = event.contacts.map {
+                    TouchPoint(id = it.id, x = it.x, y = it.y, active = true)
+                },
+            )
+        }
+    }
+
+    private fun releaseMacroOutputs() {
+        macroButtons = 0u
+        macroLeftStickX = 0
+        macroLeftStickY = 0
+        macroRightStickX = 0
+        macroRightStickY = 0
+        macroLeftTrigger = 0
+        macroRightTrigger = 0
+        macroMouseButtons = 0
+        val hadTouchpad = macroTouchpadActive
+        macroTouchpadActive = false
+        keyboardState.releaseCodes(
+            macroHeldKeyCodes(),
+            KeyboardSource.MACRO,
+        )
+        sendKeyboardReport()
+        val state = _gamepadState.value
+        val remainingMouse = ((phoneButtons and MOUSE_OUTPUT_BITS.toUInt()).toInt() or
+            physicalMappedMouseButtons or macroMouseButtons)
+        val remainingButtons = phoneButtons or physicalMappedButtonBits
+        _gamepadState.value = state.copy(
+            buttons = remainingButtons,
+            dpad = combinedDpadHat(
+                filterBlockedDpadMask(
+                    _dpadBits or dpadHatFromButtonBits(remainingButtons)
+                )
+            ),
+            mouseButtons = remainingMouse,
+            leftStickX = (phoneStickX.toInt() + physicalStickX.toInt()).coerceIn(-32768, 32767).toShort(),
+            leftStickY = (phoneStickY.toInt() + physicalStickY.toInt()).coerceIn(-32768, 32767).toShort(),
+            rightStickX = (phoneRStickX.toInt() + physicalRStickX.toInt()).coerceIn(-32768, 32767).toShort(),
+            rightStickY = (phoneRStickY.toInt() + physicalRStickY.toInt()).coerceIn(-32768, 32767).toShort(),
+            leftTrigger = maxOf(phoneLT.toInt(), physicalLeftTriggerAnalog),
+            rightTrigger = maxOf(phoneRT.toInt(), physicalRightTriggerAnalog),
+            precisionTouchpad = if (hadTouchpad) null else state.precisionTouchpad,
+            touchpadX = if (hadTouchpad) 0 else state.touchpadX,
+            touchpadY = if (hadTouchpad) 0 else state.touchpadY,
+            touchpadTouch = if (hadTouchpad) false else state.touchpadTouch,
+            touchpadClick = if (hadTouchpad) false else state.touchpadClick,
+            touches = if (hadTouchpad) emptyList() else state.touches,
+        )
+        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+            viewModelScope.launch {
+                connectionManager.sendMouseReport(
+                    button = effectiveMouseButtons().toByte(),
+                    dx = 0, dy = 0, wheel = 0, hWheel = 0,
+                )
+            }
+        }
+    }
+
+    private fun macroHeldKeyCodes(): Set<Int> {
+        val report = keyboardState.snapshot()
+        return buildSet {
+            report.keys.forEach { add(it) }
+            for (i in 0..7) {
+                if (report.modifier and (1 shl i) != 0) add(0xE0 + i)
+            }
+        }
+    }
+
+    /**
+     * 独占宏开始前清空用户与实体手柄已产生的输出，避免宏播放期间残留旧按键。
+     * 只清空输入源状态，不触碰刚启动的宏层。
+     */
+    private fun releaseNonMacroInputsForExclusive() {
+        phoneComboSequencer.releaseAll()
+        physicalComboSequencer.releaseAll()
+        directButtons = 0u
+        phoneButtons = 0u
+        _dpadBits = 0
+        physicalMappedButtonBits = 0u
+        physicalMappedMouseButtons = 0
+        physicalLeftTriggerAnalog = 0
+        physicalRightTriggerAnalog = 0
+        physicalStickX = 0
+        physicalStickY = 0
+        physicalRStickX = 0
+        physicalRStickY = 0
+        phoneStickX = 0
+        phoneStickY = 0
+        phoneRStickX = 0
+        phoneRStickY = 0
+        phoneLT = 0
+        phoneRT = 0
+        phoneTouches = emptyList()
+        _physicalDpadBits = 0
+        mouseGestureRequested = 0
+        macroTouchpadActive = false
+        keyboardState.clear()
+        sendKeyboardReport()
+        _gamepadState.value = _gamepadState.value.copy(
+            buttons = 0u,
+            dpad = 0,
+            mouseButtons = 0,
+            mouseGestureButtons = 0,
+            leftStickX = 0,
+            leftStickY = 0,
+            rightStickX = 0,
+            rightStickY = 0,
+            leftTrigger = 0,
+            rightTrigger = 0,
+            touchpadX = 0,
+            touchpadY = 0,
+            touchpadTouch = false,
+            touchpadClick = false,
+            touches = emptyList(),
+            precisionTouchpad = null,
+        )
     }
 
     fun isBuiltInPreset(name: String): Boolean = layoutRepository.isBuiltInPreset(name)
@@ -1044,6 +1514,7 @@ class GkViewModel @Inject constructor(
         touchpadClick: Boolean = false,
         touches: List<TouchPoint> = emptyList(),
     ) {
+        if (macroExclusiveActive) return
 
         val tx = (touchpadX * 1919).toInt().coerceIn(0, 1919)
         val ty = (touchpadY * 942).toInt().coerceIn(0, 942)
@@ -1081,18 +1552,18 @@ class GkViewModel @Inject constructor(
         physicalTouchpadMouseActive = touchpadMouse
         val mouseButtonsChanged = physicalMappedMouseButtons != previousPhysicalMouse
         val combinedMouseButtons =
-            (_gamepadState.value.mouseButtons and previousPhysicalMouse.inv()) or physicalMappedMouseButtons
+            ((_gamepadState.value.mouseButtons and previousPhysicalMouse.inv()) or physicalMappedMouseButtons or macroMouseButtons)
         val hatValue = currentCombinedDpadHat()
 
         _gamepadState.value = _gamepadState.value.copy(
-            buttons = phoneButtons or physicalMappedButtonBits,
+            buttons = phoneButtons or physicalMappedButtonBits or macroButtons,
             mouseButtons = combinedMouseButtons,
-            leftStickX = (phoneStickX.toInt() + routed.leftX).coerceIn(-32768, 32767).toShort(),
-            leftStickY = (phoneStickY.toInt() + routed.leftY).coerceIn(-32768, 32767).toShort(),
-            rightStickX = (phoneRStickX.toInt() + routed.rightX).coerceIn(-32768, 32767).toShort(),
-            rightStickY = (phoneRStickY.toInt() + routed.rightY).coerceIn(-32768, 32767).toShort(),
-            leftTrigger = if (hasPhoneLT) maxOf(phoneLT.toInt(), physicalLeftTriggerAnalog) else physicalLeftTriggerAnalog,
-            rightTrigger = if (hasPhoneRT) maxOf(phoneRT.toInt(), physicalRightTriggerAnalog) else physicalRightTriggerAnalog,
+            leftStickX = (phoneStickX.toInt() + routed.leftX + macroLeftStickX.toInt()).coerceIn(-32768, 32767).toShort(),
+            leftStickY = (phoneStickY.toInt() + routed.leftY + macroLeftStickY.toInt()).coerceIn(-32768, 32767).toShort(),
+            rightStickX = (phoneRStickX.toInt() + routed.rightX + macroRightStickX.toInt()).coerceIn(-32768, 32767).toShort(),
+            rightStickY = (phoneRStickY.toInt() + routed.rightY + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort(),
+            leftTrigger = if (hasPhoneLT) maxOf(phoneLT.toInt(), physicalLeftTriggerAnalog, macroLeftTrigger) else maxOf(physicalLeftTriggerAnalog, macroLeftTrigger),
+            rightTrigger = if (hasPhoneRT) maxOf(phoneRT.toInt(), physicalRightTriggerAnalog, macroRightTrigger) else maxOf(physicalRightTriggerAnalog, macroRightTrigger),
             dpad = hatValue,
             touchpadX = when {
                 hasPhoneTouch -> _gamepadState.value.touchpadX
@@ -1452,9 +1923,7 @@ class GkViewModel @Inject constructor(
         for (bit in bitUp) pb = pb and bit.toUInt().inv()
         for (bit in bitDown) pb = pb or bit.toUInt()
         phoneButtons = pb
-        var b = _gamepadState.value.buttons
-        for (bit in bitUp) b = b and bit.toUInt().inv()
-        for (bit in bitDown) b = b or bit.toUInt()
+        val b = phoneButtons or physicalMappedButtonBits or macroButtons
         _gamepadState.value = _gamepadState.value.copy(buttons = b)
         if ((bitUp + bitDown).any { dpadDirOf(it) != null }) syncDpadFromButtons()
     }
@@ -1480,7 +1949,9 @@ class GkViewModel @Inject constructor(
 
         // Keep the live state in sync between physical frames (the sequencer may finish a
         // delayed step while the controller is still held).
-        _gamepadState.value = _gamepadState.value.copy(buttons = phoneButtons or bits)
+        _gamepadState.value = _gamepadState.value.copy(
+            buttons = phoneButtons or bits or macroButtons
+        )
         refreshPhysicalDpadFromMappedBits()
     }
 
@@ -1510,7 +1981,11 @@ class GkViewModel @Inject constructor(
         if ((physicalMappedButtonBits and GamepadState.DPAD_BIT_RIGHT.toUInt()) != 0u) {
             _physicalDpadBits = _physicalDpadBits or GamepadState.DPAD_RIGHT
         }
-        return combinedDpadHat(_dpadBits or _physicalDpadBits)
+        return combinedDpadHat(
+            _dpadBits or dpadHatFromButtonBits(
+                phoneButtons or physicalMappedButtonBits or macroButtons
+            )
+        )
     }
 
     /** Recomputes the D-pad after a delayed combo step changed the mapped bits. */
@@ -1572,7 +2047,11 @@ class GkViewModel @Inject constructor(
         resetSessionInput()
         connectionManager.onInputSessionReset = ::releaseExternalInput
         connectionManager.startServer(viewModelScope)
-        connectionManager.onMouseReport = { buttons, dx, dy, wheel, hWheel, source ->
+        connectionManager.onMouseReport = mouseReport@{ buttons, dx, dy, wheel, hWheel, source ->
+            if (macroExclusiveActive) {
+                inputReports.reset(keyboardState.snapshot())
+                return@mouseReport
+            }
             // 累加值不再截断到 ±127：快速滑动会在一个发送周期内累计出上百像素，
             // 旧的 ±127 截断会丢弃溢出部分，导致“滑得越快转得越少”。协议字段是
             // sint32，按 Short 范围保留即可，由每个发送周期整体下发。
@@ -1630,10 +2109,10 @@ class GkViewModel @Inject constructor(
                     lastBatteryRead = System.currentTimeMillis()
                 }
                 applyPhysicalStickMouse()
-                val combinedLx = (phoneStickX.toInt() + physicalStickX.toInt()).coerceIn(-32768, 32767).toShort()
-                val combinedLy = (phoneStickY.toInt() + physicalStickY.toInt()).coerceIn(-32768, 32767).toShort()
-                val combinedRx = (phoneRStickX.toInt() + physicalRStickX.toInt()).coerceIn(-32768, 32767).toShort()
-                val combinedRy = (phoneRStickY.toInt() + physicalRStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                val combinedLx = (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt()).coerceIn(-32768, 32767).toShort()
+                val combinedLy = (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                val combinedRx = (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt()).coerceIn(-32768, 32767).toShort()
+                val combinedRy = (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort()
                 val currentState = _gamepadState.value
                 val input = currentState.copy(
                     leftStickX = combinedLx,
@@ -1703,6 +2182,7 @@ class GkViewModel @Inject constructor(
     }
 
     private fun resetSessionInput() {
+        stopAllMacros()
         phoneComboSequencer.releaseAll()
         physicalComboSequencer.releaseAll()
         directButtons = 0u
@@ -1961,46 +2441,42 @@ class GkViewModel @Inject constructor(
                 val combinedLx = when (gyroMode) {
                     GyroMode.LEFT_STICK -> {
                         val gyroLx = (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        val gyroLy = (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneStickX.toInt() + physicalStickX.toInt() + gyroLx.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt() + gyroLx.toInt()).coerceIn(-32768, 32767).toShort()
                     }
                     GyroMode.ACCELEROMETER_LEFT_STICK -> {
-                        (phoneStickX.toInt() + physicalStickX.toInt() + accelLx.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt() + accelLx.toInt()).coerceIn(-32768, 32767).toShort()
                     }
-                    else -> (phoneStickX.toInt() + physicalStickX.toInt()).coerceIn(-32768, 32767).toShort()
+                    else -> (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt()).coerceIn(-32768, 32767).toShort()
                 }
                 val combinedLy = when (gyroMode) {
                     GyroMode.LEFT_STICK -> {
-                        val gyroLx = (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                         val gyroLy = (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneStickY.toInt() + physicalStickY.toInt() + gyroLy.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt() + gyroLy.toInt()).coerceIn(-32768, 32767).toShort()
                     }
                     GyroMode.ACCELEROMETER_LEFT_STICK -> {
-                        (phoneStickY.toInt() + physicalStickY.toInt() + accelLy.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt() + accelLy.toInt()).coerceIn(-32768, 32767).toShort()
                     }
-                    else -> (phoneStickY.toInt() + physicalStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                    else -> (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt()).coerceIn(-32768, 32767).toShort()
                 }
                 val combinedRx = when (gyroMode) {
                     GyroMode.RIGHT_STICK -> {
                         val gyroRx = (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        val gyroRy = (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneRStickX.toInt() + physicalRStickX.toInt() + gyroRx.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt() + gyroRx.toInt()).coerceIn(-32768, 32767).toShort()
                     }
                     GyroMode.ACCELEROMETER_RIGHT_STICK -> {
-                        (phoneRStickX.toInt() + physicalRStickX.toInt() + accelRx.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt() + accelRx.toInt()).coerceIn(-32768, 32767).toShort()
                     }
-                    else -> (phoneRStickX.toInt() + physicalRStickX.toInt()).coerceIn(-32768, 32767).toShort()
+                    else -> (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt()).coerceIn(-32768, 32767).toShort()
                 }
                 val combinedRy = when (gyroMode) {
                     GyroMode.RIGHT_STICK -> {
-                        val gyroRx = (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                         val gyroRy = (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneRStickY.toInt() + physicalRStickY.toInt() + gyroRy.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt() + gyroRy.toInt()).coerceIn(-32768, 32767).toShort()
                     }
                     GyroMode.ACCELEROMETER_RIGHT_STICK -> {
-                        (phoneRStickY.toInt() + physicalRStickY.toInt() + accelRy.toInt()).coerceIn(-32768, 32767).toShort()
+                        (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt() + accelRy.toInt()).coerceIn(-32768, 32767).toShort()
                     }
-                    else -> (phoneRStickY.toInt() + physicalRStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                    else -> (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort()
                 }
                 applyPhysicalStickMouse()
                 val currentState = _gamepadState.value
@@ -2045,6 +2521,7 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonDown(bit: Int) {
+        if (macroExclusiveActive) return
         if (isOutputBlocked(bit)) return
         directButtons = directButtons or bit.toUInt()
         applyButtonDown(bit)
@@ -2053,7 +2530,7 @@ class GkViewModel @Inject constructor(
     private fun applyButtonDown(bit: Int) {
         val wasDown = (_gamepadState.value.buttons and bit.toUInt()) != 0u
         phoneButtons = phoneButtons or bit.toUInt()
-        val newButtons = _gamepadState.value.buttons or bit.toUInt()
+        val newButtons = phoneButtons or physicalMappedButtonBits or macroButtons
         val newMouseButtons = when (bit) {
             GamepadState.MOUSE_LMB -> _gamepadState.value.mouseButtons or 1
             GamepadState.MOUSE_RMB -> _gamepadState.value.mouseButtons or 2
@@ -2061,7 +2538,7 @@ class GkViewModel @Inject constructor(
             GamepadState.MOUSE_BACK -> _gamepadState.value.mouseButtons or 8
             GamepadState.MOUSE_FORWARD -> _gamepadState.value.mouseButtons or 16
             else -> _gamepadState.value.mouseButtons
-        }
+        } or macroMouseButtons
         _gamepadState.value = _gamepadState.value.copy(
             buttons = newButtons,
             mouseButtons = newMouseButtons,
@@ -2085,8 +2562,8 @@ class GkViewModel @Inject constructor(
     private fun applyButtonUp(bit: Int) {
         val wasUp = (_gamepadState.value.buttons and bit.toUInt()) == 0u
         phoneButtons = phoneButtons and (bit.toUInt().inv())
-        val newButtons = _gamepadState.value.buttons and (bit.toUInt().inv())
-        val newMouseButtons = when (bit) {
+        val newButtons = phoneButtons or physicalMappedButtonBits or macroButtons
+        var newMouseButtons = when (bit) {
             GamepadState.MOUSE_LMB -> _gamepadState.value.mouseButtons and 1.inv()
             GamepadState.MOUSE_RMB -> _gamepadState.value.mouseButtons and 2.inv()
             GamepadState.MOUSE_MMB -> _gamepadState.value.mouseButtons and 4.inv()
@@ -2094,6 +2571,9 @@ class GkViewModel @Inject constructor(
             GamepadState.MOUSE_FORWARD -> _gamepadState.value.mouseButtons and 16.inv()
             else -> _gamepadState.value.mouseButtons
         }
+        newMouseButtons = newMouseButtons or
+            ((phoneButtons and MOUSE_OUTPUT_BITS.toUInt()).toInt()) or
+            physicalMappedMouseButtons or macroMouseButtons
         _gamepadState.value = _gamepadState.value.copy(
             buttons = newButtons,
             mouseButtons = newMouseButtons,
@@ -2116,6 +2596,7 @@ class GkViewModel @Inject constructor(
 
     /** 鼠标板手势/拖拽键位（bit0=LMB, bit1=RMB, bit2=MMB）的按下/抬起。 */
     fun onMouseGestureButton(bit: Int, down: Boolean) {
+        if (macroExclusiveActive && down) return
         if (down && isOutputBlocked(mouseOutputBit(bit))) return
         val nextRequested = if (down) mouseGestureRequested or bit else mouseGestureRequested and bit.inv()
         if (nextRequested == mouseGestureRequested) return
@@ -2134,6 +2615,7 @@ class GkViewModel @Inject constructor(
         contacts: List<PrecisionTouchpadContact>,
         buttons: Int = 0,
     ) {
+        if (macroExclusiveActive) return
         val normalized = if (contacts.size > PrecisionTouchpadState.MAX_CONTACTS) {
             contacts.subList(0, PrecisionTouchpadState.MAX_CONTACTS)
         } else {
@@ -2171,6 +2653,7 @@ class GkViewModel @Inject constructor(
         timing: ComboTiming = ComboTiming.SIMULTANEOUS,
         intervalMs: Int = ComboTiming.DEFAULT_INTERVAL_MS,
     ) {
+        if (macroExclusiveActive) return
         val hadTarget = phoneComboSequencer.hasTarget(sourceKey)
         val hasNormal = bits.any { it >= 0 }
         val shouldPulse = hasNormal && (!hadTarget || bits.any {
@@ -2211,23 +2694,10 @@ class GkViewModel @Inject constructor(
      *  `dpad` field. Corner states (e.g. up|left) produce their diagonal hat value. */
     private fun syncDpadFromButtons() {
         val b = _gamepadState.value.buttons
-        var combined = 0
-        if ((b and GamepadState.DPAD_BIT_UP.toUInt()) != 0u) combined = combined or GamepadState.DPAD_UP
-        if ((b and GamepadState.DPAD_BIT_DOWN.toUInt()) != 0u) combined = combined or GamepadState.DPAD_DOWN
-        if ((b and GamepadState.DPAD_BIT_LEFT.toUInt()) != 0u) combined = combined or GamepadState.DPAD_LEFT
-        if ((b and GamepadState.DPAD_BIT_RIGHT.toUInt()) != 0u) combined = combined or GamepadState.DPAD_RIGHT
-        _gamepadState.value = _gamepadState.value.copy(dpad = when (combined) {
-            0 -> 0
-            GamepadState.DPAD_UP -> GamepadState.DPAD_UP
-            GamepadState.DPAD_DOWN -> GamepadState.DPAD_DOWN
-            GamepadState.DPAD_LEFT -> GamepadState.DPAD_LEFT
-            GamepadState.DPAD_RIGHT -> GamepadState.DPAD_RIGHT
-            GamepadState.DPAD_UP or GamepadState.DPAD_LEFT -> GamepadState.DPAD_UP_LEFT
-            GamepadState.DPAD_UP or GamepadState.DPAD_RIGHT -> GamepadState.DPAD_UP_RIGHT
-            GamepadState.DPAD_DOWN or GamepadState.DPAD_LEFT -> GamepadState.DPAD_DOWN_LEFT
-            GamepadState.DPAD_DOWN or GamepadState.DPAD_RIGHT -> GamepadState.DPAD_DOWN_RIGHT
-            else -> 0
-        })
+        val combined = _dpadBits or _physicalDpadBits or dpadHatFromButtonBits(b)
+        _gamepadState.value = _gamepadState.value.copy(
+            dpad = combinedDpadHat(filterBlockedDpadMask(combined))
+        )
     }
 
     /**
@@ -2240,6 +2710,7 @@ class GkViewModel @Inject constructor(
         timing: ComboTiming = ComboTiming.SIMULTANEOUS,
         intervalMs: Int = ComboTiming.DEFAULT_INTERVAL_MS,
     ) {
+        if (macroExclusiveActive) return
         phoneComboSequencer.setTarget(sourceKey, bits, timing, intervalMs)
     }
 
@@ -2255,16 +2726,19 @@ class GkViewModel @Inject constructor(
     
 
     fun onLeftStick(x: Short, y: Short) {
+        if (macroExclusiveActive) return
         phoneStickX = x
         phoneStickY = y
     }
 
     fun onRightStick(x: Short, y: Short) {
+        if (macroExclusiveActive) return
         phoneRStickX = x
         phoneRStickY = y
     }
 
     fun onDpad(dir: Int, pressed: Boolean) {
+        if (macroExclusiveActive && pressed) return
         val dirValue = when (dir) {
             GamepadState.DPAD_BIT_UP -> GamepadState.DPAD_UP
             GamepadState.DPAD_BIT_DOWN -> GamepadState.DPAD_DOWN
@@ -2280,17 +2754,23 @@ class GkViewModel @Inject constructor(
             _dpadBits = _dpadBits and dirValue.inv()
             onHapticFeedbackRelease?.invoke()
         }
-        val hat = combinedDpadHat(filterBlockedDpadMask(_dpadBits))
-        _gamepadState.value = _gamepadState.value.copy(dpad = hat)
+        syncDpadFromButtons()
     }
     /** Batched D-pad update for multi-direction controls (e.g. the integrated d-pad). Fires the
      *  press haptic whenever the reported direction changes to another non-zero direction
      *  (including corner �?cardinal switches), never on release to zero. */
     fun updateDpad(pressed: Int, released: Int) {
+        if (macroExclusiveActive) {
+            if (pressed == 0) updateDpadLocked(0, released) else return
+            return
+        }
+        updateDpadLocked(pressed, released)
+    }
+
+    private fun updateDpadLocked(pressed: Int, released: Int) {
         _dpadBits = (_dpadBits or filterBlockedDpadMask(pressed)) and released.inv()
         if (_dpadBits != 0) onHapticFeedbackPress?.invoke()
-        val hat = combinedDpadHat(filterBlockedDpadMask(_dpadBits))
-        _gamepadState.value = _gamepadState.value.copy(dpad = hat)
+        syncDpadFromButtons()
     }
 
     /** Full release of a multi-direction control: plays the key-release haptic and clears all
@@ -2299,11 +2779,12 @@ class GkViewModel @Inject constructor(
         onHapticFeedbackRelease?.invoke()
         if (_dpadBits != 0) {
             _dpadBits = 0
-            _gamepadState.value = _gamepadState.value.copy(dpad = 0)
+            syncDpadFromButtons()
         }
     }
 
     fun onLeftTrigger(value: Int) {
+        if (macroExclusiveActive && value > 0) return
         if (isOutputBlocked(GamepadState.LT)) {
             // 阻止期间不产生输出；若该扳机在阻止前已被按下，同步记录最新行程，
             // 松开阻止按键后按最新值恢复；抬手则取消恢复。
@@ -2312,32 +2793,40 @@ class GkViewModel @Inject constructor(
                 else suspendedTriggerValues[GamepadState.LT] = value
             }
             phoneLT = 0
-            if (_gamepadState.value.leftTrigger != 0) {
-                _gamepadState.value = _gamepadState.value.copy(leftTrigger = 0)
+            val restored = maxOf(physicalLeftTriggerAnalog, macroLeftTrigger)
+            if (_gamepadState.value.leftTrigger != restored) {
+                _gamepadState.value = _gamepadState.value.copy(leftTrigger = restored)
             }
             return
         }
         phoneLT = value.toShort()
-        _gamepadState.value = _gamepadState.value.copy(leftTrigger = value)
+        _gamepadState.value = _gamepadState.value.copy(
+            leftTrigger = maxOf(phoneLT.toInt(), physicalLeftTriggerAnalog, macroLeftTrigger)
+        )
     }
 
     fun onRightTrigger(value: Int) {
+        if (macroExclusiveActive && value > 0) return
         if (isOutputBlocked(GamepadState.RT)) {
             if (suspendedTriggerValues.containsKey(GamepadState.RT)) {
                 if (value == 0) suspendedTriggerValues.remove(GamepadState.RT)
                 else suspendedTriggerValues[GamepadState.RT] = value
             }
             phoneRT = 0
-            if (_gamepadState.value.rightTrigger != 0) {
-                _gamepadState.value = _gamepadState.value.copy(rightTrigger = 0)
+            val restored = maxOf(physicalRightTriggerAnalog, macroRightTrigger)
+            if (_gamepadState.value.rightTrigger != restored) {
+                _gamepadState.value = _gamepadState.value.copy(rightTrigger = restored)
             }
             return
         }
         phoneRT = value.toShort()
-        _gamepadState.value = _gamepadState.value.copy(rightTrigger = value)
+        _gamepadState.value = _gamepadState.value.copy(
+            rightTrigger = maxOf(phoneRT.toInt(), physicalRightTriggerAnalog, macroRightTrigger)
+        )
     }
 
     fun onKeyDown(code: Int, source: Any = KeyboardSource.VIRTUAL) {
+        if (macroExclusiveActive && source != KeyboardSource.MACRO) return
         if (source == KeyboardSource.VIRTUAL && isKeyboardCodeBlocked(code)) return
         applyKeyboardChanges(down = listOf(code), up = emptyList(), source = source)
     }
@@ -2401,6 +2890,7 @@ class GkViewModel @Inject constructor(
     }
 
     fun onTouchpadTouches(touches: List<TouchPoint>) {
+        if (macroExclusiveActive) return
         phoneTouches = touches
         val primary = touches.firstOrNull { it.active }
         _gamepadState.value = _gamepadState.value.copy(
@@ -2417,6 +2907,14 @@ class GkViewModel @Inject constructor(
 /** Trigger value (0..255) above which a remapped LT/RT counts as pressed. */
 private const val PHYSICAL_TRIGGER_MAP_THRESHOLD = 128
 private const val PHYSICAL_COMBO_SOURCE = "physical"
+
+/** 宏录制采样间隔（毫秒）。 */
+private const val MACRO_SAMPLE_INTERVAL_MS = 12L
+
+/** 手柄输出中的鼠标键位掩码（与 GamepadState 的 MOUSE_* 位一致）。 */
+private val MOUSE_OUTPUT_BITS =
+    GamepadState.MOUSE_LMB or GamepadState.MOUSE_RMB or GamepadState.MOUSE_MMB or
+        GamepadState.MOUSE_BACK or GamepadState.MOUSE_FORWARD
 
 /** 4/8 向按钮模式下，每根摇杆各用一个组合键 source，方向切换即整体替换目标。 */
 private const val PHYSICAL_LEFT_STICK_SOURCE = "stick:left"
