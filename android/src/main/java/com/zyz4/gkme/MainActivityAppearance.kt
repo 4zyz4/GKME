@@ -789,7 +789,27 @@ internal fun MainActivity.showPreviewZoom() {
     val a = this
     val overlay = a.findViewById<FrameLayout>(R.id.previewZoomOverlay)
     if (overlay != null) {
+        val image = a.findViewById<ImageView>(R.id.zoomImage)
+        overlay.animate().cancel()
+        overlay.alpha = 0f
         overlay.visibility = View.VISIBLE
+        overlay.animate()
+            .alpha(1f)
+            .setDuration(200L)
+            .setInterpolator(easeOutQuint())
+            .start()
+        // 预览放大：图片从略小尺寸放大到原尺寸，和“放大查看”的语义一致。
+        image?.let { img ->
+            img.animate().cancel()
+            img.scaleX = 0.96f
+            img.scaleY = 0.96f
+            img.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(200L)
+                .setInterpolator(easeOutQuint())
+                .start()
+        }
         a.updateAppearancePreview()
         CustomDialog.showToast(a, getString(R.string.i18n_tap_anywhere_to_exit))
     }
@@ -797,8 +817,29 @@ internal fun MainActivity.showPreviewZoom() {
 
 internal fun MainActivity.hidePreviewZoom() {
     val a = this
-    val overlay = a.findViewById<FrameLayout>(R.id.previewZoomOverlay)
-    overlay?.visibility = View.GONE
+    val overlay = a.findViewById<FrameLayout>(R.id.previewZoomOverlay) ?: return
+    if (overlay.visibility != View.VISIBLE) return
+    val image = a.findViewById<ImageView>(R.id.zoomImage)
+    overlay.animate().cancel()
+    image?.animate()?.cancel()
+    overlay.animate()
+        .alpha(0f)
+        .setDuration(150L)
+        .setInterpolator(easeOutQuint())
+        .withEndAction {
+            overlay.visibility = View.GONE
+            overlay.alpha = 1f
+            image?.alpha = 1f
+            image?.scaleX = 1f
+            image?.scaleY = 1f
+        }
+        .start()
+    image?.animate()
+        ?.scaleX(0.96f)
+        ?.scaleY(0.96f)
+        ?.setDuration(150L)
+        ?.setInterpolator(easeOutQuint())
+        ?.start()
 }
 
 // ── Export / Import Appearance Settings ──

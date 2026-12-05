@@ -113,6 +113,8 @@ class MainActivity : ComponentActivity() {
     internal var macroRecordingMode = false
     internal var macroRecordingActive = false
     internal var macroDetailRoot: View? = null
+    /** 详情页的侧栏 + 内容外壳，用于入场/退场时做轻微上滑。 */
+    internal var macroDetailShell: View? = null
     internal var macroDetailList: FrameLayout? = null
     internal var macroDetailContent: View? = null
     internal var macroDetailDraft: Macro? = null

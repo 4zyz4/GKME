@@ -455,10 +455,20 @@ internal fun MainActivity.showMacroDetail(macro: Macro) {
     a.macroDetailPage = MACRO_DETAIL_PAGE_PREVIEW
     a.refreshMacroDetail()
     val root = a.macroDetailRoot ?: return
+    val shell = a.macroDetailShell
+    val offset = PAGE_SWITCH_OFFSET_DP * resources.displayMetrics.density
     root.animate().cancel()
     root.alpha = 0f
     root.visibility = View.VISIBLE
     root.bringToFront()
+    // 背景淡入的同时，侧栏 + 内容从下方轻微上滑，和设置页翻页动画保持同一节奏。
+    shell?.animate()?.cancel()
+    shell?.translationY = offset
+    shell?.animate()
+        ?.translationY(0f)
+        ?.setDuration(200L)
+        ?.setInterpolator(easeOutQuint())
+        ?.start()
     root.animate()
         .alpha(1f)
         .setDuration(200L)
@@ -469,12 +479,21 @@ internal fun MainActivity.showMacroDetail(macro: Macro) {
 internal fun MainActivity.hideMacroDetail() {
     val draft = macroDetailDraft
     val root = macroDetailRoot ?: return
+    val shell = macroDetailShell
+    val offset = PAGE_SWITCH_OFFSET_DP * resources.displayMetrics.density
     macroDetailDraft = null
     if (draft != null) {
         viewModel.saveMacro(draft)
         refreshMacroList()
     }
     root.animate().cancel()
+    shell?.animate()?.cancel()
+    // 退场：内容向上滑出并随背景一起淡出。
+    shell?.animate()
+        ?.translationY(-offset)
+        ?.setDuration(150L)
+        ?.setInterpolator(easeOutQuint())
+        ?.start()
     root.animate()
         .alpha(0f)
         .setDuration(150L)
@@ -482,6 +501,7 @@ internal fun MainActivity.hideMacroDetail() {
         .withEndAction {
             root.visibility = View.GONE
             root.alpha = 1f
+            shell?.translationY = 0f
         }
         .start()
 }
@@ -498,6 +518,7 @@ private fun MainActivity.buildMacroDetail() {
     val shell = LinearLayout(a).apply {
         orientation = LinearLayout.HORIZONTAL
     }
+    a.macroDetailShell = shell
 
     // 左侧栏：与「全局设置」和内层设置页保持一致。
     val sidebar = LinearLayout(a).apply {

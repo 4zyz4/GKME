@@ -42,4 +42,10 @@
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
+    <!-- 对话框开关动画：与设置浮层共用 easeOutQuint 的淡入 + 缩放。 -->
+    <style name="DialogMotion">
+        <item name="android:windowEnterAnimation">@anim/dialog_scale_fade_in</item>
+        <item name="android:windowExitAnimation">@anim/dialog_scale_fade_out</item>
+    </style>
+
 </resources>

@@ -328,6 +328,14 @@ Activity **不直接改 ViewModel 内部状态**：
 数值编辑统一封装 `addSeekbar` / `addSeekbarFloat`（输入框 + / - 按钮 + SeekBar，且
 `requestDisallowInterceptTouchEvent`）。
 
+**统一动效参数**：面板类浮层沿用同一套动效语言——缓动统一为 `easeOutQuint()`
+（`PathInterpolator(0.22, 1, 0.36, 1)`），入场 200ms、退场 150ms。除淡入淡出外：
+
+- 设置页用圆形揭示；分类页切换为 24dp 上滑淡出 / 下方上滑淡入。
+- 编辑浮窗开关为淡入 + 0.96→1 缩放；布局全局设置与宏详情为背景淡入 + 侧栏内容 24dp 上滑。
+- 预览放大与曲线放大为淡入 + 0.96→1 放大；设置按钮轮盘为淡入 + 1.12→1 收缩。
+- 对话框统一使用 `dialog_scale_fade_in` / `dialog_scale_fade_out`（淡入 + 0.94→1 缩放）。
+
 ---
 
 ## 6. view/inputdispatcher 策略层

@@ -169,6 +169,9 @@ class FloatingEditorPanel(
     private companion object {
         const val PANEL_FADE_IN_MS = 200L
         const val PANEL_FADE_OUT_MS = 160L
+        /** 入场从略小尺寸放大到原尺寸；退场反向收缩，和设置按钮轮盘的缩放节奏一致。 */
+        const val PANEL_ENTER_SCALE = 0.96f
+        const val PANEL_EXIT_SCALE = 0.94f
         const val CONTENT_OUT_MS = 120L
         const val CONTENT_FADE_MS = 150L
         const val CONTENT_SLIDE_DP = 16f
@@ -604,31 +607,39 @@ class FloatingEditorPanel(
         setCollapsed(!collapsed)
     }
 
-    /** Fades the whole panel in. Used when entering layout edit mode. */
+    /** Fades and gently scales the whole panel in. Used when entering layout edit mode. */
     fun showAnimated(durationMs: Long = PANEL_FADE_IN_MS) {
         hidingPanel = false
         animate().cancel()
         alpha = 0f
+        scaleX = PANEL_ENTER_SCALE
+        scaleY = PANEL_ENTER_SCALE
         visibility = View.VISIBLE
         animate()
             .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
             .setDuration(durationMs)
             .setInterpolator(easeOutQuint())
             .start()
     }
 
-    /** Fades the whole panel out, then hides it. Used when exiting layout edit mode. */
+    /** Fades and gently scales the whole panel out, then hides it. Used when exiting layout edit mode. */
     fun hideAnimated(durationMs: Long = PANEL_FADE_OUT_MS) {
         hidingPanel = true
         animate().cancel()
         animate()
             .alpha(0f)
+            .scaleX(PANEL_EXIT_SCALE)
+            .scaleY(PANEL_EXIT_SCALE)
             .setDuration(durationMs)
             .setInterpolator(easeOutQuint())
             .withEndAction {
                 if (hidingPanel) {
                     visibility = View.GONE
                     alpha = 1f
+                    scaleX = 1f
+                    scaleY = 1f
                 }
             }
             .start()

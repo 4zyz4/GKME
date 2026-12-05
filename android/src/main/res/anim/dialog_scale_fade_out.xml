@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话框退场：淡出 + 轻微收缩，与入场保持同一动效语言。 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="150"
+    android:interpolator="@interpolator/ease_out_quint">
+
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="0.0" />
+
+    <scale
+        android:fromXScale="1.0"
+        android:fromYScale="1.0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="0.94"
+        android:toYScale="0.94" />
+</set>

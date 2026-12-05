@@ -138,6 +138,7 @@ object CustomDialog {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         window?.apply {
             setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            setWindowAnimations(R.style.DialogMotion)
             val lp = attributes
             lp.width = (context.resources.displayMetrics.widthPixels * 0.88).toInt()
             lp.gravity = Gravity.CENTER

@@ -16,6 +16,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.isVisible
 import com.zyz4.gkme.R
+import com.zyz4.gkme.easeOutQuint
 
 /**
  * Full-screen enlarged curve editor with its control buttons.
@@ -30,7 +31,10 @@ class CurveZoomOverlay @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     private val curveEditor: CurveEditorView
+    private val column: LinearLayout
     private var onCurveChanged: ((List<Float>?) -> Unit)? = null
+    /** 退场动画进行中：对外立即视为已隐藏，避免返回键重复触发。 */
+    private var hiding = false
 
     init {
         visibility = View.GONE
@@ -39,7 +43,7 @@ class CurveZoomOverlay @JvmOverloads constructor(
         isFocusable = true
 
         val density = resources.displayMetrics.density
-        val column = LinearLayout(context).apply {
+        column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             // Leave room at the top for the top-left 返回 button (same slot as the sidebar one).
@@ -120,7 +124,25 @@ class CurveZoomOverlay @JvmOverloads constructor(
     fun show(curve: List<Float>?, onChanged: (List<Float>?) -> Unit) {
         this.onCurveChanged = onChanged
         curveEditor.setFromFlatList(curve)
+        hiding = false
+        animate().cancel()
+        column.animate().cancel()
+        alpha = 0f
         visibility = View.VISIBLE
+        column.scaleX = 0.96f
+        column.scaleY = 0.96f
+        // 淡入 + 轻微放大，和预览放大/设置浮层的节奏保持一致。
+        animate()
+            .alpha(1f)
+            .setDuration(200L)
+            .setInterpolator(easeOutQuint())
+            .start()
+        column.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(200L)
+            .setInterpolator(easeOutQuint())
+            .start()
     }
 
     /** Updates the displayed curve without changing visibility (mirrors the inline editor). */
@@ -129,8 +151,29 @@ class CurveZoomOverlay @JvmOverloads constructor(
     }
 
     fun hide() {
-        visibility = View.GONE
+        if (!isOverlayVisible) return
+        hiding = true
+        animate().cancel()
+        column.animate().cancel()
+        animate()
+            .alpha(0f)
+            .setDuration(150L)
+            .setInterpolator(easeOutQuint())
+            .withEndAction {
+                visibility = View.GONE
+                alpha = 1f
+                column.scaleX = 1f
+                column.scaleY = 1f
+                hiding = false
+            }
+            .start()
+        column.animate()
+            .scaleX(0.96f)
+            .scaleY(0.96f)
+            .setDuration(150L)
+            .setInterpolator(easeOutQuint())
+            .start()
     }
 
-    val isOverlayVisible: Boolean get() = isVisible
+    val isOverlayVisible: Boolean get() = isVisible && !hiding
 }

@@ -125,6 +125,8 @@ class LayoutGlobalSettingsPanel(context: Context) : FrameLayout(context) {
     private val tabButtonDrawables = mutableMapOf<Button, SidebarItemDrawable>()
     private val tabButtonAnimators = mutableMapOf<Button, AnimatorSet>()
     private var currentTab = 0
+    /** 侧栏 + 内容外壳，入场/退场时做轻微上滑。 */
+    private var shellRoot: View? = null
     private var physicalDirty = true
     private var volumeDirty = true
     private var gyroAdvancedContainer: LinearLayout? = null
@@ -177,9 +179,18 @@ class LayoutGlobalSettingsPanel(context: Context) : FrameLayout(context) {
         coordinateSystem: GyroCoordinateSystem,
     ) {
         bindFromPreset(preset, baseDirection, coordinateSystem)
+        val offset = PAGE_SWITCH_OFFSET_DP * resources.displayMetrics.density
         animate().cancel()
         alpha = 0f
         visibility = View.VISIBLE
+        // 背景淡入的同时，侧栏 + 内容从下方轻微上滑，和设置页翻页动画保持同一节奏。
+        shellRoot?.animate()?.cancel()
+        shellRoot?.translationY = offset
+        shellRoot?.animate()
+            ?.translationY(0f)
+            ?.setDuration(SHOW_DURATION_MS)
+            ?.setInterpolator(easeOutQuint())
+            ?.start()
         animate()
             .alpha(1f)
             .setDuration(SHOW_DURATION_MS)
@@ -202,7 +213,16 @@ class LayoutGlobalSettingsPanel(context: Context) : FrameLayout(context) {
     }
 
     fun hide(onEnd: (() -> Unit)? = null) {
+        val shell = shellRoot
+        val offset = PAGE_SWITCH_OFFSET_DP * resources.displayMetrics.density
         animate().cancel()
+        shell?.animate()?.cancel()
+        // 退场：内容向上滑出并随背景一起淡出。
+        shell?.animate()
+            ?.translationY(-offset)
+            ?.setDuration(HIDE_DURATION_MS)
+            ?.setInterpolator(easeOutQuint())
+            ?.start()
         animate()
             .alpha(0f)
             .setDuration(HIDE_DURATION_MS)
@@ -210,6 +230,7 @@ class LayoutGlobalSettingsPanel(context: Context) : FrameLayout(context) {
             .withEndAction {
                 visibility = View.GONE
                 alpha = 1f
+                shell?.translationY = 0f
                 onEnd?.invoke()
             }
             .start()
@@ -384,6 +405,7 @@ class LayoutGlobalSettingsPanel(context: Context) : FrameLayout(context) {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
+        shellRoot = root
 
         // ── Left sidebar ──
         val sidebar = LinearLayout(context).apply {
