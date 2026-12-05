@@ -30,6 +30,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
@@ -112,10 +113,13 @@ class MainActivity : ComponentActivity() {
     internal var macroRecordingMode = false
     internal var macroRecordingActive = false
     internal var macroDetailRoot: View? = null
-    internal var macroDetailList: LinearLayout? = null
+    internal var macroDetailList: FrameLayout? = null
+    internal var macroDetailContent: View? = null
     internal var macroDetailDraft: Macro? = null
     internal var macroDetailPage = 0
     internal var macroDetailChips: MutableList<Button> = mutableListOf()
+    internal var macroDetailChipDrawables: MutableList<com.zyz4.gkme.view.SidebarItemDrawable> = mutableListOf()
+    internal var macroDetailChipAnimators: MutableList<android.animation.AnimatorSet?> = mutableListOf()
     internal var macroDetailTitle: TextView? = null
     internal var pendingMacroExport: Macro? = null
 

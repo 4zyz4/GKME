@@ -1,6 +1,8 @@
 package com.zyz4.gkme
 
 import android.annotation.SuppressLint
+import android.animation.AnimatorSet
+import android.animation.ValueAnimator
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -29,6 +31,7 @@ import com.zyz4.gkme.model.MacroEventType
 import com.zyz4.gkme.view.FlowLayout
 import com.zyz4.gkme.view.GamepadLayout
 import com.zyz4.gkme.view.MacroPreviewView
+import com.zyz4.gkme.view.SidebarItemDrawable
 import java.util.Locale
 
 internal const val MACRO_SETTINGS_INDEX = 7
@@ -534,7 +537,10 @@ private fun MainActivity.buildMacroDetail() {
     })
 
     a.macroDetailChips = mutableListOf()
+    a.macroDetailChipDrawables = mutableListOf()
+    a.macroDetailChipAnimators = mutableListOf()
     MACRO_DETAIL_PAGES.forEachIndexed { index, labelRes ->
+        val chipDrawable = SidebarItemDrawable()
         val chip = Button(a).apply {
             text = a.getString(labelRes)
             gravity = Gravity.CENTER
@@ -544,15 +550,18 @@ private fun MainActivity.buildMacroDetail() {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP)
-            background = a.getDrawable(R.drawable.bg_sidebar_item)
+            background = chipDrawable
             stateListAnimator = null
             setOnClickListener {
+                if (a.macroDetailPage == index) return@setOnClickListener
                 a.macroDetailPage = index
-                a.refreshMacroDetail()
+                a.refreshMacroDetail(animate = true)
             }
         }
         sidebar.addView(chip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.macroDp(48f)))
         a.macroDetailChips.add(chip)
+        a.macroDetailChipDrawables.add(chipDrawable)
+        a.macroDetailChipAnimators.add(null)
     }
 
     val contentHost = FrameLayout(a).apply {
@@ -586,11 +595,8 @@ private fun MainActivity.buildMacroDetail() {
         isVerticalScrollBarEnabled = false
         overScrollMode = View.OVER_SCROLL_NEVER
     }
-    val list = LinearLayout(a).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(0, 0, 0, a.macroDp(20f))
-    }
-    scroll.addView(list, ViewGroup.LayoutParams(
+    val host = FrameLayout(a)
+    scroll.addView(host, ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.WRAP_CONTENT,
     ))
@@ -613,14 +619,14 @@ private fun MainActivity.buildMacroDetail() {
         ViewGroup.LayoutParams.MATCH_PARENT,
     ))
     a.macroDetailRoot = root
-    a.macroDetailList = list
+    a.macroDetailList = host
 }
 
 @SuppressLint("SetTextI18n")
-private fun MainActivity.refreshMacroDetail() {
+private fun MainActivity.refreshMacroDetail(animate: Boolean = false) {
     val a = this
     val draft = a.macroDetailDraft ?: return
-    val list = a.macroDetailList ?: return
+    val host = a.macroDetailList ?: return
     a.macroDetailTitle?.text = a.getString(
         R.string.i18n_macro_detail_title,
         draft.name,
@@ -629,17 +635,103 @@ private fun MainActivity.refreshMacroDetail() {
     a.macroDetailChips.forEachIndexed { index, chip ->
         val selected = index == a.macroDetailPage
         chip.isSelected = selected
-        chip.setTextColor(a.getColor(
-            if (selected) R.color.text_primary else R.color.text_secondary
-        ))
+        a.animateMacroDetailChip(index, selected, animate)
     }
 
-    list.removeAllViews()
-    if (a.macroDetailPage == MACRO_DETAIL_PAGE_TRIM) {
-        a.addMacroTrimSections(list, draft)
-    } else {
-        a.addMacroPreviewSections(list, draft)
+    // 清除快速切换留下的残影，只保留当前稳定内容。
+    val current = a.macroDetailContent
+    for (i in host.childCount - 1 downTo 0) {
+        val child = host.getChildAt(i)
+        if (child !== current) {
+            child.animate().cancel()
+            host.removeView(child)
+        }
     }
+
+    val content = LinearLayout(a).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, 0, 0, a.macroDp(20f))
+    }
+    if (a.macroDetailPage == MACRO_DETAIL_PAGE_TRIM) {
+        a.addMacroTrimSections(content, draft)
+    } else {
+        a.addMacroPreviewSections(content, draft)
+    }
+    a.swapMacroDetailContent(host, current, content, animate)
+    a.macroDetailContent = content
+}
+
+/** 侧栏选中项从左侧刷出填充，与设置页的分类按钮动画一致。 */
+private fun MainActivity.animateMacroDetailChip(index: Int, selected: Boolean, animate: Boolean) {
+    val chip = macroDetailChips.getOrNull(index) ?: return
+    val drawable = macroDetailChipDrawables.getOrNull(index) ?: return
+    val targetFill = if (selected) 1f else 0f
+    val targetColor = getColor(if (selected) R.color.text_primary else R.color.text_secondary)
+    if (index !in macroDetailChipAnimators.indices) return
+    macroDetailChipAnimators[index]?.cancel()
+    macroDetailChipAnimators[index] = null
+    if (!animate) {
+        drawable.fill = targetFill
+        drawable.invalidateSelf()
+        chip.setTextColor(targetColor)
+        return
+    }
+    val fillAnimator = ValueAnimator.ofFloat(drawable.fill, targetFill).apply {
+        addUpdateListener {
+            drawable.fill = it.animatedValue as Float
+            drawable.invalidateSelf()
+        }
+    }
+    val colorAnimator = ValueAnimator.ofArgb(chip.currentTextColor, targetColor).apply {
+        addUpdateListener { chip.setTextColor(it.animatedValue as Int) }
+    }
+    val set = AnimatorSet()
+    set.playTogether(fillAnimator, colorAnimator)
+    set.duration = CATEGORY_SWITCH_DURATION
+    set.interpolator = easeOutQuint()
+    set.start()
+    macroDetailChipAnimators[index] = set
+}
+
+/** 预览 / 裁切页切换：旧内容上移淡出，新内容从下方上移淡入，与设置页一致。 */
+private fun MainActivity.swapMacroDetailContent(
+    host: FrameLayout,
+    old: View?,
+    fresh: View,
+    animate: Boolean,
+) {
+    val lp = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+    )
+    if (!animate || old == null || old.parent !== host) {
+        host.removeAllViews()
+        host.addView(fresh, lp)
+        return
+    }
+    val offset = PAGE_SWITCH_OFFSET_DP * resources.displayMetrics.density
+    old.animate().cancel()
+    fresh.animate().cancel()
+    host.addView(fresh, lp)
+    old.animate()
+        .translationY(-offset)
+        .alpha(0f)
+        .setDuration(CATEGORY_SWITCH_DURATION)
+        .setInterpolator(easeOutQuint())
+        .withEndAction {
+            old.translationY = 0f
+            old.alpha = 1f
+            host.removeView(old)
+        }
+        .start()
+    fresh.translationY = offset
+    fresh.alpha = 0f
+    fresh.animate()
+        .translationY(0f)
+        .alpha(1f)
+        .setDuration(CATEGORY_SWITCH_DURATION)
+        .setInterpolator(easeOutQuint())
+        .start()
 }
 
 /** 预览页：整条宏的曲线/点预览 + 只读内容摘要。 */

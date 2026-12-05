@@ -91,7 +91,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 // ── Settings ─────────────────────────────────────────────
 
-private const val SETTINGS_OPEN_DURATION = 300L
+internal const val SETTINGS_OPEN_DURATION = 300L
 private const val SETTINGS_CLOSE_DURATION = 300L
 internal const val CATEGORY_SWITCH_DURATION = 150L
 internal const val PAGE_SWITCH_OFFSET_DP = 24f

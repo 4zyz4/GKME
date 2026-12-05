@@ -1,5 +1,8 @@
 package com.zyz4.gkme.view
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -8,6 +11,8 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
 import com.zyz4.gkme.R
+import com.zyz4.gkme.SETTINGS_OPEN_DURATION
+import com.zyz4.gkme.easeOutQuint
 import com.zyz4.gkme.model.Macro
 import com.zyz4.gkme.model.MacroEvent
 import com.zyz4.gkme.model.MacroEventType
@@ -51,6 +56,10 @@ class MacroPreviewView(context: Context) : View(context) {
     var onTrimChanged: ((startMs: Int, endMs: Int) -> Unit)? = null
 
     private var dragging: Handle? = null
+
+    /** 揭示动画进度：0 = 只显示起点，1 = 显示整条宏。 */
+    private var revealFraction = 1f
+    private var revealAnimator: ValueAnimator? = null
 
     private val density = resources.displayMetrics.density
     private val padH = 14f * density
@@ -120,14 +129,52 @@ class MacroPreviewView(context: Context) : View(context) {
         textSize = 9f * density
     }
 
-    fun setMacro(macro: Macro?, trimEnabled: Boolean = false) {
+    fun setMacro(macro: Macro?, trimEnabled: Boolean = false, animate: Boolean = true) {
         val safe = macro?.normalized()
         durationMs = safe?.durationMs ?: 0
         events = safe?.events.orEmpty()
         this.trimEnabled = trimEnabled
         rebuildLanes()
         resetTrim()
-        invalidate()
+        if (animate) {
+            revealFraction = 0f
+            post { playRevealAnimation() }
+        } else {
+            revealAnimator?.cancel()
+            revealAnimator = null
+            revealFraction = 1f
+            invalidate()
+        }
+    }
+
+    /** 从左向右揭示整条宏，时长与缓动复用设置面板动画。 */
+    fun playRevealAnimation() {
+        revealAnimator?.cancel()
+        revealAnimator = null
+        if (durationMs <= 0 || events.isEmpty() || !isAttachedToWindow) {
+            revealFraction = 1f
+            invalidate()
+            return
+        }
+        revealFraction = 0f
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SETTINGS_OPEN_DURATION
+            interpolator = easeOutQuint()
+            addUpdateListener {
+                revealFraction = it.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (revealAnimator !== animation) return
+                    revealAnimator = null
+                    revealFraction = 1f
+                    invalidate()
+                }
+            })
+        }
+        revealAnimator = animator
+        animator.start()
     }
 
     fun resetTrim() {
@@ -203,6 +250,14 @@ class MacroPreviewView(context: Context) : View(context) {
         canvas.drawLine(left, top, left, bottom, axisPaint)
         canvas.drawLine(left, bottom, right, bottom, axisPaint)
 
+        // 曲线和点在时间轴上从左向右渐次出现，呼应设置面板的揭示节奏。
+        val reveal = revealFraction.coerceIn(0f, 1f)
+        val clipped = reveal < 1f
+        if (clipped) {
+            canvas.save()
+            canvas.clipRect(left, top, left + (right - left) * reveal, bottom)
+        }
+
         lanes.forEachIndexed { index, lane ->
             val laneTop = top + analogHeight * index / lanes.size
             val laneBottom = top + analogHeight * (index + 1) / lanes.size
@@ -214,6 +269,8 @@ class MacroPreviewView(context: Context) : View(context) {
             canvas.drawLine(left, digitalTop, right, digitalTop, gridPaint)
             drawDigitalMarkers(canvas, left, right, digitalTop, bottom)
         }
+
+        if (clipped) canvas.restore()
 
         // 时间刻度。
         val baseline = bottom + 12f * density
@@ -390,6 +447,10 @@ class MacroPreviewView(context: Context) : View(context) {
         if (right <= left) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                // 开始拖动时立即显示完整内容，避免把手落在尚未揭示的区域。
+                revealAnimator?.cancel()
+                revealAnimator = null
+                revealFraction = 1f
                 val startX = timeToX(trimStartMs, left, right)
                 val endX = timeToX(trimEndMs, left, right)
                 val startDistance = abs(event.x - startX)
@@ -465,6 +526,13 @@ class MacroPreviewView(context: Context) : View(context) {
             (180f * density).toInt()
         }
         setMeasuredDimension(width, max(height, (120f * density).toInt()))
+    }
+
+    override fun onDetachedFromWindow() {
+        revealAnimator?.cancel()
+        revealAnimator = null
+        revealFraction = 1f
+        super.onDetachedFromWindow()
     }
 
     private companion object {
