@@ -2,11 +2,13 @@
 //
 // Mirrors com.zyz4.gkme.i18n.AppLocale: the supported languages and labels are
 // the same as the Android app, the choice is persisted locally and defaults to
-// the system language (falling back to Simplified Chinese). Switching takes
+// the system language (falling back to English). Switching takes
 // effect immediately, like the Android activity re-creation.
 
 const STORAGE_KEY = "gkme.language.v1";
-const SOURCE_LANGUAGE = "zh";
+// Fallback language: used when the system language is unsupported and when a
+// key is missing from the active language.
+const SOURCE_LANGUAGE = "en";
 const SYSTEM_LANGUAGE = "system";
 
 export const LANGUAGES = [
