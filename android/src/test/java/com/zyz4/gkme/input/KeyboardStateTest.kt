@@ -108,4 +108,31 @@ class KeyboardStateTest {
         state.discardPendingReports()
         assertEquals(listOf(KeyboardReport()), state.drainReports())
     }
+
+    @Test fun blockedCodesAreHiddenButRestoredIfStillHeld() {
+        state.applyChanges(
+            down = listOf(0xE1, 0x04, 0x05),
+            up = emptyList(),
+            source = KeyboardSource.VIRTUAL,
+        )
+        assertTrue(state.isHeld(0x04))
+
+        assertTrue(state.setBlockedCodes(listOf(0xE1, 0x04)))
+        assertEquals(KeyboardReport(0, listOf(0x05)), state.snapshot())
+
+        // Releasing a blocked key while muted must not resurrect it when unblocked.
+        state.applyChanges(down = emptyList(), up = listOf(0x04), source = KeyboardSource.VIRTUAL)
+        assertTrue(state.setBlockedCodes(emptySet()))
+        assertEquals(KeyboardReport(2, listOf(0x05)), state.snapshot())
+        assertFalse(state.isHeld(0x04))
+    }
+
+    @Test fun clearAlsoDropsBlockedCodes() {
+        state.keyDown(0x04, KeyboardSource.VIRTUAL)
+        state.setBlockedCodes(listOf(0x04))
+        state.clear()
+        state.setBlockedCodes(emptySet())
+        state.keyDown(0x04, KeyboardSource.VIRTUAL)
+        assertEquals(listOf(0x04), state.snapshot().keys)
+    }
 }

@@ -89,6 +89,11 @@ data class ButtonPosition(
     val gyroActivate: Boolean = false,
     // ── Auto hold: one tap holds, second tap releases ──
     val autoHold: Boolean = false,
+    // ── 按下时阻止其他按键 ──
+    // 按住本按键时，[blockedBits] 中的输出（负数为 HID 键值）会被锁定，无法被按下；
+    // 松开本按键后恢复。blockedBits 不含组合键时序。
+    val blockKeysEnabled: Boolean = false,
+    val blockedBits: List<Int>? = null,
     // ── Keyboard control ──
     val isKeyboard: Boolean = false,
 ) {

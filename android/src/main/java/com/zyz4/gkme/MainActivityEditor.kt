@@ -73,6 +73,7 @@ internal fun MainActivity.createFloatingEditor(): FloatingEditorPanel {
             override fun onDeleteButton(buttonId: String) {
                 CustomDialog.showConfirm(a, getString(R.string.i18n_delete_control), getString(R.string.i18n_delete_this_control),
                     positiveText = getString(R.string.i18n_delete), onPositive = {
+                        a.viewModel.clearKeyBlock("custom:$buttonId")
                         a.gamepadLayout.removeButtonPosition(buttonId)
                         a.floatingEditor.clearParameters()
                     })
@@ -97,7 +98,10 @@ internal fun MainActivity.createFloatingEditor(): FloatingEditorPanel {
                     getString(R.string.i18n_delete_selected_controls, ids.size),
                     positiveText = getString(R.string.i18n_delete),
                     onPositive = {
-                        ids.forEach { a.gamepadLayout.removeButtonPosition(it) }
+                        ids.forEach {
+                            a.viewModel.clearKeyBlock("custom:$it")
+                            a.gamepadLayout.removeButtonPosition(it)
+                        }
                         a.gamepadLayout.deselectButton()
                         a.floatingEditor.clearParameters()
                     },
@@ -137,7 +141,15 @@ internal fun MainActivity.createFloatingEditor(): FloatingEditorPanel {
             }
 
             override fun onPickOutputValues(buttonId: String, currentBits: List<Int>, onResult: (List<Int>) -> Unit) {
-                a.showOutputValuePicker(currentBits, onResult)
+                a.showOutputValuePicker(currentBits, onResult = onResult)
+            }
+            override fun onPickBlockedKeys(buttonId: String, currentBits: List<Int>, onResult: (List<Int>) -> Unit) {
+                a.showOutputValuePicker(
+                    currentBits,
+                    multiSelect = true,
+                    title = a.getString(R.string.i18n_select_blocked_keys),
+                    onResult = onResult,
+                )
             }
             override fun onEnterFollowAreaAdjust(buttonId: String) {
                 a.floatingEditor.isAdjustingFollowArea = true
@@ -306,7 +318,7 @@ internal fun MainActivity.createGlobalSettingsPanel(): LayoutGlobalSettingsPanel
             }
 
             override fun onPickPhysicalStickOutputs(currentBits: List<Int>, onResult: (List<Int>) -> Unit) {
-                a.showOutputValuePicker(currentBits, onResult)
+                a.showOutputValuePicker(currentBits, onResult = onResult)
             }
 
             override fun onPhysicalTouchpadSettingsChanged(settings: PhysicalTouchpadSettings) {
@@ -1328,7 +1340,12 @@ internal fun MainActivity.getBitForEntry(entry: CtrlEntry): Int? {
     }
 }
 
-internal fun MainActivity.showOutputValuePicker(currentBits: List<Int>, onResult: (List<Int>) -> Unit) {
+internal fun MainActivity.showOutputValuePicker(
+    currentBits: List<Int>,
+    multiSelect: Boolean = false,
+    title: String = getString(R.string.i18n_select_mapped_key),
+    onResult: (List<Int>) -> Unit,
+) {
     val a = this
     a.outputPickerDialog?.dismiss()
     val density = a.resources.displayMetrics.density
@@ -1336,6 +1353,8 @@ internal fun MainActivity.showOutputValuePicker(currentBits: List<Int>, onResult
     val iconSize = (48f * density).toInt()
     val mode = a.viewModel.settings.value.displayMode
     val cellW = (400f * density).toInt()
+    // 多选模式下不关闭对话框，点击只切换选中状态，确认后一次性返回整份列表。
+    val workingBits = currentBits.toMutableSet()
 
     val gamepadBits = allControls.filter { !it.baseId.startsWith("btnMouse") && it.baseId != "mousepad" && it.baseId != "btnCustomCircle" && it.baseId != "btnCustomRect" && it.baseId != "customKeypad" && !it.isJoystick && !it.isTouchpad && !it.isMousepad && !it.isKeyboard }
     val keyboardBits = allControls.filter { it.isKeyboard }
@@ -1365,9 +1384,20 @@ internal fun MainActivity.showOutputValuePicker(currentBits: List<Int>, onResult
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setOnClickListener {
-                a.outputPickerDialog?.dismiss()
-                val newBits = if (alreadySelected) currentBits else currentBits + effectiveBit
-                onResult(newBits)
+                if (multiSelect) {
+                    val nowSelected = if (effectiveBit in workingBits) {
+                        workingBits.remove(effectiveBit)
+                        false
+                    } else {
+                        workingBits.add(effectiveBit)
+                        true
+                    }
+                    setBackgroundResource(if (nowSelected) R.drawable.bg_chip_selected else R.drawable.bg_chip)
+                } else {
+                    a.outputPickerDialog?.dismiss()
+                    val newBits = if (alreadySelected) currentBits else currentBits + effectiveBit
+                    onResult(newBits)
+                }
             }
             isClickable = true
             isFocusable = true
@@ -1549,7 +1579,16 @@ val labelText = getString(entry.nameRes)
     content.addView(contentLayout)
 
     val dialogW = minOf((a.resources.displayMetrics.widthPixels * 0.85f).toInt(), (700f * density).toInt())
-    a.outputPickerDialog = CustomDialog.showCustomView(a, getString(R.string.i18n_select_mapped_key), content, dialogW, negativeText = getString(R.string.i18n_cancel), scrollable = true)
+    a.outputPickerDialog = CustomDialog.showCustomView(
+        a,
+        title,
+        content,
+        dialogW,
+        negativeText = getString(R.string.i18n_cancel),
+        positiveText = if (multiSelect) getString(R.string.i18n_ok) else null,
+        onPositive = { if (multiSelect) onResult(workingBits.toList()) },
+        scrollable = true,
+    )
 }
 
 internal fun MainActivity.recreateViewForButton(buttonId: String, pos: ButtonPosition) {
@@ -1566,6 +1605,7 @@ internal fun MainActivity.recreateViewForButton(buttonId: String, pos: ButtonPos
     }
     if (existingView == null) return
     a.autoHoldController.forget(buttonId)
+    a.viewModel.clearKeyBlock("custom:$buttonId")
     a.gamepadLayout.removeViewAt(viewIndex)
 
     val mode = a.viewModel.settings.value.displayMode

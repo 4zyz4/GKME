@@ -50,6 +50,8 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
         fun onDeleteButton(buttonId: String)
         fun onButtonUpdated(buttonId: String, updated: ButtonPosition)
         fun onPickOutputValues(buttonId: String, currentBits: List<Int>, onResult: (List<Int>) -> Unit)
+        /** 自定义按键的「按下时阻止」列表：多选输出，不含组合键时序。 */
+        fun onPickBlockedKeys(buttonId: String, currentBits: List<Int>, onResult: (List<Int>) -> Unit)
         fun onEnterFollowAreaAdjust(buttonId: String)
         fun onExitFollowAreaAdjust()
         fun onOpacityPreviewStart(buttonId: String, isIdle: Boolean)
@@ -1672,6 +1674,96 @@ class FloatingEditorPanel(context: Context) : FrameLayout(context) {
                     )
                     currentButton?.let { editorListener?.onButtonUpdated(buttonId, it) }
                 }
+            }
+
+            // ── 按下时阻止其他按键 ──
+            val cbBlockKeys = CheckBox(context).apply {
+                text = context.getString(R.string.i18n_block_keys_on_press)
+                setTextColor(-0x444445)
+                textSize = 14f
+                isChecked = button.blockKeysEnabled
+                setOnCheckedChangeListener { _, isChecked ->
+                    val current = currentButton ?: return@setOnCheckedChangeListener
+                    val updated = current.copy(blockKeysEnabled = isChecked)
+                    currentButton = updated
+                    editorListener?.onButtonUpdated(buttonId, updated)
+                    showParameters(buttonId, updated)
+                }
+            }
+            buttonParamsInner.addView(cbBlockKeys, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12f * density).toInt() })
+            addHint(buttonParamsInner, R.string.i18n_block_keys_hint)
+
+            if (button.blockKeysEnabled) {
+                val tvBlockedLabel = TextView(context).apply {
+                    text = context.getString(R.string.i18n_blocked_keys)
+                    setTextColor(-0x1)
+                    textSize = 14f
+                }
+                buttonParamsInner.addView(tvBlockedLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (4f * density).toInt() })
+
+                val blockedBits = button.blockedBits.orEmpty()
+                if (blockedBits.isNotEmpty()) {
+                    val chipsContainer = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                    }
+                    val chipsPerRow = 3
+                    blockedBits.chunked(chipsPerRow).forEach { rowBits ->
+                        val row = LinearLayout(context).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        }
+                        rowBits.forEach { bit ->
+                            val chip = TextView(context).apply {
+                                text = BitNameMapper.getBitName(bit)
+                                setTextColor(-0x1)
+                                textSize = 11f
+                                gravity = Gravity.CENTER
+                                setBackgroundResource(R.drawable.bg_chip)
+                                setPadding((6f * density).toInt(), (2f * density).toInt(), (6f * density).toInt(), (2f * density).toInt())
+                                setOnClickListener {
+                                    val newBits = (currentButton?.blockedBits.orEmpty()) - bit
+                                    currentButton = currentButton?.copy(blockedBits = newBits)
+                                    currentButton?.let { editorListener?.onButtonUpdated(buttonId, it) }
+                                    showParameters(buttonId, currentButton!!)
+                                }
+                            }
+                            row.addView(chip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = (4f * density).toInt() })
+                        }
+                        chipsContainer.addView(row)
+                    }
+                    buttonParamsInner.addView(chipsContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (8f * density).toInt() })
+                }
+
+                val btnBlockRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                }
+                val btnAddBlocked = EditorButton(context).apply {
+                    text = context.getString(R.string.i18n_add_b58c75)
+                    setTextColor(-0x1)
+                    textSize = 12f
+                    setBackgroundResource(R.drawable.button_flat)
+                    setOnClickListener {
+                        editorListener?.onPickBlockedKeys(buttonId, currentButton?.blockedBits.orEmpty()) { newBits ->
+                            currentButton = currentButton?.copy(blockedBits = newBits)
+                            currentButton?.let { editorListener?.onButtonUpdated(buttonId, it) }
+                            showParameters(buttonId, currentButton!!)
+                        }
+                    }
+                }
+                val btnClearBlocked = EditorButton(context).apply {
+                    text = context.getString(R.string.i18n_clear)
+                    setTextColor(-0x1)
+                    textSize = 12f
+                    setBackgroundResource(R.drawable.button_flat)
+                    setOnClickListener {
+                        currentButton = currentButton?.copy(blockedBits = emptyList())
+                        currentButton?.let { editorListener?.onButtonUpdated(buttonId, it) }
+                        showParameters(buttonId, currentButton!!)
+                    }
+                }
+                btnBlockRow.addView(btnAddBlocked, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = (4f * density).toInt() })
+                btnBlockRow.addView(btnClearBlocked, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                buttonParamsInner.addView(btnBlockRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (12f * density).toInt() })
             }
         }
 

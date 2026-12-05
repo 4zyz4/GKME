@@ -750,4 +750,9 @@
     <string name="i18n_controlled_empty_intro" formatted="false">"在另一部手機上開啟 GKME，控制類型選擇「作為控制端」，然後任選一種方式連線："</string>
     <string name="i18n_controlled_empty_phone" formatted="false">"WiFi：兩部手機連線同一區域網路，控制端啟動服務後會自動出現在下方；也可以在上方輸入控制端 IP 手動連線。"</string>
     <string name="i18n_controlled_empty_web" formatted="false">"網頁手把：在同一區域網路內用瀏覽器開啟上方網址，或用相機掃描 QR Code。"</string>
+    <!-- 自訂按鍵：按住時阻止其他按鍵 -->
+    <string name="i18n_block_keys_on_press" formatted="false">"按下時阻止其他按鍵"</string>
+    <string name="i18n_blocked_keys" formatted="false">"被阻止的按鍵"</string>
+    <string name="i18n_select_blocked_keys" formatted="false">"選擇要阻止的按鍵"</string>
+    <string name="i18n_block_keys_hint" formatted="false">"按住此按鍵時，列表中的按鍵會被鎖定，無法被按下；已經按下的按鍵會先鬆開。放開此按鍵後，仍保持按下的按鍵會重新按下。"</string>
 </resources>

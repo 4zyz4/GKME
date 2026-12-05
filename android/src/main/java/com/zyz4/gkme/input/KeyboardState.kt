@@ -12,6 +12,8 @@ internal enum class KeyboardSource { VIRTUAL, GAMEPAD }
  */
 internal class KeyboardState {
     private val owners = linkedMapOf<Int, MutableSet<Any>>()
+    /** 被临时屏蔽的键值：保留所有权，但暂不写入 HID 报告，解除后自动恢复。 */
+    private var blocked: Set<Int> = emptySet()
     private var report = KeyboardReport()
     private val pending = ArrayDeque<KeyboardReport>()
 
@@ -20,6 +22,21 @@ internal class KeyboardState {
 
     fun keyUp(code: Int, source: Any): Boolean =
         applyChanges(down = emptyList(), up = listOf(code), source = source)
+
+    @Synchronized
+    fun isHeld(code: Int): Boolean = normalize(code) in owners
+
+    /**
+     * 临时屏蔽 [codes]（HID 键值）但不改变所有权。返回报告是否发生变化，调用方据此决定
+     * 是否立即发送一帧；解除屏蔽时仍被持有的键会重新出现在报告中。
+     */
+    @Synchronized
+    fun setBlockedCodes(codes: Collection<Int>): Boolean {
+        val normalized = codes.map { normalize(it) }.toSet()
+        if (normalized == blocked) return false
+        blocked = normalized
+        return publish()
+    }
 
     @Synchronized
     fun applyChanges(down: Collection<Int>, up: Collection<Int>, source: Any): Boolean {
@@ -39,6 +56,7 @@ internal class KeyboardState {
     @Synchronized
     fun clear() {
         owners.clear()
+        blocked = emptySet()
         publish()
     }
 
@@ -57,9 +75,13 @@ internal class KeyboardState {
     private fun publish(): Boolean {
         var modifier = 0
         for (usage in owners.keys) {
+            if (usage in blocked) continue
             if (usage in 0xE0..0xE7) modifier = modifier or (1 shl (usage - 0xE0))
         }
-        val updated = KeyboardReport(modifier, owners.keys.filter { it < 0xE0 }.take(6))
+        val updated = KeyboardReport(
+            modifier,
+            owners.keys.filter { it < 0xE0 && it !in blocked }.take(6),
+        )
         if (updated == report) return false
         report = updated
         if (pending.size >= MAX_PENDING_REPORTS) pending.removeFirst()

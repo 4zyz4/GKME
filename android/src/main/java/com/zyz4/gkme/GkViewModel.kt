@@ -217,6 +217,219 @@ class GkViewModel @Inject constructor(
         applyPhoneComboChanges(down, up)
     }
 
+    /**
+     * 自定义按键的「按下时阻止」状态：sourceKey -> 被锁定的输出位（负数为 HID 键值）。
+     * 多个阻止来源可以同时生效，任一来源包含该输出即视为锁定；松开来源后自动恢复。
+     */
+    private val activeKeyBlocks = LinkedHashMap<String, List<Int>>()
+
+    /** 屏幕按钮（onButtonDown/Up）当前请求的输出。 */
+    private var directButtons: UInt = 0u
+
+    /** 阻止生效时被强制松开的屏幕输出；松开阻止按键后按请求状态恢复。 */
+    private val suspendedButtonBits = LinkedHashSet<Int>()
+
+    /** 阻止生效时被强制归零的模拟扳机值（key = GamepadState.LT/RT）。 */
+    private val suspendedTriggerValues = HashMap<Int, Int>()
+
+    /** 已记录所有权、但被临时屏蔽的键盘键值。 */
+    private val suspendedKeyboardCodes = mutableSetOf<Int>()
+
+    /** 鼠标板手势请求的键位（bit0=LMB, bit1=RMB, bit2=MMB, ...），与有效输出分离。 */
+    private var mouseGestureRequested: Int = 0
+
+    private fun blockedOutputBits(): Set<Int> {
+        if (activeKeyBlocks.isEmpty()) return emptySet()
+        val out = HashSet<Int>()
+        for (bits in activeKeyBlocks.values) out.addAll(bits)
+        return out
+    }
+
+    /** 按住「阻止」按键期间，该输出是否被锁定。 */
+    private fun isOutputBlocked(bit: Int): Boolean {
+        if (activeKeyBlocks.isEmpty()) return false
+        for (bits in activeKeyBlocks.values) {
+            if (bit in bits) return true
+        }
+        return false
+    }
+
+    private fun isKeyboardCodeBlocked(code: Int): Boolean = isOutputBlocked(-code)
+
+    /** 无输出的普通方向位（DPAD_UP 等）映射到输出位（DPAD_BIT_UP 等）后再判断锁定。 */
+    private fun isDpadDirectionBlocked(direction: Int): Boolean = isOutputBlocked(
+        when (direction) {
+            GamepadState.DPAD_UP -> GamepadState.DPAD_BIT_UP
+            GamepadState.DPAD_DOWN -> GamepadState.DPAD_BIT_DOWN
+            GamepadState.DPAD_LEFT -> GamepadState.DPAD_BIT_LEFT
+            GamepadState.DPAD_RIGHT -> GamepadState.DPAD_BIT_RIGHT
+            else -> 0
+        },
+    )
+
+    private fun filterBlockedDpadMask(mask: Int): Int {
+        var filtered = mask
+        if (isOutputBlocked(GamepadState.DPAD_BIT_UP)) filtered = filtered and GamepadState.DPAD_UP.inv()
+        if (isOutputBlocked(GamepadState.DPAD_BIT_DOWN)) filtered = filtered and GamepadState.DPAD_DOWN.inv()
+        if (isOutputBlocked(GamepadState.DPAD_BIT_LEFT)) filtered = filtered and GamepadState.DPAD_LEFT.inv()
+        if (isOutputBlocked(GamepadState.DPAD_BIT_RIGHT)) filtered = filtered and GamepadState.DPAD_RIGHT.inv()
+        return filtered
+    }
+
+    /** 鼠标板手势键位（bit0=LMB, bit1=RMB, bit2=MMB）对应的输出位。 */
+    private fun mouseOutputBit(mouseButton: Int): Int = when (mouseButton) {
+        1 -> GamepadState.MOUSE_LMB
+        2 -> GamepadState.MOUSE_RMB
+        4 -> GamepadState.MOUSE_MMB
+        8 -> GamepadState.MOUSE_BACK
+        16 -> GamepadState.MOUSE_FORWARD
+        else -> 0
+    }
+
+    /** 开启/关闭某个自定义按键的锁定。同一 source 重复调用会覆盖之前的内容。 */
+    fun setKeyBlock(sourceKey: String, bits: List<Int>, active: Boolean) {
+        if (!active || bits.isEmpty()) {
+            activeKeyBlocks.remove(sourceKey)
+        } else {
+            activeKeyBlocks[sourceKey] = bits
+        }
+        onKeyBlocksChanged()
+    }
+
+    /** 控件被移除或重建时清理残留的锁定状态，避免输出永久无法按下。 */
+    fun clearKeyBlock(sourceKey: String) {
+        activeKeyBlocks.remove(sourceKey)
+        onKeyBlocksChanged()
+    }
+
+    fun clearAllKeyBlocks() {
+        activeKeyBlocks.clear()
+        onKeyBlocksChanged()
+    }
+
+    /**
+     * 锁定集合变化后同步实际输出：
+     * 1. 已经被按下的被阻止输出立即松开（进入 suspended）；
+     * 2. 解除阻止时，如果对应按键仍在请求按下，则重新按下；
+     * 3. 键盘/鼠标手势/方向键通过各自的请求层重新计算有效状态。
+     */
+    private fun onKeyBlocksChanged() {
+        val blocked = blockedOutputBits()
+
+        // ── 屏幕按钮的输出位 ──
+        if (blocked.isNotEmpty()) {
+            for (bit in blocked) {
+                if (bit <= 0) continue
+                if ((phoneButtons and bit.toUInt()) == 0u) continue
+                if (suspendedButtonBits.add(bit)) applyButtonUp(bit)
+            }
+        }
+        val restoreButtons = suspendedButtonBits.filter { it !in blocked }
+        for (bit in restoreButtons) {
+            if (isButtonStillRequested(bit)) applyButtonDown(bit)
+            suspendedButtonBits.remove(bit)
+        }
+
+        // ── 模拟扳机 ──
+        suspendTriggerIfNeeded(GamepadState.LT, phoneLT.toInt())
+        suspendTriggerIfNeeded(GamepadState.RT, phoneRT.toInt())
+        val restoreTriggers = suspendedTriggerValues.keys.filter { it !in blocked }
+        for (bit in restoreTriggers) {
+            val value = suspendedTriggerValues.remove(bit) ?: continue
+            if (bit == GamepadState.LT) {
+                phoneLT = value.toShort()
+                _gamepadState.value = _gamepadState.value.copy(leftTrigger = value)
+            } else if (bit == GamepadState.RT) {
+                phoneRT = value.toShort()
+                _gamepadState.value = _gamepadState.value.copy(rightTrigger = value)
+            }
+        }
+
+        // ── 键盘：保留所有权，只从当前 HID 报告中隐藏 ──
+        val blockedKeyboard = blocked.asSequence().filter { it < 0 }.map { -it }.toSet()
+        for (code in blockedKeyboard) {
+            if (keyboardState.isHeld(code)) suspendedKeyboardCodes.add(code)
+        }
+        suspendedKeyboardCodes.retainAll(blockedKeyboard)
+        if (keyboardState.setBlockedCodes(suspendedKeyboardCodes)) sendKeyboardReport()
+
+        // ── 鼠标手势键位与方向键：由请求状态重新计算有效输出 ──
+        refreshMouseGestureOutput()
+        refreshDpadAfterBlockChange()
+    }
+
+    private fun suspendTriggerIfNeeded(bit: Int, value: Int) {
+        if (!isOutputBlocked(bit) || value <= 0) return
+        if (suspendedTriggerValues.containsKey(bit)) return
+        suspendedTriggerValues[bit] = value
+        if (bit == GamepadState.LT) {
+            phoneLT = 0
+            _gamepadState.value = _gamepadState.value.copy(leftTrigger = 0)
+        } else if (bit == GamepadState.RT) {
+            phoneRT = 0
+            _gamepadState.value = _gamepadState.value.copy(rightTrigger = 0)
+        }
+    }
+
+    /** 被强制松开的输出在解除阻止时，是否仍被屏幕按钮或组合键请求按下。 */
+    private fun isButtonStillRequested(bit: Int): Boolean {
+        if ((directButtons and bit.toUInt()) != 0u) return true
+        if (phoneComboSequencer.appliedOutputs().contains(bit)) return true
+        val gestureBit = mouseGestureBitForOutput(bit)
+        return gestureBit != 0 && (mouseGestureRequested and gestureBit) != 0
+    }
+
+    private fun mouseGestureBitForOutput(bit: Int): Int = when (bit) {
+        GamepadState.MOUSE_LMB -> 1
+        GamepadState.MOUSE_RMB -> 2
+        GamepadState.MOUSE_MMB -> 4
+        GamepadState.MOUSE_BACK -> 8
+        GamepadState.MOUSE_FORWARD -> 16
+        else -> 0
+    }
+
+    private fun blockedMouseGestureMask(): Int {
+        var mask = 0
+        for (gestureBit in intArrayOf(1, 2, 4, 8, 16)) {
+            if (isOutputBlocked(mouseOutputBit(gestureBit))) mask = mask or gestureBit
+        }
+        return mask
+    }
+
+    /** 从“手势请求”重新计算有效鼠标键位；阻止期间隐藏，解除后自动恢复。 */
+    private fun refreshMouseGestureOutput() {
+        val next = mouseGestureRequested and blockedMouseGestureMask().inv()
+        val cur = _gamepadState.value.mouseGestureButtons
+        if (next == cur) return
+        _gamepadState.value = _gamepadState.value.copy(mouseGestureButtons = next)
+        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+            viewModelScope.launch {
+                connectionManager.sendMouseReport(
+                    button = effectiveMouseButtons().toByte(),
+                    dx = 0, dy = 0, wheel = 0, hWheel = 0,
+                )
+            }
+        }
+    }
+
+    /** 由当前请求方向重新计算 D-pad 有效值，确保被阻止的方向在阻止期间保持松开。 */
+    private fun refreshDpadAfterBlockChange() {
+        // 只过滤屏幕侧来源（方向键控件、自定义/按键盘输出）；实体手柄的方向保持原样。
+        val phoneBits = filterBlockedDpadMask(_dpadBits or dpadHatFromButtonBits(phoneButtons))
+        _gamepadState.value = _gamepadState.value.copy(
+            dpad = combinedDpadHat(phoneBits or _physicalDpadBits),
+        )
+    }
+
+    private fun dpadHatFromButtonBits(buttons: UInt): Int {
+        var hat = 0
+        if ((buttons and GamepadState.DPAD_BIT_UP.toUInt()) != 0u) hat = hat or GamepadState.DPAD_UP
+        if ((buttons and GamepadState.DPAD_BIT_DOWN.toUInt()) != 0u) hat = hat or GamepadState.DPAD_DOWN
+        if ((buttons and GamepadState.DPAD_BIT_LEFT.toUInt()) != 0u) hat = hat or GamepadState.DPAD_LEFT
+        if ((buttons and GamepadState.DPAD_BIT_RIGHT.toUInt()) != 0u) hat = hat or GamepadState.DPAD_RIGHT
+        return hat
+    }
+
     /** Applies mapped physical-controller chords, including the continuous per-frame updates. */
     private val physicalComboSequencer = ComboSequencer(viewModelScope) { _, _ ->
         applyPhysicalComboChanges()
@@ -310,6 +523,7 @@ class GkViewModel @Inject constructor(
 
     fun loadPreset(name: String): Boolean {
         val loaded = layoutRepository.loadPreset(name) ?: return false
+        clearAllKeyBlocks()
         _currentPreset.value = loaded
         connectionManager.updateSettings(settings.value.copy(currentPresetName = name))
         return true
@@ -1149,12 +1363,12 @@ class GkViewModel @Inject constructor(
 
     /** Applies one batch of mapped phone-side outputs and emits at most one HID report per layer. */
     private fun applyPhoneComboChanges(down: List<Int>, up: List<Int>) {
-        val kbDown = down.filter { it < 0 }.map { -it }
+        val kbDown = down.filter { it < 0 && !isKeyboardCodeBlocked(-it) }.map { -it }
         val kbUp = up.filter { it < 0 }.map { -it }
         if (kbDown.isNotEmpty() || kbUp.isNotEmpty()) {
             applyKeyboardChanges(down = kbDown, up = kbUp)
         }
-        val bitDown = down.filter { it >= 0 }
+        val bitDown = down.filter { it >= 0 && !isOutputBlocked(it) }
         val bitUp = up.filter { it >= 0 }
         if (bitDown.isEmpty() && bitUp.isEmpty()) return
         var pb = phoneButtons
@@ -1414,6 +1628,12 @@ class GkViewModel @Inject constructor(
     private fun resetSessionInput() {
         phoneComboSequencer.releaseAll()
         physicalComboSequencer.releaseAll()
+        directButtons = 0u
+        mouseGestureRequested = 0
+        suspendedButtonBits.clear()
+        suspendedTriggerValues.clear()
+        suspendedKeyboardCodes.clear()
+        clearAllKeyBlocks()
         releaseExternalInput()
         keyboardState.clear()
         keyboardState.discardPendingReports()
@@ -1747,6 +1967,12 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonDown(bit: Int) {
+        if (isOutputBlocked(bit)) return
+        directButtons = directButtons or bit.toUInt()
+        applyButtonDown(bit)
+    }
+
+    private fun applyButtonDown(bit: Int) {
         val wasDown = (_gamepadState.value.buttons and bit.toUInt()) != 0u
         phoneButtons = phoneButtons or bit.toUInt()
         val newButtons = _gamepadState.value.buttons or bit.toUInt()
@@ -1774,6 +2000,11 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonUp(bit: Int) {
+        directButtons = directButtons and bit.toUInt().inv()
+        applyButtonUp(bit)
+    }
+
+    private fun applyButtonUp(bit: Int) {
         val wasUp = (_gamepadState.value.buttons and bit.toUInt()) == 0u
         phoneButtons = phoneButtons and (bit.toUInt().inv())
         val newButtons = _gamepadState.value.buttons and (bit.toUInt().inv())
@@ -1807,18 +2038,11 @@ class GkViewModel @Inject constructor(
 
     /** 鼠标板手势/拖拽键位（bit0=LMB, bit1=RMB, bit2=MMB）的按下/抬起。 */
     fun onMouseGestureButton(bit: Int, down: Boolean) {
-        val cur = _gamepadState.value.mouseGestureButtons
-        val next = if (down) cur or bit else cur and bit.inv()
-        if (next == cur) return
-        _gamepadState.value = _gamepadState.value.copy(mouseGestureButtons = next)
-        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
-            viewModelScope.launch {
-                connectionManager.sendMouseReport(
-                    button = effectiveMouseButtons().toByte(),
-                    dx = 0, dy = 0, wheel = 0, hWheel = 0,
-                )
-            }
-        }
+        if (down && isOutputBlocked(mouseOutputBit(bit))) return
+        val nextRequested = if (down) mouseGestureRequested or bit else mouseGestureRequested and bit.inv()
+        if (nextRequested == mouseGestureRequested) return
+        mouseGestureRequested = nextRequested
+        refreshMouseGestureOutput()
     }
 
     /**
@@ -1971,35 +2195,23 @@ class GkViewModel @Inject constructor(
             else -> dir
         }
         if (pressed) {
+            if (isDpadDirectionBlocked(dirValue)) return
             _dpadBits = _dpadBits or dirValue
             onHapticFeedbackPress?.invoke()
         } else {
             _dpadBits = _dpadBits and dirValue.inv()
             onHapticFeedbackRelease?.invoke()
         }
-        val hat = when (_dpadBits) {
-            GamepadState.DPAD_UP, GamepadState.DPAD_DOWN,
-            GamepadState.DPAD_LEFT, GamepadState.DPAD_RIGHT,
-            GamepadState.DPAD_UP_LEFT, GamepadState.DPAD_UP_RIGHT,
-            GamepadState.DPAD_DOWN_LEFT, GamepadState.DPAD_DOWN_RIGHT -> _dpadBits
-            else -> 0
-        }
+        val hat = combinedDpadHat(filterBlockedDpadMask(_dpadBits))
         _gamepadState.value = _gamepadState.value.copy(dpad = hat)
     }
-
     /** Batched D-pad update for multi-direction controls (e.g. the integrated d-pad). Fires the
      *  press haptic whenever the reported direction changes to another non-zero direction
      *  (including corner �?cardinal switches), never on release to zero. */
     fun updateDpad(pressed: Int, released: Int) {
-        _dpadBits = (_dpadBits or pressed) and released.inv()
+        _dpadBits = (_dpadBits or filterBlockedDpadMask(pressed)) and released.inv()
         if (_dpadBits != 0) onHapticFeedbackPress?.invoke()
-        val hat = when (_dpadBits) {
-            GamepadState.DPAD_UP, GamepadState.DPAD_DOWN,
-            GamepadState.DPAD_LEFT, GamepadState.DPAD_RIGHT,
-            GamepadState.DPAD_UP_LEFT, GamepadState.DPAD_UP_RIGHT,
-            GamepadState.DPAD_DOWN_LEFT, GamepadState.DPAD_DOWN_RIGHT -> _dpadBits
-            else -> 0
-        }
+        val hat = combinedDpadHat(filterBlockedDpadMask(_dpadBits))
         _gamepadState.value = _gamepadState.value.copy(dpad = hat)
     }
 
@@ -2014,16 +2226,41 @@ class GkViewModel @Inject constructor(
     }
 
     fun onLeftTrigger(value: Int) {
+        if (isOutputBlocked(GamepadState.LT)) {
+            // 阻止期间不产生输出；若该扳机在阻止前已被按下，同步记录最新行程，
+            // 松开阻止按键后按最新值恢复；抬手则取消恢复。
+            if (suspendedTriggerValues.containsKey(GamepadState.LT)) {
+                if (value == 0) suspendedTriggerValues.remove(GamepadState.LT)
+                else suspendedTriggerValues[GamepadState.LT] = value
+            }
+            phoneLT = 0
+            if (_gamepadState.value.leftTrigger != 0) {
+                _gamepadState.value = _gamepadState.value.copy(leftTrigger = 0)
+            }
+            return
+        }
         phoneLT = value.toShort()
         _gamepadState.value = _gamepadState.value.copy(leftTrigger = value)
     }
 
     fun onRightTrigger(value: Int) {
+        if (isOutputBlocked(GamepadState.RT)) {
+            if (suspendedTriggerValues.containsKey(GamepadState.RT)) {
+                if (value == 0) suspendedTriggerValues.remove(GamepadState.RT)
+                else suspendedTriggerValues[GamepadState.RT] = value
+            }
+            phoneRT = 0
+            if (_gamepadState.value.rightTrigger != 0) {
+                _gamepadState.value = _gamepadState.value.copy(rightTrigger = 0)
+            }
+            return
+        }
         phoneRT = value.toShort()
         _gamepadState.value = _gamepadState.value.copy(rightTrigger = value)
     }
 
     fun onKeyDown(code: Int, source: Any = KeyboardSource.VIRTUAL) {
+        if (source == KeyboardSource.VIRTUAL && isKeyboardCodeBlocked(code)) return
         applyKeyboardChanges(down = listOf(code), up = emptyList(), source = source)
     }
 

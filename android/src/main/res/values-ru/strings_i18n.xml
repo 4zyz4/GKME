@@ -750,4 +750,9 @@
     <string name="i18n_controlled_empty_intro" formatted="false">"Откройте GKME на другом телефоне и выберите тип управления «Режим контроллера», затем подключитесь любым способом:"</string>
     <string name="i18n_controlled_empty_phone" formatted="false">"Wi-Fi: подключите оба телефона к одной сети — после запуска службы контроллер появится в списке ниже автоматически; можно также ввести его IP выше для подключения вручную."</string>
     <string name="i18n_controlled_empty_web" formatted="false">"Веб-геймпад: откройте адрес выше в браузере в той же сети или отсканируйте QR-код камерой."</string>
+    <!-- Пользовательская клавиша: блокировать другие клавиши при удержании -->
+    <string name="i18n_block_keys_on_press" formatted="false">"Блокировать клавиши при удержании"</string>
+    <string name="i18n_blocked_keys" formatted="false">"Блокируемые клавиши"</string>
+    <string name="i18n_select_blocked_keys" formatted="false">"Выберите блокируемые клавиши"</string>
+    <string name="i18n_block_keys_hint" formatted="false">"Пока эта клавиша удерживается, клавиши из списка заблокированы и не нажимаются; уже нажатые клавиши отпускаются. После отпускания этой клавиши они нажимаются снова, если всё ещё удерживаются."</string>
 </resources>

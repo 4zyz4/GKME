@@ -189,6 +189,10 @@ data class LayoutPreset(
                     }
                     if (!btnObj.has("gyroActivate")) btnObj.addProperty("gyroActivate", false)
                     if (!btnObj.has("autoHold")) btnObj.addProperty("autoHold", false)
+                    if (!btnObj.has("blockKeysEnabled")) btnObj.addProperty("blockKeysEnabled", false)
+                    if (!btnObj.has("blockedBits")) {
+                        btnObj.add("blockedBits", com.google.gson.JsonArray())
+                    }
                     // Fix slideDirection: Gson uses enum name, not jsonValue
                     val dirStr = btnObj.get("slideDirection")?.asString
                     if (dirStr != null) {
@@ -402,6 +406,8 @@ data class LayoutPreset(
             )
             if (b.gyroActivate) m["gyroActivate"] = b.gyroActivate
             if (b.autoHold) m["autoHold"] = b.autoHold
+            if (b.blockKeysEnabled) m["blockKeysEnabled"] = b.blockKeysEnabled
+            if (!b.blockedBits.isNullOrEmpty()) m["blockedBits"] = b.blockedBits
             list.add(m)
         }
         val obj = LinkedHashMap<String, Any?>()

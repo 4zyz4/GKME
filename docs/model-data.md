@@ -119,7 +119,8 @@ fun AppSettings.virtualGamepadUhidProfile(): Int     // 1 DS4 / 2 DS5 / 3 Switch
 `joystickSensitivity`、`touchpadMode`、`prediction`、`deadZone/reverseDeadZone`、`idleOpacity/activeOpacity/followAreaOpacity`、
 `followAreaEnabled/X/Y/W/H`、`overlapTrigger/followAreaOverlapTrigger`、鼠标板字段
 （`mouseSensitivity/Acceleration/scrollSensitivity/mouseMoveSlop/invertScroll*` 与 7 个手势动作）、
-`linearTriggerEnabled/slideDirection/travelDistance`、`gyroActivate`、`autoHold`、`isKeyboard`。
+`linearTriggerEnabled/slideDirection/travelDistance`、`gyroActivate`、`autoHold`、
+`blockKeysEnabled/blockedBits`（自定义按钮按住时锁定列表中的输出）、`isKeyboard`。
 
 #### JSON 序列化与向后兼容
 
@@ -127,7 +128,8 @@ fun AppSettings.virtualGamepadUhidProfile(): Int     // 1 DS4 / 2 DS5 / 3 Switch
 
 - 移除 `lockAspect`/`isKeyboard` 并**从硬编码表重建**（`LOCK_ASPECT_FALSE_IDS`、`IS_KEYBOARD_IDS`）。
 - 为缺失字段补默认（`overlapTrigger`、`followArea*`、`deadZone`、`joystickSensitivity`、`touchpadMode`、`prediction`、鼠标板字段、`keypad*`、
-  `comboTiming`/`comboIntervalMs`、`keypadCombo*`、`gyroActivate`、`autoHold` 等）。
+  `comboTiming`/`comboIntervalMs`、`keypadCombo*`、`gyroActivate`、`autoHold`、
+  `blockKeysEnabled`/`blockedBits` 等）。
 - `migrateLegacyOpacity`：旧透明度（0 不透明 / 255 全透明）→ 不透明度（100 不透明 / 0 透明），
   处理 `idleTransparency`/`activeTransparency`/`followAreaTransparency`。
 - `slideDirection` 大小写归一化。

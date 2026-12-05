@@ -534,7 +534,10 @@ internal fun MainActivity.setupGamepadLayoutListener() {
 
         override fun onEditModeChanged(isEditMode: Boolean) {
             if (!isEditMode) a.dismissOverlapSelectionPicker()
-            if (isEditMode) a.viewModel.externalKeyboard.releaseAll()
+            if (isEditMode) {
+                a.viewModel.externalKeyboard.releaseAll()
+                a.viewModel.clearAllKeyBlocks()
+            }
             a.externalMouseController.updateCapture()
             if (isEditMode) {
                 a.floatingEditor.showAnimated()
@@ -1591,6 +1594,9 @@ internal fun MainActivity.setupCustomTouchHandler(view: View) {
     val handler = object : ButtonEventHandler {
         override fun onPress(viewId: String, bit: Int) {
             val pos = a.gamepadLayout.currentButtons.find { it.id == viewId }
+            if (pos?.blockKeysEnabled == true) {
+                a.viewModel.setKeyBlock("custom:$viewId", pos.blockedBits.orEmpty(), true)
+            }
             a.viewModel.onCustomButtonDown(
                 "custom:$viewId",
                 pos?.customBits.orEmpty(),
@@ -1606,6 +1612,7 @@ internal fun MainActivity.setupCustomTouchHandler(view: View) {
                 pos?.comboTiming ?: ComboTiming.SIMULTANEOUS,
                 pos?.comboIntervalMs ?: ComboTiming.DEFAULT_INTERVAL_MS,
             )
+            a.viewModel.setKeyBlock("custom:$viewId", emptyList(), false)
         }
         override fun onAutoHoldCancel(viewId: String) {
             // 输出已被同键值的普通控件松开；这里只清掉组合键来源，避免下次点击状态错乱。
@@ -1616,6 +1623,7 @@ internal fun MainActivity.setupCustomTouchHandler(view: View) {
                 pos?.comboTiming ?: ComboTiming.SIMULTANEOUS,
                 pos?.comboIntervalMs ?: ComboTiming.DEFAULT_INTERVAL_MS,
             )
+            a.viewModel.setKeyBlock("custom:$viewId", emptyList(), false)
         }
         override fun onGyroActivateDown(viewId: String) {
             if (gyroActivate) a.viewModel.onGyroActivateButtonDown()

@@ -750,4 +750,9 @@
     <string name="i18n_controlled_empty_intro" formatted="false">"Ouvrez GKME sur un autre téléphone et choisissez « Mode manette » comme type de contrôle, puis connectez-le de l'une de ces façons :"</string>
     <string name="i18n_controlled_empty_phone" formatted="false">"Wi-Fi : connectez les deux téléphones au même réseau — dès que le contrôleur démarre son service, il apparaît ci-dessous ; vous pouvez aussi saisir son IP ci-dessus pour vous connecter manuellement."</string>
     <string name="i18n_controlled_empty_web" formatted="false">"Manette Web : ouvrez l'adresse ci-dessus dans un navigateur du même réseau, ou scannez le QR code avec l'appareil photo."</string>
+    <!-- Touche personnalisée : bloquer d'autres touches pendant l'appui -->
+    <string name="i18n_block_keys_on_press" formatted="false">"Bloquer les touches pendant l'appui"</string>
+    <string name="i18n_blocked_keys" formatted="false">"Touches bloquées"</string>
+    <string name="i18n_select_blocked_keys" formatted="false">"Sélectionner les touches à bloquer"</string>
+    <string name="i18n_block_keys_hint" formatted="false">"Tant que cette touche est maintenue, les touches de la liste sont verrouillées et ne peuvent pas être pressées ; celles déjà maintenues sont relâchées. En relâchant cette touche, elles sont pressées à nouveau si elles sont toujours maintenues."</string>
 </resources>
