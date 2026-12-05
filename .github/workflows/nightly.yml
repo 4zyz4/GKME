@@ -225,12 +225,14 @@ jobs:
           } > "$RUNNER_TEMP/notes.md"
 
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
-          else
-            gh release create "$TAG" \
-              --prerelease \
-              --target "${{ needs.check.outputs.sha }}" \
-              --title "$TITLE" \
-              --notes-file "$RUNNER_TEMP/notes.md"
+            # GitHub Releases 不支持手动置顶，只能按创建时间排序。固定标签的滚动更新
+            # 不会刷新 createdAt，导致 Nightly 一直被压在旧版本下面。这里删除后用同一
+            # 标签重新创建，既保留 /releases/tag/nightly 链接，又让 Release 排到最上方。
+            gh release delete "$TAG" --yes --cleanup-tag
           fi
+          gh release create "$TAG" \
+            --prerelease \
+            --target "${{ needs.check.outputs.sha }}" \
+            --title "$TITLE" \
+            --notes-file "$RUNNER_TEMP/notes.md"
           gh release upload "$TAG" dist/gkme-nightly.apk dist/mapping-nightly.txt --clobber
