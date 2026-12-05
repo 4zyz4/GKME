@@ -6,8 +6,9 @@
 import { Connection, getDeviceName, setDeviceName } from "./protocol.js";
 import { GamepadLayout, DEFAULT_APPEARANCE, normalizeButton, onScreenGridSize } from "./layout.js";
 import {
-  BIT, Kb, KB_MODIFIER_CODES, MODIFIER_BITS, CONTROLS, getControl,
+  BIT, Kb, KB_MODIFIER_CODES, MODIFIER_BITS, CONTROLS, getControl, DPAD,
   DISPLAY_MODES, defaultSizeFor, controlDisplayName, CUSTOM_BUTTON_DEFAULT_TEXT,
+  mouseButtonsFromBits,
 } from "./controls.js";
 import {
   PHYSICAL_BUTTONS, mappingOutputs, mappingTiming, shapeStick, routeSticks,
@@ -30,6 +31,11 @@ import { GlobalSettingsPanel } from "./global-settings.js";
 import { showConfirm, showInput, showIosFullscreenHint } from "./dialog.js";
 import { setForceLandscape } from "./orientation.js";
 import { t, applyStaticTranslations, keypadDefaultTexts } from "./i18n.js";
+import {
+  MacroCapture, MacroRepository, MACRO_EVENT_TYPE, MACRO_MIN_DURATION_MS,
+  MACRO_SAMPLE_INTERVAL_MS, macroToJsonObject, normalizeMacro,
+} from "./macro.js";
+import { showMacroSaveDialog } from "./macro-page.js";
 
 // ── Settings animation constants (mirrors MainActivitySettings.kt) ──
 const SETTINGS_OPEN_DURATION = 300;
@@ -53,6 +59,37 @@ class App {
     this.conn = new Connection();
     this.state = new InputState();
     this.haptics = new Haptics(this.settings);
+
+    // ── Global macro library ──
+    this.macroRepository = new MacroRepository();
+    this.macros = this.macroRepository.list();
+    this.macroCapture = null;
+    this._recordTimer = null;
+    this._recordMode = false;
+    this._macroToken = 0;
+    this._macroTimers = [];
+    this._macroSourceKey = null;
+    this._macroExclusive = false;
+    // Macro output layer (mirrors GkViewModel's macro* fields).
+    this.macroOut = {
+      buttons: 0 >>> 0,
+      leftX: 0, leftY: 0, rightX: 0, rightY: 0,
+      leftTrigger: 0, rightTrigger: 0,
+      mouseButtons: 0,
+      mouseDx: 0, mouseDy: 0, mouseWheel: 0, mousePan: 0,
+      keys: new Set(),
+      modifiers: 0,
+      touches: null,
+      precisionTouchpad: null,
+      touchActive: false,
+      playing: false,
+    };
+    // 「按下时阻止」sources and outputs suppressed after a non-restoring block.
+    this._keyBlocks = new Map();
+    this._suppressedOutputs = new Set();
+    // Outputs that were held when a restoring block began (GkViewModel's
+    // restorableOutputs). Only these may reappear when the block ends.
+    this._restorableOutputs = new Set();
     // Motion sensors (phone gyro / accelerometer), see js/sensors.js + js/gyro.js.
     this.sensors = new MotionSensors();
     this.sensors.start();
@@ -236,7 +273,11 @@ class App {
   _buildLayout() {
     this.layout = new GamepadLayout(this.canvas, {
       onOpenSettings: () => this.openSettings(),
+      onRecordToggle: () => this._toggleMacroRecording(),
+      onMacroDown: (b) => this._onMacroButtonDown(b),
+      onMacroUp: (b, cancelled) => this._onMacroButtonUp(b, cancelled),
       onButtonDown: (id, bit) => {
+        if (this._macroExclusive) return;
         this.state._touchButtons = (this.state._touchButtons | bit) >>> 0;
         // Send the press before any (possibly blocking) haptic call so the
         // host sees it without waiting for the next timer tick.
@@ -244,15 +285,18 @@ class App {
         this.haptics.buttonPulse(true);
       },
       onButtonUp: (id, bit) => {
+        if (this._macroExclusive) return;
         this.state._touchButtons = (this.state._touchButtons & ~bit) >>> 0;
         this._sendFrame();
         this.haptics.buttonPulse(false);
       },
       onStick: (axis, x, y) => {
+        if (this._macroExclusive) return;
         if (axis === "left") { this.state.leftStickX = x; this.state.leftStickY = y; }
         else { this.state.rightStickX = x; this.state.rightStickY = y; }
       },
       onDpad: (hat) => {
+        if (this._macroExclusive) return;
         this.state._touchDpad = hat >>> 0;
         this._sendFrame();
         const pressed = (hat >>> 0) !== 0;
@@ -262,10 +306,12 @@ class App {
         }
       },
       onTrigger: (which, value) => {
+        if (this._macroExclusive) return;
         if (which === "left") this.state.leftTrigger = value;
         else this.state.rightTrigger = value;
       },
       onTouchpad: (touches) => {
+        if (this._macroExclusive) return;
         this.state.touches = touches;
       },
       // Keep the precision-touchpad contacts in the snapshot (mirrors
@@ -276,6 +322,7 @@ class App {
       // `immediate` marks a contact-count change (a finger down or lifted) and
       // is sent right away so short taps are never collapsed between frames.
       onPrecisionTouchpad: (contacts, immediate) => {
+        if (this._macroExclusive) return;
         this.state.precisionTouchpad = { contacts, buttons: 0 };
         if (immediate) this._sendFrame();
       },
@@ -317,6 +364,7 @@ class App {
     if (!this.presets[name]) return;
     this.activePreset = name;
     setActivePresetName(name);
+    this.clearAllKeyBlocks();
     this.layout.setPreset(this.presets[name]);
     if (this.gyroProcessor) this.gyroProcessor.reset();
     this._positionStatus();
@@ -330,7 +378,17 @@ class App {
   }
 
   _applyCustomBits(bits, down, meta) {
+    if (this._macroExclusive) return;
     const source = (meta && meta.source) || "custom";
+    // 按下时阻止其他按键：active while this custom button is held.
+    const button = this.layout.getButton(source.replace(/^custom:/, ""));
+    if (button && button.blockKeysEnabled) {
+      if (down) {
+        this.setKeyBlock(source, button.blockedBits || [], true, button.blockRestoreOnRelease !== false);
+      } else {
+        this.clearKeyBlock(source);
+      }
+    }
     const timing = (meta && meta.timing) || "SIMULTANEOUS";
     let interval = 0;
     if (timing === "FRAME_BY_FRAME") interval = 16;
@@ -407,6 +465,7 @@ class App {
   }
 
   _onKey(code, down) {
+    if (this._macroExclusive) return;
     if (KB_MODIFIER_CODES.has(code)) {
       const mbit = this._modifierBitFor(code);
       if (down) {
@@ -431,6 +490,7 @@ class App {
 
   // ── Mousepad input (mirrors MainActivityControls.moveRaw / doScroll) ──
   _onMouseMove(dx, dy, speed, b) {
+    if (this._macroExclusive) return;
     const accel = Array.isArray(b.mouseAcceleration) ? Number(b.mouseAcceleration[1]) || 0 : 0;
     // PointerAcceleration.multiplier(): normalise px/ms to the 120 Hz reference.
     const accelScale = accel > 0 && speed > 0 ? 1 + accel * (speed * 1000) / MOUSE_ACCEL_REFERENCE_HZ : 1;
@@ -451,6 +511,7 @@ class App {
   }
 
   _onMouseScroll(dx, dy, b) {
+    if (this._macroExclusive) return;
     // Android: vertical keeps the sign, horizontal is negated unless inverted.
     const sDx = b.invertScrollH ? dx : -dx;
     const sDy = b.invertScrollV ? -dy : dy;
@@ -472,6 +533,7 @@ class App {
   }
 
   _onMouseButton(bit, down) {
+    if (this._macroExclusive) return;
     if (down) this.state.mouseGestureButtons = (this.state.mouseGestureButtons | bit) >>> 0;
     else this.state.mouseGestureButtons = (this.state.mouseGestureButtons & ~bit) >>> 0;
     this._sendFrame();
@@ -645,6 +707,11 @@ class App {
    */
   _gyroMouseStep() {
     const out = this._gyroOutput;
+    if (this._macroExclusive) {
+      this._gyroMouseAccumX = 0;
+      this._gyroMouseAccumY = 0;
+      return;
+    }
     if (!out || !out.active || out.mode !== GYRO_MODE.MOUSE) return;
     if (!this.conn.connected) {
       this._gyroMouseAccumX = 0;
@@ -676,7 +743,7 @@ class App {
       this._applyPhysicalStickMouse();
       this._refreshGyroTouchActivation();
       this._updateGyro(dt);
-      this.layout.setPressedBits(this.state.buttons);
+      this.layout.setPressedBits(this._recomputeEffective().buttons);
       // Only repaints when input / visuals actually changed (see render()).
       this.layout.paint();
       this._raf = requestAnimationFrame(loop);
@@ -698,41 +765,715 @@ class App {
 
   _sendFrame() {
     const st = this.state;
+    const eff = this._recomputeEffective();
     if (!this.conn.connected) {
       st.clearMouseDeltas();
+      this._clearMacroMouseDeltas();
       return;
     }
-    // Stop carrying the touchpad state once the layout no longer has a
-    // precision touchpad (mirrors GkViewModel.clearPrecisionTouchpad).
-    if (st.precisionTouchpad && !this._hasPrecisionTouchpad()) st.precisionTouchpad = null;
-    // Fold keyboard state into the snapshot. Mapped physical-controller keys are
-    // unioned with the on-screen keyboard so releasing one source never releases
-    // a key still held by the other.
-    const keys = new Set(this.kbKeys);
-    for (const code of this.mappedKbKeys) keys.add(code);
-    for (const code of this.customKbKeys) keys.add(code);
-    st.kbKeys = keys;
-    st.kbModifiers = (this.kbModifiers | this.mappedKbModifiers | this.customKbModifiers) >>> 0;
-    const input = st.toInput();
+    // Mouse deltas are observed here (mirrors ConnectionManager.onMouseOutputObserved).
+    if (this.macroCapture) {
+      this.macroCapture.onMouseReport(eff.mouseDx, eff.mouseDy, eff.mouseWheel, eff.mousePan);
+    }
+
     // Gyro stick contributions are added on top of the touch/physical values
     // without mutating the persistent snapshot (mirrors GkViewModel's combined
     // phoneStick + physicalStick + gyro output).
-    const gyro = this._gyroOutput;
+    const gyro = this._macroExclusive ? null : this._gyroOutput;
+    const input = {
+      buttons: eff.buttons >>> 0,
+      dpad: eff.dpad >>> 0,
+      leftStickX: eff.leftStickX,
+      leftStickY: eff.leftStickY,
+      rightStickX: eff.rightStickX,
+      rightStickY: eff.rightStickY,
+      leftTrigger: eff.leftTrigger,
+      rightTrigger: eff.rightTrigger,
+      touches: eff.touches,
+      precisionTouchpad: eff.precisionTouchpad,
+      scanCodes: Array.from(eff.keys),
+      modifiers: eff.modifiers >>> 0,
+      mouseDx: eff.mouseDx | 0,
+      mouseDy: eff.mouseDy | 0,
+      mouseWheel: eff.mouseWheel | 0,
+      mousePan: eff.mousePan | 0,
+      mouseButtons: eff.mouseButtons >>> 0,
+      gyroX: eff.gyroX,
+      gyroY: eff.gyroY,
+      gyroZ: eff.gyroZ,
+      accelX: eff.accelX,
+      accelY: eff.accelY,
+      accelZ: eff.accelZ,
+    };
     if (gyro && gyro.active) {
-      input.leftStickX = clampS16(st.leftStickX + gyro.stick.lx);
-      input.leftStickY = clampS16(st.leftStickY + gyro.stick.ly);
-      input.rightStickX = clampS16(st.rightStickX + gyro.stick.rx);
-      input.rightStickY = clampS16(st.rightStickY + gyro.stick.ry);
+      input.leftStickX = clampS16(input.leftStickX + gyro.stick.lx);
+      input.leftStickY = clampS16(input.leftStickY + gyro.stick.ly);
+      input.rightStickX = clampS16(input.rightStickX + gyro.stick.rx);
+      input.rightStickY = clampS16(input.rightStickY + gyro.stick.ry);
     }
     this.conn.sendGamepadInput(input);
     // Mouse deltas are one-shot; periodic frames must not repeat them. The
     // precision-touchpad state is deliberately NOT cleared: a real touchpad
     // reports its contacts every scan, and the host relies on the repeats.
     st.clearMouseDeltas();
+    this._clearMacroMouseDeltas();
+  }
+
+  _clearMacroMouseDeltas() {
+    const m = this.macroOut;
+    m.mouseDx = 0;
+    m.mouseDy = 0;
+    m.mouseWheel = 0;
+    m.mousePan = 0;
+  }
+
+  /** Union of every active 「按下时阻止」 output (negative = keyboard code). */
+  _blockedTokenSet() {
+    const out = new Set();
+    for (const block of this._keyBlocks.values()) {
+      for (const raw of block.bits) out.add(raw);
+    }
+    return out;
+  }
+
+  /** Whether any input source currently requests `raw` (before blocking). */
+  _isRawRequested(raw) {
+    const code = raw < 0 ? -raw : 0;
+    if (code) {
+      if (this.kbKeys.has(code) || this.customKbKeys.has(code) ||
+          this.mappedKbKeys.has(code) || this.macroOut.keys.has(code)) return true;
+      if (code >= 0xE0 && code <= 0xE7) {
+        const bit = 1 << (code - 0xE0);
+        const mods = (this.kbModifiers | this.customKbModifiers | this.mappedKbModifiers | this.macroOut.modifiers) >>> 0;
+        return (mods & bit) !== 0;
+      }
+      return false;
+    }
+    const st = this.state;
+    const macro = this.macroOut;
+    if ((st._touchButtons & raw) !== 0) return true;
+    if ((st._physicalButtons & raw) !== 0) return true;
+    if ((st._customBits & raw) !== 0) return true;
+    if ((macro.buttons & raw) !== 0) return true;
+    const hat = (st._touchDpad | st._physicalDpad) >>> 0;
+    if (raw === BIT.DPAD_BIT_UP && (hat & DPAD.UP)) return true;
+    if (raw === BIT.DPAD_BIT_DOWN && (hat & DPAD.DOWN)) return true;
+    if (raw === BIT.DPAD_BIT_LEFT && (hat & DPAD.LEFT)) return true;
+    if (raw === BIT.DPAD_BIT_RIGHT && (hat & DPAD.RIGHT)) return true;
+    if (raw === BIT.LT && (st.leftTrigger > 0 || macro.leftTrigger > 0)) return true;
+    if (raw === BIT.RT && (st.rightTrigger > 0 || macro.rightTrigger > 0)) return true;
+    const gesture = this._gestureBitForOutput(raw);
+    if (gesture && (st.mouseGestureButtons & gesture) !== 0) return true;
+    return false;
+  }
+
+  /** Mouse-pad gesture bit (1/2/4/8/16) for a gamepad mouse output bit. */
+  _gestureBitForOutput(raw) {
+    switch (raw) {
+      case BIT.MOUSE_LMB: return 1;
+      case BIT.MOUSE_RMB: return 2;
+      case BIT.MOUSE_MMB: return 4;
+      case BIT.MOUSE_BACK: return 8;
+      case BIT.MOUSE_FORWARD: return 16;
+      default: return 0;
+    }
+  }
+
+  /**
+   * Rebuilds the outgoing snapshot from every source. Macro output is merged
+   * with user / physical input, and blocked outputs are filtered out while
+   * their ownership stays intact so they can reappear on release.
+   */
+  _recomputeEffective() {
+    const st = this.state;
+    st.recomputeButtons();
+    const macro = this.macroOut;
+
+    // Outputs whose non-restoring block ended stay released until pressed again.
+    for (const raw of [...this._suppressedOutputs]) {
+      if (!this._isRawRequested(raw)) this._suppressedOutputs.delete(raw);
+    }
+    // A restoring block may only bring back outputs that never let go while
+    // it was active; releasing (and pressing again) during the block drops it.
+    for (const raw of [...this._restorableOutputs]) {
+      if (!this._isRawRequested(raw)) this._restorableOutputs.delete(raw);
+    }
+
+    const blocked = this._blockedTokenSet();
+    for (const raw of this._suppressedOutputs) blocked.add(raw);
+    let blockMask = 0;
+    let blockDpad = 0;
+    const blockKeys = new Set();
+    for (const raw of blocked) {
+      if (raw < 0) {
+        blockKeys.add(-raw);
+        continue;
+      }
+      blockMask = (blockMask | raw) >>> 0;
+      if (raw === BIT.DPAD_BIT_UP) blockDpad |= DPAD.UP;
+      else if (raw === BIT.DPAD_BIT_DOWN) blockDpad |= DPAD.DOWN;
+      else if (raw === BIT.DPAD_BIT_LEFT) blockDpad |= DPAD.LEFT;
+      else if (raw === BIT.DPAD_BIT_RIGHT) blockDpad |= DPAD.RIGHT;
+    }
+
+    let buttons;
+    let dpad;
+    let leftStickX;
+    let leftStickY;
+    let rightStickX;
+    let rightStickY;
+    let leftTrigger;
+    let rightTrigger;
+    let keys;
+    let modifiers;
+    let gesture;
+    let mouseDx;
+    let mouseDy;
+    let mouseWheel;
+    let mousePan;
+
+    if (this._macroExclusive) {
+      buttons = 0;
+      dpad = 0;
+      leftStickX = 0;
+      leftStickY = 0;
+      rightStickX = 0;
+      rightStickY = 0;
+      leftTrigger = 0;
+      rightTrigger = 0;
+      keys = new Set();
+      modifiers = 0;
+      gesture = 0;
+      mouseDx = 0;
+      mouseDy = 0;
+      mouseWheel = 0;
+      mousePan = 0;
+    } else {
+      buttons = (st._touchButtons | st._physicalButtons | st._customBits) >>> 0;
+      dpad = (st._touchDpad | st._physicalDpad) >>> 0;
+      leftStickX = st.leftStickX;
+      leftStickY = st.leftStickY;
+      rightStickX = st.rightStickX;
+      rightStickY = st.rightStickY;
+      leftTrigger = st.leftTrigger;
+      rightTrigger = st.rightTrigger;
+      keys = new Set(this.kbKeys);
+      for (const code of this.mappedKbKeys) keys.add(code);
+      for (const code of this.customKbKeys) keys.add(code);
+      modifiers = (this.kbModifiers | this.mappedKbModifiers | this.customKbModifiers) >>> 0;
+      gesture = st.mouseGestureButtons >>> 0;
+      mouseDx = st.mouseDx;
+      mouseDy = st.mouseDy;
+      mouseWheel = st.mouseWheel;
+      mousePan = st.mousePan;
+    }
+
+    // ── Macro output layer ──
+    buttons = (buttons | macro.buttons) >>> 0;
+    if (macro.buttons & BIT.DPAD_BIT_UP) dpad |= DPAD.UP;
+    if (macro.buttons & BIT.DPAD_BIT_DOWN) dpad |= DPAD.DOWN;
+    if (macro.buttons & BIT.DPAD_BIT_LEFT) dpad |= DPAD.LEFT;
+    if (macro.buttons & BIT.DPAD_BIT_RIGHT) dpad |= DPAD.RIGHT;
+    leftStickX = clampS16(leftStickX + macro.leftX);
+    leftStickY = clampS16(leftStickY + macro.leftY);
+    rightStickX = clampS16(rightStickX + macro.rightX);
+    rightStickY = clampS16(rightStickY + macro.rightY);
+    leftTrigger = Math.max(leftTrigger, macro.leftTrigger);
+    rightTrigger = Math.max(rightTrigger, macro.rightTrigger);
+    for (const code of macro.keys) keys.add(code);
+    modifiers = (modifiers | macro.modifiers) >>> 0;
+    mouseDx = Math.max(-32768, Math.min(32767, mouseDx + macro.mouseDx));
+    mouseDy = Math.max(-32768, Math.min(32767, mouseDy + macro.mouseDy));
+    mouseWheel = Math.max(-32768, Math.min(32767, mouseWheel + macro.mouseWheel));
+    mousePan = Math.max(-32768, Math.min(32767, mousePan + macro.mousePan));
+
+    // ── Blocked outputs ──
+    buttons = (buttons & ~blockMask) >>> 0;
+    dpad &= ~blockDpad;
+    if (blockMask & BIT.LT) leftTrigger = 0;
+    if (blockMask & BIT.RT) rightTrigger = 0;
+    for (const code of blockKeys) {
+      keys.delete(code);
+      if (code >= 0xE0 && code <= 0xE7) modifiers &= ~(1 << (code - 0xE0));
+    }
+    let macroMouse = macro.mouseButtons >>> 0;
+    for (const [raw, hid] of [
+      [BIT.MOUSE_LMB, 1], [BIT.MOUSE_RMB, 2], [BIT.MOUSE_MMB, 4],
+      [BIT.MOUSE_BACK, 8], [BIT.MOUSE_FORWARD, 16],
+    ]) {
+      if (blockMask & raw) {
+        gesture &= ~hid;
+        macroMouse &= ~hid;
+      }
+    }
+
+    // ── Touchpad ──
+    const useMacroTouch = macro.touchActive;
+    let touches = useMacroTouch ? (macro.touches || []) : (this._macroExclusive ? [] : st.touches);
+    let precisionTouchpad = useMacroTouch
+      ? macro.precisionTouchpad
+      : (this._macroExclusive ? null : st.precisionTouchpad);
+    if (!useMacroTouch && precisionTouchpad && !this._hasPrecisionTouchpad()) {
+      precisionTouchpad = null;
+    }
+
+    const gyro = this._macroExclusive ? null : this._gyroOutput;
+    const gyroActive = !!(gyro && gyro.active);
+    return {
+      buttons: buttons >>> 0,
+      dpad: dpad >>> 0,
+      leftStickX,
+      leftStickY,
+      rightStickX,
+      rightStickY,
+      leftTrigger,
+      rightTrigger,
+      keys,
+      modifiers: modifiers >>> 0,
+      mouseButtons: (mouseButtonsFromBits(buttons) | gesture | macroMouse) >>> 0,
+      mouseDx,
+      mouseDy,
+      mouseWheel,
+      mousePan,
+      touches,
+      precisionTouchpad,
+      gyroX: gyroActive ? st.gyroX : 0,
+      gyroY: gyroActive ? st.gyroY : 0,
+      gyroZ: gyroActive ? st.gyroZ : 0,
+      accelX: gyroActive ? st.accelX : 0,
+      accelY: gyroActive ? st.accelY : 0,
+      accelZ: gyroActive ? st.accelZ : 0,
+    };
   }
 
   _hasPrecisionTouchpad() {
     return this.layout.buttons.some((b) => b.isMousepad && b.precisionTouchpad);
+  }
+
+  // ── 按下时阻止其他按键 (mirrors GkViewModel.setKeyBlock) ──
+
+  setKeyBlock(sourceKey, bits, active, restoreOnRelease = true) {
+    const was = this._keyBlocks.get(sourceKey);
+    if (!active || !bits || !bits.length) {
+      if (!was) return;
+      this._keyBlocks.delete(sourceKey);
+      this._afterKeyBlockRemoved(was);
+    } else {
+      const restore = restoreOnRelease !== false;
+      // Outputs already held when the block starts are the only ones allowed
+      // to come back when it ends; presses made during the block are dropped.
+      const held = (bits || []).filter((raw) => this._isRawRequested(raw));
+      if (restore) {
+        for (const raw of held) this._restorableOutputs.add(raw);
+      }
+      this._keyBlocks.set(sourceKey, {
+        bits: bits.slice(),
+        restore,
+        held: new Set(held),
+      });
+    }
+    this._sendFrame();
+  }
+
+  clearKeyBlock(sourceKey) {
+    const was = this._keyBlocks.get(sourceKey);
+    if (!was) return;
+    this._keyBlocks.delete(sourceKey);
+    this._afterKeyBlockRemoved(was);
+    this._sendFrame();
+  }
+
+  clearAllKeyBlocks() {
+    const removed = [...this._keyBlocks.values()];
+    this._keyBlocks.clear();
+    for (const block of removed) this._afterKeyBlockRemoved(block);
+    this._sendFrame();
+  }
+
+  /** 阻止结束时：开始时已按住的输出恢复；阻止期间新按下的保持松开。 */
+  _afterKeyBlockRemoved(removed) {
+    const blocked = this._blockedTokenSet();
+    for (const raw of removed.bits) {
+      if (blocked.has(raw)) continue;
+      if (!this._isRawRequested(raw)) {
+        this._restorableOutputs.delete(raw);
+        continue;
+      }
+      if (!this._restorableOutputs.has(raw)) this._suppressedOutputs.add(raw);
+      this._restorableOutputs.delete(raw);
+    }
+  }
+
+  // ── Macro library (mirrors GkViewModel macro API) ──
+
+  refreshMacros() {
+    this.macros = this.macroRepository.list();
+  }
+
+  refreshMacroListIfVisible() {
+    if (!this.settingsPanel) return;
+    if (this.settingsPanel.classList.contains("hidden")) return;
+    if (this._category !== "macros") return;
+    this._selectCategory("macros", false);
+  }
+
+  macroById(id) {
+    if (!id) return null;
+    return this.macroRepository.load(id);
+  }
+
+  saveMacro(macro) {
+    const saved = this.macroRepository.save(macro);
+    this.refreshMacros();
+    return saved;
+  }
+
+  deleteMacro(id) {
+    this.macroRepository.delete(id);
+    this.refreshMacros();
+  }
+
+  renameMacro(id, name) {
+    const saved = this.macroRepository.rename(id, name);
+    this.refreshMacros();
+    return saved;
+  }
+
+  // ── Macro recording (mirrors MainActivityMacros recording flow) ──
+
+  startMacroRecordingFlow() {
+    if (this._recordMode) return;
+    this.closeSettings();
+    setTimeout(() => {
+      if (this._recordMode) return;
+      this._enterMacroRecordingMode();
+    }, 320);
+  }
+
+  _enterMacroRecordingMode() {
+    if (this._recordMode) return;
+    const button = this.layout.buttons.find((b) => b.isSettings && b.visible !== false);
+    if (!button) {
+      this.openSettings();
+      return;
+    }
+    this._recordOriginalPos = { id: button.id, x: button.x, y: button.y };
+    this._recordMode = true;
+    this.layout.setRecordMode(true);
+    this.layout.recordActive = false;
+    this.layout.render();
+    this._toast(t("macro.recordHint"), 3600);
+  }
+
+  _toggleMacroRecording() {
+    if (!this._recordMode) return;
+    if (!this.macroCapture) {
+      this.macroCapture = new MacroCapture(() => this._macroSample());
+      this.macroCapture.start();
+      this.layout.recordActive = true;
+      this.layout.render();
+      if (this._recordTimer) clearInterval(this._recordTimer);
+      this._recordTimer = setInterval(() => {
+        if (this.macroCapture) this.macroCapture.tick();
+      }, MACRO_SAMPLE_INTERVAL_MS);
+    } else {
+      this._finishMacroRecording();
+    }
+  }
+
+  _finishMacroRecording() {
+    if (!this.macroCapture) return;
+    const macro = this.macroCapture.stop();
+    this.macroCapture = null;
+    if (this._recordTimer) clearInterval(this._recordTimer);
+    this._recordTimer = null;
+    this._recordMode = false;
+    this.layout.recordActive = false;
+    this.layout.setRecordMode(false);
+    // Restore the settings button to its original slot (the dragged position
+    // was only for the recording overlay, like Android's translation reset).
+    if (this._recordOriginalPos) {
+      const original = this.layout.buttons.find((b) => b.id === this._recordOriginalPos.id);
+      if (original) {
+        original.x = this._recordOriginalPos.x;
+        original.y = this._recordOriginalPos.y;
+      }
+      this._recordOriginalPos = null;
+    }
+    this.layout.render();
+
+    this._category = "macros";
+    this.openSettings();
+    setTimeout(() => {
+      if (!macro || macro.durationMs < MACRO_MIN_DURATION_MS) {
+        this._toast(t("macro.tooShort"));
+        return;
+      }
+      if (this.settingsPanel.classList.contains("hidden") || this._category !== "macros") return;
+      showMacroSaveDialog(this, macro, {
+        onSaved: () => this.refreshMacroListIfVisible(),
+      });
+    }, 340);
+  }
+
+  /** Final output snapshot consumed by MacroCapture (12ms cadence). */
+  _macroSample() {
+    const eff = this._recomputeEffective();
+    return {
+      buttons: eff.buttons >>> 0,
+      dpad: eff.dpad >>> 0,
+      leftStickX: eff.leftStickX | 0,
+      leftStickY: eff.leftStickY | 0,
+      rightStickX: eff.rightStickX | 0,
+      rightStickY: eff.rightStickY | 0,
+      leftTrigger: eff.leftTrigger | 0,
+      rightTrigger: eff.rightTrigger | 0,
+      keys: eff.keys,
+      modifiers: eff.modifiers >>> 0,
+      mouseButtons: eff.mouseButtons >>> 0,
+      touches: eff.touches,
+      precisionTouchpad: eff.precisionTouchpad,
+    };
+  }
+
+  // ── Macro playback (mirrors GkViewModel.playMacro) ──
+
+  _onMacroButtonDown(b) {
+    if (this._macroExclusive) return;
+    const macro = this.macroById(b.macroId);
+    if (!macro) {
+      this._toast(t("macro.notFound"));
+      return;
+    }
+    this.haptics.buttonPulse(true);
+    if (b.macroLongPress) {
+      this.playMacro(b.macroId, {
+        loop: !!b.macroLoop,
+        exclusive: !!b.macroExclusive,
+        sourceKey: "macro:" + b.id,
+      });
+    }
+  }
+
+  _onMacroButtonUp(b, cancelled = false) {
+    this.haptics.buttonPulse(false);
+    if (b.macroLongPress) {
+      this.stopMacro("macro:" + b.id);
+      return;
+    }
+    if (cancelled || this._macroExclusive) return;
+    const macro = this.macroById(b.macroId);
+    if (!macro) {
+      this._toast(t("macro.notFound"));
+      return;
+    }
+    this.playMacro(b.macroId, {
+      loop: false,
+      exclusive: !!b.macroExclusive,
+      sourceKey: "macro:" + b.id,
+    });
+  }
+
+  playMacro(macroId, { loop = false, exclusive = false, sourceKey = "macro" } = {}) {
+    const macro = this.macroById(macroId);
+    if (!macro) return false;
+    this.stopAllMacros();
+    const safe = normalizeMacro(macro);
+    this._macroSourceKey = sourceKey;
+    if (exclusive) {
+      this._macroExclusive = true;
+      this._releaseNonMacroInputsForExclusive();
+    }
+    const token = ++this._macroToken;
+    this.macroOut.playing = true;
+
+    // One timer at a time: each tick applies every event that is due, then
+    // schedules the next one. A recording can hold thousands of 12ms samples,
+    // so one setTimeout per event would be far too expensive.
+    const scheduleCycle = () => {
+      if (token !== this._macroToken) return;
+      const start = performance.now();
+      let index = 0;
+      const pump = () => {
+        if (token !== this._macroToken) return;
+        const now = performance.now();
+        let applied = false;
+        while (index < safe.events.length && safe.events[index].timeMs <= now - start + 0.5) {
+          this._applyMacroEvent(safe.events[index], false);
+          index++;
+          applied = true;
+        }
+        if (applied) this._sendFrame();
+        if (token !== this._macroToken) return;
+        if (index < safe.events.length) {
+          const delay = Math.max(1, safe.events[index].timeMs - (performance.now() - start));
+          this._macroTimers = [setTimeout(pump, delay)];
+          return;
+        }
+        const tail = Math.max(0, safe.durationMs - (performance.now() - start));
+        this._macroTimers = [setTimeout(() => {
+          if (token !== this._macroToken) return;
+          if (loop) {
+            this._macroTimers = [];
+            this._releaseMacroOutputs();
+            this._sendFrame();
+            scheduleCycle();
+          } else {
+            this._finishMacroPlayback(token);
+          }
+        }, tail)];
+      };
+      pump();
+    };
+    scheduleCycle();
+    this._sendFrame();
+    return true;
+  }
+
+  stopMacro(sourceKey) {
+    if (this._macroSourceKey !== sourceKey) return;
+    this.stopAllMacros();
+  }
+
+  stopAllMacros() {
+    this._macroToken++;
+    this._clearMacroTimers();
+    this._releaseMacroOutputs();
+    this._macroExclusive = false;
+    this.macroOut.playing = false;
+    this._macroSourceKey = null;
+    this._sendFrame();
+  }
+
+  _finishMacroPlayback(token) {
+    if (token !== this._macroToken) return;
+    this._clearMacroTimers();
+    this._releaseMacroOutputs();
+    this._macroExclusive = false;
+    this.macroOut.playing = false;
+    this._macroSourceKey = null;
+    this._sendFrame();
+  }
+
+  _clearMacroTimers() {
+    for (const timer of this._macroTimers) clearTimeout(timer);
+    this._macroTimers = [];
+  }
+
+  _applyMacroEvent(event, send = true) {
+    const m = this.macroOut;
+    switch (event.type) {
+      case MACRO_EVENT_TYPE.BUTTON:
+        m.buttons = (event.pressed
+          ? (m.buttons | event.code)
+          : (m.buttons & ~event.code)) >>> 0;
+        break;
+      case MACRO_EVENT_TYPE.KEY: {
+        const code = event.code | 0;
+        if (code >= 0xE0 && code <= 0xE7) {
+          const bit = 1 << (code - 0xE0);
+          m.modifiers = (event.pressed ? (m.modifiers | bit) : (m.modifiers & ~bit)) >>> 0;
+        } else if (event.pressed) {
+          m.keys.add(code);
+        } else {
+          m.keys.delete(code);
+        }
+        break;
+      }
+      case MACRO_EVENT_TYPE.STICK:
+        if (event.code === 0) { m.leftX = clampS16(event.x); m.leftY = clampS16(event.y); }
+        else { m.rightX = clampS16(event.x); m.rightY = clampS16(event.y); }
+        break;
+      case MACRO_EVENT_TYPE.TRIGGER: {
+        const value = Math.max(0, Math.min(255, event.value | 0));
+        if (event.code === 0) m.leftTrigger = value;
+        else m.rightTrigger = value;
+        break;
+      }
+      case MACRO_EVENT_TYPE.MOUSE_BUTTON:
+        m.mouseButtons = (event.pressed
+          ? (m.mouseButtons | (event.code & 0x1f))
+          : (m.mouseButtons & ~event.code)) >>> 0;
+        break;
+      case MACRO_EVENT_TYPE.MOUSE_MOVE:
+        m.mouseDx += event.dx | 0;
+        m.mouseDy += event.dy | 0;
+        m.mouseWheel += event.wheel | 0;
+        m.mousePan += event.pan | 0;
+        break;
+      case MACRO_EVENT_TYPE.TOUCHPAD:
+        m.touchActive = true;
+        if (event.precision) {
+          m.precisionTouchpad = {
+            contacts: (event.contacts || []).map((c) => ({ id: c.id, x: c.x, y: c.y })),
+            buttons: (event.precisionButtons >>> 0) & 0x1f,
+          };
+          m.touches = [];
+        } else {
+          m.precisionTouchpad = null;
+          m.touches = (event.contacts || []).map((c) => ({ id: c.id, x: c.x, y: c.y, active: true }));
+        }
+        break;
+      default:
+        break;
+    }
+    if (send) this._sendFrame();
+  }
+
+  _releaseMacroOutputs() {
+    const m = this.macroOut;
+    m.buttons = 0;
+    m.leftX = 0;
+    m.leftY = 0;
+    m.rightX = 0;
+    m.rightY = 0;
+    m.leftTrigger = 0;
+    m.rightTrigger = 0;
+    m.mouseButtons = 0;
+    m.keys.clear();
+    m.modifiers = 0;
+    m.touchActive = false;
+    m.touches = null;
+    m.precisionTouchpad = null;
+    this._clearMacroMouseDeltas();
+  }
+
+  /** Clears every non-macro source when exclusive playback starts. */
+  _releaseNonMacroInputsForExclusive() {
+    const st = this.state;
+    st._touchButtons = 0;
+    st._physicalButtons = 0;
+    st._customBits = 0;
+    st._touchDpad = 0;
+    st._physicalDpad = 0;
+    st.leftStickX = 0;
+    st.leftStickY = 0;
+    st.rightStickX = 0;
+    st.rightStickY = 0;
+    st.leftTrigger = 0;
+    st.rightTrigger = 0;
+    st.touches = [];
+    st.precisionTouchpad = null;
+    st.mouseGestureButtons = 0;
+    st.clearMouseDeltas();
+    st.recomputeButtons();
+    this.kbKeys.clear();
+    this.customKbKeys.clear();
+    this.mappedKbKeys.clear();
+    this.kbModifiers = 0;
+    this.customKbModifiers = 0;
+    this.mappedKbModifiers = 0;
+    for (const combo of this._comboStates.values()) {
+      for (const timer of combo.timers) clearTimeout(timer);
+    }
+    this._comboStates.clear();
+    for (const source of this._physSources.values()) {
+      for (const timer of source.timers) clearTimeout(timer);
+    }
+    this._physSources.clear();
+    this._physMouseVec = { x: 0, y: 0 };
+    this._gyroPhysicalHeld = false;
+    this._gyroTouchHeld = false;
   }
 
   // ── Physical controller forwarding (Gamepad API) ──
@@ -751,7 +1492,7 @@ class App {
       this._physMouseVec = { x: 0, y: 0 };
       this._gyroPhysicalHeld = false;
     };
-    if (!this.settings.physical.forward) {
+    if (!this.settings.physical.forward || this._macroExclusive) {
       clearAll();
       return;
     }
@@ -1066,6 +1807,7 @@ class App {
     const cats = [
       ["connection", t("nav.connection")],
       ["presets", t("nav.layout")],
+      ["macros", t("nav.macros")],
       ["physical", t("nav.physical")],
       ["vibration", t("nav.vibration")],
       ["gyro", t("nav.gyro")],
@@ -1271,15 +2013,48 @@ class App {
   }
 
   exportCurrentPreset() {
-    this._exportJson(this.activePreset + ".json", this.presets[this.activePreset]);
+    const preset = this.layout.serialize();
+    // Embed the macros referenced by this layout (mirrors toJsonWithMacros).
+    const ids = [];
+    const seen = new Set();
+    for (const b of preset.buttons || []) {
+      if (!b || !b.isMacro || !b.macroId || seen.has(b.macroId)) continue;
+      seen.add(b.macroId);
+      ids.push(b.macroId);
+    }
+    const macros = ids
+      .map((id) => this.macroRepository.load(id))
+      .filter(Boolean)
+      .map((m) => macroToJsonObject(m));
+    const out = JSON.parse(JSON.stringify(preset));
+    if (macros.length) out.macros = macros;
+    this._exportJson(this.activePreset + ".json", out);
   }
 
   async importPresetFromFile(file) {
     try {
       const text = await file.text();
       const obj = JSON.parse(text);
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("invalid layout");
+      const embedded = Array.isArray(obj.macros) ? obj.macros.slice() : [];
+      delete obj.macros;
       const nn = await showInput(t("presets.importTitle"), { hint: t("presets.inputName"), prefill: file.name.replace(/\.json$/, "") });
       if (!nn) return false;
+      if (embedded.length) {
+        const importThem = await showConfirm(
+          t("macro.importLayoutTitle"),
+          t("macro.importLayoutPrompt", embedded.length),
+          { positiveText: t("macro.importAction"), negativeText: t("macro.skipAction") }
+        );
+        if (importThem) {
+          const pairs = this.macroRepository.importMacros(embedded);
+          const remap = new Map(pairs.map((p) => [p.oldId, p.macro.id]));
+          for (const b of obj.buttons || []) {
+            if (b && b.isMacro && b.macroId && remap.has(b.macroId)) b.macroId = remap.get(b.macroId);
+          }
+          this.refreshMacros();
+        }
+      }
       this.presets[nn] = obj;
       savePresets(this.presets);
       this._loadPreset(nn);
@@ -1313,7 +2088,8 @@ class App {
       if (id === "btnSettings") continue;
       if (getControl(id)?.isKeyboard) groups[2][1].push(id);
       else if (id === "mousepad" || id.startsWith("btnMouse")) groups[1][1].push(id);
-      else if (id === "btnCustomCircle" || id === "btnCustomRect" || id === "customKeypad") groups[3][1].push(id);
+      else if (id === "btnCustomCircle" || id === "btnCustomRect" || id === "customKeypad" ||
+               id === "btnMacroCircle" || id === "btnMacroRect") groups[3][1].push(id);
       else groups[0][1].push(id);
     }
 
@@ -1369,6 +2145,13 @@ class App {
       raw.isCustom = true;
       raw.customText = (await showInput(t("app.customTextTitle"), { hint: t("app.customTextHint"), prefill: CUSTOM_BUTTON_DEFAULT_TEXT })) || CUSTOM_BUTTON_DEFAULT_TEXT;
       raw.customBits = [];
+    }
+    if (baseId === "btnMacroCircle" || baseId === "btnMacroRect") {
+      raw.isCustom = true;
+      raw.isMacro = true;
+      raw.customText = t("macro.buttonDefaultText");
+      raw.customBits = [];
+      raw.roundShape = baseId === "btnMacroCircle";
     }
     if (baseId === "customKeypad") {
       raw.isKeypad = true;

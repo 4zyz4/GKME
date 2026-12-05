@@ -70,6 +70,16 @@ const DEFAULTS = {
   travelDistance: 10,
   autoHold: false,
   gyroActivate: false,
+  // 按下时阻止其他按键 (ButtonPosition.blockKeysEnabled / blockedBits).
+  blockKeysEnabled: false,
+  blockedBits: null,
+  blockRestoreOnRelease: true,
+  // Macro button (ButtonPosition.isMacro ...).
+  isMacro: false,
+  macroId: null,
+  macroLongPress: false,
+  macroLoop: false,
+  macroExclusive: false,
   // Mousepad (mirrors ButtonPosition + MouseGestureAction defaults).
   mouseSensitivity: 1,
   mouseAcceleration: null,
@@ -111,6 +121,7 @@ export function normalizeButton(raw) {
   if (c && c.isKeyboard) { b.isKeyboard = true; b.keyCode = c.keyCode; }
   if (c && c.isKeypad) b.isKeypad = true;
   if (c && c.isCustom) b.isCustom = true;
+  if (c && c.isMacro) b.isMacro = true;
   if (c && c.isTrigger) b.isTrigger = true;
   if (c && c.isJoystick) { b.isJoystick = true; b.axis = c.axis; }
   if (c && c.isTouchpad) b.isTouchpad = true;
@@ -119,7 +130,9 @@ export function normalizeButton(raw) {
   if (c && c.isDpad) b.isDpad = true;
   if (c && c.isSettings) b.isSettings = true;
   if (b.isCustom && !b.customBits) b.customBits = [];
-  if (b.isCustom && b.customText == null) b.customText = CUSTOM_BUTTON_DEFAULT_TEXT;
+  if (b.isCustom && b.customText == null) {
+    b.customText = b.isMacro ? t("macro.buttonDefaultText") : CUSTOM_BUTTON_DEFAULT_TEXT;
+  }
   return b;
 }
 
@@ -214,6 +227,7 @@ const ROUND_IDS = new Set([
   "btnA", "btnB", "btnX", "btnY",
   "btnDpadUp", "btnDpadDown", "btnDpadLeft", "btnDpadRight",
   "btnHome", "btnSelect", "btnMenu", "btnLS", "btnRS", "btnShare", "btnMic",
+  "btnMacroCircle",
 ]);
 
 function isCircleButton(id) {
@@ -349,6 +363,10 @@ export class GamepadLayout {
     this.displayMode = "XBOX";
     this.appearance = JSON.parse(JSON.stringify(DEFAULT_APPEARANCE));
     this.editMode = false;
+    // Macro recording mode: the settings button becomes a draggable record
+    // button (tapping toggles recording), mirroring enterMacroRecordingMode.
+    this.recordMode = false;
+    this.recordActive = false;
     // Primary selection plus the full multi-selection set (marquee / group
     // drag). Mirrors GamepadLayout._selectedButtonIds.
     this._selectedIds = new Set();
@@ -576,8 +594,15 @@ export class GamepadLayout {
         if (b.swipeTrigger) o.swipeTrigger = true;
         if (b.isCustom) {
           o.isCustom = true;
-          o.customText = b.customText || CUSTOM_BUTTON_DEFAULT_TEXT;
+          o.customText = b.customText || (b.isMacro ? t("macro.buttonDefaultText") : CUSTOM_BUTTON_DEFAULT_TEXT);
           o.customBits = b.customBits || [];
+        }
+        if (b.isMacro) {
+          o.isMacro = true;
+          if (b.macroId) o.macroId = b.macroId;
+          if (b.macroLongPress) o.macroLongPress = true;
+          if (b.macroLoop) o.macroLoop = true;
+          if (b.macroExclusive) o.macroExclusive = true;
         }
         if (b.comboTiming && b.comboTiming !== "SIMULTANEOUS") o.comboTiming = b.comboTiming;
         if (b.comboIntervalMs !== 16) o.comboIntervalMs = b.comboIntervalMs;
@@ -643,6 +668,9 @@ export class GamepadLayout {
         if (b.centerSize >= 0) o.centerSize = Math.max(CENTER_SIZE_MIN, Math.min(CENTER_SIZE_MAX, Math.round(b.centerSize)));
         if (b.gyroActivate) o.gyroActivate = true;
         if (b.autoHold) o.autoHold = true;
+        if (b.blockKeysEnabled) o.blockKeysEnabled = true;
+        if (Array.isArray(b.blockedBits) && b.blockedBits.length) o.blockedBits = b.blockedBits.slice();
+        if (b.blockRestoreOnRelease === false) o.blockRestoreOnRelease = false;
         return o;
       }),
     };
@@ -745,10 +773,18 @@ export class GamepadLayout {
   enterEditMode() {
     this._snapshot = this.serialize();
     this.editMode = true;
+    this.recordMode = false;
     this.selectedId = null;
     this._adjustingFollowArea = false;
     this._resetEditGestures();
     this._resetGrid();
+    this.render();
+  }
+
+  /** Turns the settings button into the macro record button. */
+  setRecordMode(on) {
+    if (this.recordMode === on) return;
+    this.recordMode = !!on;
     this.render();
   }
 
@@ -1168,6 +1204,14 @@ export class GamepadLayout {
       ctx.fill();
     }
 
+    // Macro recording: tint the settings button red (MACRO_RECORD_BUTTON_TINT)
+    // and turn its icon into a record dot.
+    if (this.recordMode && baseId(b.id) === "btnSettings") {
+      ctx.fillStyle = this.recordActive ? "rgba(255,59,48,0.42)" : "rgba(255,59,48,0.20)";
+      this._shape(round, w, h, radius);
+      ctx.fill();
+    }
+
     if (app.btnOutlineWidth > 0) {
       ctx.strokeStyle = active ? highlightColor(app.btnOutlineColor, 0.3) : app.btnOutlineColor;
       ctx.lineWidth = this._outlineW(app.btnOutlineWidth);
@@ -1187,6 +1231,15 @@ export class GamepadLayout {
 
     // Settings gear: ImageButton with 8dp padding + CENTER_INSIDE (not adaptive content).
     if (baseId(b.id) === "btnSettings") {
+      if (this.recordMode) {
+        // ic_record_dot: a solid red disc centred in the button.
+        const r = Math.max(2, Math.min(w, h) * 0.19);
+        ctx.fillStyle = "#FF3B30";
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
       const bw = Math.max(1, w - 16);
       const bh = Math.max(1, h - 16);
       const md = Math.min(bw, bh, 24);
@@ -2119,7 +2172,22 @@ export class GamepadLayout {
     this._capturePointer(e);
 
     if (b.isSettings) {
+      if (this.recordMode) {
+        this._pointers.set(e.pointerId, {
+          id: b.id, kind: "record", b,
+          startPx: px, startPy: py, startX: b.x, startY: b.y, moved: false,
+        });
+        return;
+      }
       this.cb.onOpenSettings && this.cb.onOpenSettings();
+      return;
+    }
+
+    if (b.isMacro) {
+      this._pointers.set(e.pointerId, { id: b.id, kind: "macro", b });
+      this.controlActive.set(b.id, true);
+      this.cb.onMacroDown && this.cb.onMacroDown(b);
+      this.render();
       return;
     }
 
@@ -2202,6 +2270,21 @@ export class GamepadLayout {
     const info = this._pointers.get(e.pointerId);
     if (!info) return;
     const { px, py } = this._pos(e);
+    if (info.kind === "record") {
+      const dxPx = px - info.startPx;
+      const dyPx = py - info.startPy;
+      if (!info.moved && Math.hypot(dxPx, dyPx) > 8) info.moved = true;
+      if (info.moved) {
+        const cell = this._layout.cell || 1;
+        const maxX = Math.max(0, this.cols - onScreenGridSize(info.b)[0]);
+        const maxY = Math.max(0, (this._layout.rows || 0) - onScreenGridSize(info.b)[1]);
+        info.b.x = Math.max(0, Math.min(maxX, Math.round(info.startX + dxPx / cell)));
+        info.b.y = Math.max(0, Math.min(maxY, Math.round(info.startY + dyPx / cell)));
+        this.render();
+      }
+      return;
+    }
+    if (info.kind === "macro") return;
     if (info.kind === "stick") {
       // Cancel a pending double-tap if the finger moved too far.
       if (info.b._tapTime && Math.hypot(px - info.b._tapX, py - info.b._tapY) > 30) {
@@ -2232,6 +2315,18 @@ export class GamepadLayout {
     const info = this._pointers.get(e.pointerId);
     if (!info) return;
     this._pointers.delete(e.pointerId);
+
+    if (info.kind === "record") {
+      if (!info.moved && e.type !== "pointercancel") this.cb.onRecordToggle && this.cb.onRecordToggle();
+      this.render();
+      return;
+    }
+    if (info.kind === "macro") {
+      this.controlActive.set(info.b.id, false);
+      this.cb.onMacroUp && this.cb.onMacroUp(info.b, e.type === "pointercancel");
+      this.render();
+      return;
+    }
 
     if (info.kind === "mousepad") {
       if (info.b.precisionTouchpad) {

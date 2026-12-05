@@ -144,6 +144,8 @@ export const CONTROLS = {
   customKeypad: { name: "自定义按键盘", isKeypad: true, lockAspect: true },
   btnCustomCircle: { name: "自定义(圆)", isCustom: true, lockAspect: true },
   btnCustomRect: { name: "自定义(方)", isCustom: true, lockAspect: false },
+  btnMacroCircle: { name: "宏按键(圆)", isCustom: true, isMacro: true, lockAspect: true },
+  btnMacroRect: { name: "宏按键(方)", isCustom: true, isMacro: true, lockAspect: false },
   btnSettings: { name: "设置", isSettings: true, lockAspect: true },
   // ── Mouse (mirrors MainActivityControls.CTRL_ENTRIES) ──
   mousepad: { name: "触摸板（鼠标）", isMousepad: true, lockAspect: false },
@@ -240,6 +242,7 @@ export const DEFAULT_SIZE = {
   rightJoystick: [17, 17],
   dpadPad: [17, 17],
   customKeypad: [17, 17],
+  btnMacroRect: [14, 8],
   btnLB: [14, 8],
   btnRB: [14, 8],
   btnLT: [14, 8],
@@ -351,7 +354,7 @@ const BUTTON_IDS = new Set([
 
 export function isButtonId(id) {
   const b = baseId(id);
-  return BUTTON_IDS.has(b) || b.startsWith("btnCustom");
+  return BUTTON_IDS.has(b) || b.startsWith("btnCustom") || b.startsWith("btnMacro");
 }
 
 export function isSettingsId(id) {
@@ -386,6 +389,8 @@ const CONTROL_NAME_KEYS = {
   customKeypad: "control.customKeypad",
   btnCustomCircle: "control.customCircle",
   btnCustomRect: "control.customRect",
+  btnMacroCircle: "macro.buttonCircle",
+  btnMacroRect: "macro.buttonRect",
   btnSettings: "control.settings",
   mousepad: "control.mousepad",
   btnMouseLMB: "control.mouseLeftButton",

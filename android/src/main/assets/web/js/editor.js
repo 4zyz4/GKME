@@ -9,6 +9,7 @@ import { el } from "./dom.js";
 import { viewportToLocal, elementLocalRect, localViewport } from "./orientation.js";
 import { showConfirm } from "./dialog.js";
 import { showOutputPicker } from "./picker.js";
+import { showMacroPicker } from "./macro-page.js";
 import {
   baseId, getControl, isKeypadId, bitName,
   controlDisplayName, isButtonId, isSettingsId, DOUBLE_CLICK_IDS, JOYSTICK_IDS,
@@ -274,6 +275,7 @@ export class LayoutEditor {
     layout.buttons = layout.buttons.filter((b) => !ids.includes(b.id));
     layout.deselectButton();
     layout.render();
+    this.app.clearAllKeyBlocks();
     this.app._positionStatus();
     this.clearParams();
   }
@@ -403,12 +405,14 @@ export class LayoutEditor {
     return { el: wrap, set: (v) => commit(v, false) };
   }
 
-  _check(label, checked, onChange) {
+  _check(label, checked, onChange, enabled = true) {
     const row = el("div", { class: "editcheck" });
     const txt = el("span", { class: "editchecklabel", text: label });
     const sw = el("label", { class: "switch" });
     const input = el("input", { type: "checkbox" });
     input.checked = !!checked;
+    input.disabled = !enabled;
+    if (!enabled) row.style.opacity = "0.45";
     const sl = el("span", { class: "slider" });
     input.addEventListener("change", () => onChange(input.checked));
     sw.append(input, sl);
@@ -814,9 +818,16 @@ export class LayoutEditor {
       this._buildTriggerParams(button);
     }
 
-    // ── Custom button ──
-    if (button.isCustom) {
+    // ── Custom button / macro button ──
+    if (button.isMacro) {
+      this._buildMacroParams(button);
+    } else if (button.isCustom) {
       this._buildCustomParams(button);
+    }
+
+    // ── 按下时阻止其他按键 (custom & macro buttons) ──
+    if (button.isCustom) {
+      this._buildBlockKeysParams(button);
     }
 
     // ── Delete ──
@@ -833,6 +844,7 @@ export class LayoutEditor {
     layout.buttons = layout.buttons.filter((b) => b.id !== id);
     layout.selectedId = null;
     layout.render();
+    this.app.clearAllKeyBlocks();
     this.app._positionStatus();
     this.clearParams();
   }
@@ -1006,6 +1018,75 @@ export class LayoutEditor {
         this.params.append(this._hint(t("editor.fastResponseHint")));
       }
     }
+  }
+
+  _buildMacroParams(button) {
+    const id = button.id;
+    this.params.append(
+      this._text(t("editor.displayText"), button.customText || t("macro.buttonDefaultText"), (v) => this._update(id, { customText: v || t("macro.buttonDefaultText") }))
+    );
+    this.params.append(this._section(t("macro.macro")));
+    const current = button.macroId ? this.app.macroById(button.macroId) : null;
+    this.params.append(
+      el("div", {
+        class: "edithint macromacroname",
+        text: current ? current.name : t("macro.noneSelected"),
+      })
+    );
+    this.params.append(
+      this._btnRow([[
+        t("macro.selectTitle"),
+        () => showMacroPicker(this.app, button.macroId, (macroId) => {
+          this._update(id, { macroId });
+          this.showParams(this._current);
+        }),
+      ]])
+    );
+    this.params.append(
+      this._check(t("macro.exclusive"), button.macroExclusive, (v) => this._update(id, { macroExclusive: v }))
+    );
+    this.params.append(this._hint(t("macro.exclusiveHint")));
+    this.params.append(
+      this._check(t("macro.longPress"), button.macroLongPress, (v) => {
+        this._update(id, { macroLongPress: v, macroLoop: v ? button.macroLoop : false });
+        this.showParams(this._current);
+      })
+    );
+    this.params.append(this._hint(t("macro.longPressHint")));
+    this.params.append(
+      this._check(
+        t("macro.loop"),
+        button.macroLongPress && button.macroLoop,
+        (v) => this._update(id, { macroLoop: v && button.macroLongPress }),
+        button.macroLongPress
+      )
+    );
+    this.params.append(this._hint(t("macro.loopHint")));
+  }
+
+  _buildBlockKeysParams(button) {
+    const id = button.id;
+    this.params.append(
+      this._check(t("editor.blockKeysOnPress"), button.blockKeysEnabled, (v) => {
+        this._update(id, { blockKeysEnabled: v });
+        this.showParams(this._current);
+      })
+    );
+    this.params.append(this._hint(t("editor.blockKeysHint")));
+    if (!button.blockKeysEnabled) return;
+    this.params.append(
+      this._check(t("editor.blockRestoreOnRelease"), button.blockRestoreOnRelease !== false, (v) => {
+        this._update(id, { blockRestoreOnRelease: v });
+      })
+    );
+    this.params.append(this._hint(t("editor.blockRestoreOnReleaseHint")));
+    this.params.append(this._section(t("editor.blockedKeys")));
+    this.params.append(
+      this._bitsEditor((button.blockedBits || []).slice(), (newBits) => {
+        this._update(id, { blockedBits: newBits });
+        this.showParams(this._current);
+      })
+    );
   }
 
   _buildCustomParams(button) {

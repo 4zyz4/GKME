@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, savePresets, APP_VERSION } from "./state.js";
 import { connectedGamepads, deviceMotorCount, gamepadActuator } from "./haptics.js";
 import { t, LANGUAGES, getLanguage, setLanguage } from "./i18n.js";
 import { GYRO_ORIENTATION } from "./gyro.js";
+import { buildMacrosPage } from "./macro-page.js";
 
 function ensureAppearance(app) {
   if (!app.settings.appearance) {
@@ -108,6 +109,10 @@ export const PAGES = {
       root.appendChild(grid);
     };
     build();
+  },
+
+  macros(app, root) {
+    buildMacrosPage(app, root);
   },
 
   physical(app, root) {

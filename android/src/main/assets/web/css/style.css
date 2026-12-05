@@ -1005,3 +1005,125 @@ html.force-landscape body {
   .settingcontrol input[type="text"], .settingcontrol select { min-width: 96px; }
   .sliderwrap input[type="range"] { width: 100px; }
 }
+
+/* ── Transition polish (mirrors the Android overlay/dialog animators) ── */
+@keyframes gkmeDialogIn {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes gkmeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes gkmePanelIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal, .dlgov { animation: gkmeFadeIn 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.modalbox, .dlgbox { animation: gkmeDialogIn 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+#editpanel.show { animation: gkmePanelIn 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+#globalsettings:not(.hidden) { animation: gkmeFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ── Macro library page ── */
+.macrolist { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.macrocard { background: var(--surface); padding: 10px 12px; }
+.macrocarname { font-size: 14px; font-weight: 500; color: var(--text); }
+.macrocardinfo { color: var(--text-dim); font-size: 12px; margin: 3px 0 8px; }
+.macrocaractions { display: flex; flex-wrap: wrap; gap: 6px; }
+.macroaction {
+  height: 36px;
+  padding: 0 12px;
+  background: var(--chip);
+  color: var(--text);
+  border: none;
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+}
+.macroaction:active { background: var(--chip-selected); }
+.macroaction.primary { background: var(--accent-dim); }
+.macroempty { text-align: center; color: var(--text-dim); font-size: 13px; padding: 24px 0; }
+
+/* ── Macro detail overlay (preview / trim) ── */
+.macrodetailov {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  background: rgba(0, 0, 0, 0.90);
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.macrodetailov.show { opacity: 1; }
+.macrodetailshell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transform: translateY(24px);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.macrodetailshell.show { transform: translateY(0); }
+.macrodetailside {
+  width: 120px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: rgba(18, 18, 18, 0.96);
+  padding: max(16px, env(safe-area-inset-top)) 0 0;
+  overflow: hidden;
+}
+.macrodetailmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 12px;
+}
+.macrodetailtitle {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.macrodetaildivider { height: 1px; background: var(--surface-2); margin: 10px 0; }
+.macrodetailscroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 20px; touch-action: pan-y; }
+.macrodetailhost { display: flex; flex-direction: column; }
+.macrodetailcard { background: var(--surface); padding: 10px 12px; margin-bottom: 8px; }
+.macrodetailcardtitle { font-size: 14px; font-weight: 500; color: var(--text); }
+.macrohint { color: var(--text-dim); font-size: 11px; line-height: 1.55; padding-top: 4px; }
+.macropreviewcanvas { display: block; width: 100%; height: 190px; margin-top: 6px; touch-action: none; }
+.macropreviewtrim { height: 200px; }
+.macrotrimrange { font-family: "Consolas", "Courier New", monospace; font-size: 12px; color: var(--text); padding-top: 8px; }
+.macrotrimactions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.macrosummaryrow { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.macrosummarylabel { font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.macrosummaryvalue { font-family: "Consolas", "Courier New", monospace; font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+/* ── Macro picker / editor ── */
+.macropickerlist { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.macropickeritem {
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--chip);
+  color: var(--text);
+  border: none;
+  border-radius: 0;
+  text-align: left;
+  font-size: 14px;
+  font-family: inherit;
+}
+.macropickeritem.on { background: var(--chip-selected); }
+.macromacroname {
+  background: var(--surface-2);
+  padding: 6px 8px;
+  margin: 0 0 6px;
+  font-family: inherit;
+}
+.macrosavedlg .dlginput { margin-top: 0; }
+.macroadlgbtnrow { flex-wrap: wrap; }
