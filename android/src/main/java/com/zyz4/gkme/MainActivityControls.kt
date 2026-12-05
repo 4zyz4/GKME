@@ -1812,7 +1812,7 @@ internal fun MainActivity.updateButtonLabels(mode: DisplayMode) {
 
     // Re-apply custom appearance after label updates
     a.gamepadLayout.applyAppearance(a.viewModel.settings.value)
-    if (a.inSettings && a.currentSettingsCategory == 2) {
+    if (a.inSettings && a.currentSettingsCategory == 3) {
         a.findViewById<View>(R.id.previewContainer)?.post {
             a.updateAppearancePreview()
         }

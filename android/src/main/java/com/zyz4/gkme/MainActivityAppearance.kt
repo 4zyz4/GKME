@@ -715,7 +715,7 @@ internal fun MainActivity.syncAppearanceUI() {
     a.findViewById<SeekBar>(R.id.seekPadTriggerOutlineWidth).progress = dpadPadAppearance.dpadPadTriggerOutlineWidth
     a.findViewById<TextView>(R.id.tvPadTriggerOutlineWidth).text = getString(R.string.i18n_trigger_area_outline_width_0, dpadPadAppearance.dpadPadTriggerOutlineWidth)
 
-    if (a.currentSettingsCategory == 2) a.updateAppearancePreview()
+    if (a.currentSettingsCategory == 3) a.updateAppearancePreview()
 }
 
 // ── Preview (snapshot of actual gamepad layout) ──

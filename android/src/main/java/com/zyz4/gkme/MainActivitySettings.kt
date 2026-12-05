@@ -97,14 +97,15 @@ internal const val CATEGORY_SWITCH_DURATION = 150L
 internal const val PAGE_SWITCH_OFFSET_DP = 24f
 
 private val SETTINGS_PAGES = listOf(
-    R.id.pageConnection, R.id.pagePresets, R.id.pageAppearance, R.id.pagePhysicalController,
-    R.id.pageVibration, R.id.pageGyro, R.id.pageAudio, R.id.pageMacros, R.id.pageMisc, R.id.pageAbout
+    R.id.pageConnection, R.id.pagePresets, R.id.pageMacros, R.id.pageAppearance,
+    R.id.pagePhysicalController, R.id.pageVibration, R.id.pageAudio, R.id.pageGyro,
+    R.id.pageMisc, R.id.pageAbout
 )
 
 private val SETTINGS_CATEGORY_BUTTONS = listOf(
-    R.id.btnCategoryConnection, R.id.btnCategoryPresets, R.id.btnCategoryAppearance,
-    R.id.btnCategoryPhysicalController, R.id.btnCategoryVibration, R.id.btnCategoryGyro,
-    R.id.btnCategoryAudio, R.id.btnCategoryMacros, R.id.btnCategoryMisc, R.id.btnCategoryAbout
+    R.id.btnCategoryConnection, R.id.btnCategoryPresets, R.id.btnCategoryMacros,
+    R.id.btnCategoryAppearance, R.id.btnCategoryPhysicalController, R.id.btnCategoryVibration,
+    R.id.btnCategoryAudio, R.id.btnCategoryGyro, R.id.btnCategoryMisc, R.id.btnCategoryAbout
 )
 
 internal fun easeOutQuint(): Interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
@@ -177,7 +178,7 @@ internal fun MainActivity.hideSettings() {
         panel.visibility = View.GONE
         a.externalMouseController.updateCapture()
     }
-    if (a.currentSettingsCategory == 2) {
+    if (a.currentSettingsCategory == 3) {
         val gl = a.gamepadLayout
         val vto = gl.viewTreeObserver
         if (vto.isAlive) {
@@ -296,12 +297,12 @@ internal fun MainActivity.selectSettingsCategory(index: Int, animate: Boolean = 
         a.animateSidebarItem(btn, i == index, animate && previous != index)
     }
     a.vibrationPollingJob?.cancel()
-    if (index == 2) {
+    if (index == 3) {
         a.findViewById<View>(R.id.previewContainer).post {
             a.updateAppearancePreview()
         }
     }
-    if (index == 4) {
+    if (index == 5) {
         a.vibrationPollingJob = a.lifecycleScope.launch {
             while (true) {
                 delay(500.milliseconds)
@@ -412,12 +413,12 @@ internal fun MainActivity.setupSettings() {
     // Category switching
     a.findViewById<Button>(R.id.btnCategoryConnection).setOnClickListener { a.selectSettingsCategory(0) }
     a.findViewById<Button>(R.id.btnCategoryPresets).setOnClickListener { a.selectSettingsCategory(1) }
-    a.findViewById<Button>(R.id.btnCategoryAppearance).setOnClickListener { a.selectSettingsCategory(2) }
-    a.findViewById<Button>(R.id.btnCategoryPhysicalController).setOnClickListener { a.selectSettingsCategory(3) }
-    a.findViewById<Button>(R.id.btnCategoryVibration).setOnClickListener { a.selectSettingsCategory(4) }
-    a.findViewById<Button>(R.id.btnCategoryGyro).setOnClickListener { a.selectSettingsCategory(5) }
-    a.findViewById<Button>(R.id.btnCategoryAudio).setOnClickListener { a.selectSettingsCategory(6) }
     a.findViewById<Button>(R.id.btnCategoryMacros).setOnClickListener { a.selectSettingsCategory(MACRO_SETTINGS_INDEX) }
+    a.findViewById<Button>(R.id.btnCategoryAppearance).setOnClickListener { a.selectSettingsCategory(3) }
+    a.findViewById<Button>(R.id.btnCategoryPhysicalController).setOnClickListener { a.selectSettingsCategory(4) }
+    a.findViewById<Button>(R.id.btnCategoryVibration).setOnClickListener { a.selectSettingsCategory(5) }
+    a.findViewById<Button>(R.id.btnCategoryAudio).setOnClickListener { a.selectSettingsCategory(6) }
+    a.findViewById<Button>(R.id.btnCategoryGyro).setOnClickListener { a.selectSettingsCategory(7) }
     a.findViewById<Button>(R.id.btnCategoryMisc).setOnClickListener { a.selectSettingsCategory(8) }
     a.findViewById<Button>(R.id.btnCategoryAbout).setOnClickListener { a.selectSettingsCategory(9) }
 

@@ -34,7 +34,7 @@ import com.zyz4.gkme.view.MacroPreviewView
 import com.zyz4.gkme.view.SidebarItemDrawable
 import java.util.Locale
 
-internal const val MACRO_SETTINGS_INDEX = 7
+internal const val MACRO_SETTINGS_INDEX = 2
 private const val MACRO_MIN_DURATION_MS = 80
 private const val MACRO_RECORD_BUTTON_TINT = 0x33FF3B30
 private const val MACRO_DETAIL_PAGE_PREVIEW = 0
