@@ -141,7 +141,7 @@ android {
 dependencies {
     // SDL3 输入专用构建：仅启用 Events / Gamepad / Haptic / HIDAPI / Sensor，
     // 以及用于 Android 触控、键鼠事件桥接的 Video 核心。
-    implementation(files("libs/SDL3-3.4.20-input.aar"))
+    implementation(files("libs/SDL3-3.4.22-input.aar"))
 
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
