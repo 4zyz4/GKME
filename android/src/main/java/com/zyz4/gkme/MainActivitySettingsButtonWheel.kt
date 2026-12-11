@@ -213,6 +213,7 @@ internal fun MainActivity.executeSettingsButtonAction(action: SettingsButtonActi
     when (action) {
         SettingsButtonAction.NONE -> Unit
         SettingsButtonAction.OPEN_SETTINGS -> showSettings()
+        SettingsButtonAction.OPEN_MACROS -> openMacroSettingsPage()
         SettingsButtonAction.PREVIOUS_LAYOUT -> switchLayoutBy(-1)
         SettingsButtonAction.NEXT_LAYOUT -> switchLayoutBy(1)
         SettingsButtonAction.OPEN_LAYOUT_PICKER -> showLayoutPickerDialog()

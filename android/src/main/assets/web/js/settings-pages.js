@@ -2,9 +2,12 @@
 
 import { el, row, section, toggle, slider, select, button, colorInput } from "./dom.js";
 import { showConfirm, showSponsorDialog, showLicenseDialog } from "./dialog.js";
-import { DISPLAY_MODES } from "./controls.js";
+import {
+  DISPLAY_MODES, SETTINGS_BUTTON_ACTION, SETTINGS_BUTTON_ACTION_ORDER,
+  SETTINGS_BUTTON_DIRECTIONS, settingsButtonActionLabel, settingsButtonDirectionLabel,
+} from "./controls.js";
 import { DEFAULT_APPEARANCE, normalizeButton } from "./layout.js";
-import { DEFAULT_SETTINGS, savePresets, APP_VERSION } from "./state.js";
+import { DEFAULT_SETTINGS, savePresets, saveSettings, APP_VERSION } from "./state.js";
 import { connectedGamepads, deviceMotorCount, gamepadActuator } from "./haptics.js";
 import { t, LANGUAGES, getLanguage, setLanguage } from "./i18n.js";
 import { GYRO_ORIENTATION } from "./gyro.js";
@@ -274,6 +277,39 @@ export const PAGES = {
         })),
       ])
     );
+    const wheelActions = app.settings.settingsButtonActions || (app.settings.settingsButtonActions = {});
+    const fourWay = app.settings.settingsButtonFourWay !== false;
+    const actionOptions = SETTINGS_BUTTON_ACTION_ORDER.map((a) => [a, settingsButtonActionLabel(a)]);
+    const wheelRows = [
+      row(
+        t("settingsWheel.directionMode"),
+        select(
+          [["4", t("settingsWheel.fourWay")], ["8", t("settingsWheel.eightWay")]],
+          fourWay ? "4" : "8",
+          (v) => {
+            app.settings.settingsButtonFourWay = v === "4";
+            saveSettings(app.settings);
+            app._selectCategory("misc", false);
+          }
+        )
+      ),
+    ];
+    for (const direction of SETTINGS_BUTTON_DIRECTIONS) {
+      if (fourWay && direction.diagonal) continue;
+      wheelRows.push(
+        row(
+          settingsButtonDirectionLabel(direction),
+          select(actionOptions, wheelActions[direction.id] || SETTINGS_BUTTON_ACTION.NONE, (v) => {
+            if (v === SETTINGS_BUTTON_ACTION.NONE) delete wheelActions[direction.id];
+            else wheelActions[direction.id] = v;
+            saveSettings(app.settings);
+          })
+        )
+      );
+    }
+    root.appendChild(section(t("settingsWheel.section"), wheelRows));
+    root.appendChild(el("p", { class: "hint", text: t("settingsWheel.hint") }));
+
     root.appendChild(
       section(t("misc.screenOff"), [
         button(t("misc.enterScreenOff"), () => {

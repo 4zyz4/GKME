@@ -675,11 +675,13 @@
     <string name="i18n_action_previous_layout" formatted="false">"上一個佈局"</string>
     <string name="i18n_action_next_layout" formatted="false">"下一個佈局"</string>
     <string name="i18n_action_open_settings" formatted="false">"開啟設定"</string>
+    <string name="i18n_action_open_macros" formatted="false">"開啟巨集介面"</string>
     <string name="i18n_action_toggle_service" formatted="false">"啟動/停止服務"</string>
     <string name="i18n_action_edit_layout" formatted="false">"編輯目前佈局"</string>
     <string name="i18n_wheel_action_previous_layout" formatted="false">"上佈局"</string>
     <string name="i18n_wheel_action_next_layout" formatted="false">"下佈局"</string>
     <string name="i18n_wheel_action_open_settings" formatted="false">"設定"</string>
+    <string name="i18n_wheel_action_open_macros" formatted="false">"巨集"</string>
     <string name="i18n_wheel_action_toggle_service" formatted="false">"啟停服務"</string>
     <string name="i18n_wheel_action_edit_layout" formatted="false">"編輯佈局"</string>
     <string name="i18n_action_open_layout_picker" formatted="false">"開啟佈局選擇器"</string>

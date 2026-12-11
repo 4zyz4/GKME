@@ -12,6 +12,8 @@ export const APP_VERSION = "4.12.0";
 export const DEFAULT_SETTINGS = {
   displayMode: "XBOX",
   pollingHz: 120,
+  settingsButtonFourWay: true,
+  settingsButtonActions: {},
   haptics: {
     // Button vibration, split into press / release. type: "none" | "custom".
     buttonPressType: "custom",

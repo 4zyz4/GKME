@@ -369,7 +369,7 @@ export function showMacroSaveDialog(app, draft, { onSaved } = {}) {
 
 export function showMacroPicker(app, currentMacroId, onResult) {
   const overlay = el("div", { class: "modal" });
-  const box = el("div", { class: "modalbox" });
+  const box = el("div", { class: "modalbox macropickerbox" });
   box.appendChild(el("div", { class: "modaltitle", text: t("macro.selectTitle") }));
   const list = el("div", { class: "macropickerlist" });
   const addChoice = (label, id) => {

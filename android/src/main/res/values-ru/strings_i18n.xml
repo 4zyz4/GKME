@@ -672,11 +672,13 @@
     <string name="i18n_action_previous_layout" formatted="false">"Предыдущий макет"</string>
     <string name="i18n_action_next_layout" formatted="false">"Следующий макет"</string>
     <string name="i18n_action_open_settings" formatted="false">"Открыть настройки"</string>
+    <string name="i18n_action_open_macros" formatted="false">"Открыть страницу макросов"</string>
     <string name="i18n_action_toggle_service" formatted="false">"Запустить/остановить сервис"</string>
     <string name="i18n_action_edit_layout" formatted="false">"Изменить текущий макет"</string>
     <string name="i18n_wheel_action_previous_layout" formatted="false">"Пред."</string>
     <string name="i18n_wheel_action_next_layout" formatted="false">"След."</string>
     <string name="i18n_wheel_action_open_settings" formatted="false">"Настройки"</string>
+    <string name="i18n_wheel_action_open_macros" formatted="false">"Макросы"</string>
     <string name="i18n_wheel_action_toggle_service" formatted="false">"Сервис"</string>
     <string name="i18n_wheel_action_edit_layout" formatted="false">"Правка"</string>
     <string name="i18n_action_open_layout_picker" formatted="false">"Открыть выбор макета"</string>

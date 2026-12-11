@@ -672,11 +672,13 @@
     <string name="i18n_action_previous_layout" formatted="false">"Disposition précédente"</string>
     <string name="i18n_action_next_layout" formatted="false">"Disposition suivante"</string>
     <string name="i18n_action_open_settings" formatted="false">"Ouvrir les paramètres"</string>
+    <string name="i18n_action_open_macros" formatted="false">"Ouvrir la page des macros"</string>
     <string name="i18n_action_toggle_service" formatted="false">"Démarrer/arrêter le service"</string>
     <string name="i18n_action_edit_layout" formatted="false">"Modifier la disposition actuelle"</string>
     <string name="i18n_wheel_action_previous_layout" formatted="false">"Préc."</string>
     <string name="i18n_wheel_action_next_layout" formatted="false">"Suiv."</string>
     <string name="i18n_wheel_action_open_settings" formatted="false">"Réglages"</string>
+    <string name="i18n_wheel_action_open_macros" formatted="false">"Macros"</string>
     <string name="i18n_wheel_action_toggle_service" formatted="false">"Service"</string>
     <string name="i18n_wheel_action_edit_layout" formatted="false">"Modifier"</string>
     <string name="i18n_action_open_layout_picker" formatted="false">"Ouvrir le sélecteur de disposition"</string>

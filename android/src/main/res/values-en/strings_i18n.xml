@@ -675,11 +675,13 @@
     <string name="i18n_action_previous_layout" formatted="false">"Previous layout"</string>
     <string name="i18n_action_next_layout" formatted="false">"Next layout"</string>
     <string name="i18n_action_open_settings" formatted="false">"Open settings"</string>
+    <string name="i18n_action_open_macros" formatted="false">"Open macro page"</string>
     <string name="i18n_action_toggle_service" formatted="false">"Start/stop service"</string>
     <string name="i18n_action_edit_layout" formatted="false">"Edit current layout"</string>
     <string name="i18n_wheel_action_previous_layout" formatted="false">"Prev"</string>
     <string name="i18n_wheel_action_next_layout" formatted="false">"Next"</string>
     <string name="i18n_wheel_action_open_settings" formatted="false">"Settings"</string>
+    <string name="i18n_wheel_action_open_macros" formatted="false">"Macros"</string>
     <string name="i18n_wheel_action_toggle_service" formatted="false">"Service"</string>
     <string name="i18n_wheel_action_edit_layout" formatted="false">"Edit"</string>
     <string name="i18n_action_open_layout_picker" formatted="false">"Open layout picker"</string>

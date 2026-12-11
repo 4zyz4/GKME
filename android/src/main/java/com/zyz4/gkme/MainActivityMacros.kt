@@ -354,6 +354,16 @@ internal fun MainActivity.finishMacroRecording() {
     }, 360L)
 }
 
+/** 从其它入口直接打开「宏」设置页（设置按钮轮盘等）。 */
+internal fun MainActivity.openMacroSettingsPage() {
+    if (inSettings) {
+        selectSettingsCategory(MACRO_SETTINGS_INDEX)
+        return
+    }
+    showSettings()
+    selectMacroSettingsPageAfterOpen()
+}
+
 private fun MainActivity.selectMacroSettingsPageAfterOpen() {
     Handler(Looper.getMainLooper()).postDelayed({
         if (isFinishing || isDestroyed) return@postDelayed
@@ -998,10 +1008,23 @@ internal fun MainActivity.showMacroPicker(currentMacroId: String?, onResult: (St
     a.viewModel.macros.value.forEach { macro ->
         addChoice("${macro.name}  ·  ${formatMacroDuration(macro.durationMs)}", macro.id)
     }
+    // 对话框高度固定（scrollable = true），内容必须放进 ScrollView，否则宏一多
+    // 后面的条目会被裁掉且无法滚动。
+    val scroll = ScrollView(a).apply {
+        isVerticalScrollBarEnabled = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        addView(
+            content,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+    }
     dialog = CustomDialog.showCustomView(
         a,
         a.getString(R.string.i18n_select_macro),
-        content,
+        scroll,
         negativeText = a.getString(R.string.i18n_cancel),
         scrollable = true,
     )

@@ -197,6 +197,71 @@ export function mouseActionLabel(action) {
   return t(MOUSE_ACTION_KEYS[action] || "common.none");
 }
 
+// ── Settings-button radial wheel (mirrors model/AppSettings.SettingsButtonAction) ──
+export const SETTINGS_BUTTON_ACTION = {
+  NONE: "NONE",
+  PREVIOUS_LAYOUT: "PREVIOUS_LAYOUT",
+  NEXT_LAYOUT: "NEXT_LAYOUT",
+  OPEN_LAYOUT_PICKER: "OPEN_LAYOUT_PICKER",
+  OPEN_SETTINGS: "OPEN_SETTINGS",
+  OPEN_MACROS: "OPEN_MACROS",
+  TOGGLE_SERVICE: "TOGGLE_SERVICE",
+  EDIT_LAYOUT: "EDIT_LAYOUT",
+};
+
+export const SETTINGS_BUTTON_ACTION_ORDER = [
+  SETTINGS_BUTTON_ACTION.NONE,
+  SETTINGS_BUTTON_ACTION.PREVIOUS_LAYOUT,
+  SETTINGS_BUTTON_ACTION.NEXT_LAYOUT,
+  SETTINGS_BUTTON_ACTION.OPEN_LAYOUT_PICKER,
+  SETTINGS_BUTTON_ACTION.OPEN_SETTINGS,
+  SETTINGS_BUTTON_ACTION.OPEN_MACROS,
+  SETTINGS_BUTTON_ACTION.TOGGLE_SERVICE,
+  SETTINGS_BUTTON_ACTION.EDIT_LAYOUT,
+];
+
+const SETTINGS_BUTTON_ACTION_KEYS = {
+  [SETTINGS_BUTTON_ACTION.NONE]: "settingsWheel.none",
+  [SETTINGS_BUTTON_ACTION.PREVIOUS_LAYOUT]: "settingsWheel.previousLayout",
+  [SETTINGS_BUTTON_ACTION.NEXT_LAYOUT]: "settingsWheel.nextLayout",
+  [SETTINGS_BUTTON_ACTION.OPEN_LAYOUT_PICKER]: "settingsWheel.openLayoutPicker",
+  [SETTINGS_BUTTON_ACTION.OPEN_SETTINGS]: "settingsWheel.openSettings",
+  [SETTINGS_BUTTON_ACTION.OPEN_MACROS]: "settingsWheel.openMacros",
+  [SETTINGS_BUTTON_ACTION.TOGGLE_SERVICE]: "settingsWheel.toggleService",
+  [SETTINGS_BUTTON_ACTION.EDIT_LAYOUT]: "settingsWheel.editLayout",
+};
+
+export function settingsButtonActionLabel(action) {
+  return t(SETTINGS_BUTTON_ACTION_KEYS[action] || "settingsWheel.none");
+}
+
+// angleDeg matches the Android enum: 0 = right, 90 = up (counter-clockwise).
+export const SETTINGS_BUTTON_DIRECTIONS = [
+  { id: "RIGHT", angleDeg: 0, labelKey: "keypad.right", diagonal: false },
+  { id: "UP", angleDeg: 90, labelKey: "keypad.up", diagonal: false },
+  { id: "LEFT", angleDeg: 180, labelKey: "keypad.left", diagonal: false },
+  { id: "DOWN", angleDeg: 270, labelKey: "keypad.down", diagonal: false },
+  { id: "UP_LEFT", angleDeg: 135, labelKey: "editor.upLeft", diagonal: true },
+  { id: "UP_RIGHT", angleDeg: 45, labelKey: "editor.upRight", diagonal: true },
+  { id: "DOWN_LEFT", angleDeg: 225, labelKey: "editor.downLeft", diagonal: true },
+  { id: "DOWN_RIGHT", angleDeg: 315, labelKey: "editor.downRight", diagonal: true },
+];
+
+export function settingsButtonDirectionLabel(direction) {
+  return t(direction.labelKey);
+}
+
+export function resolveSettingsButtonDirection(dx, dy, fourWay) {
+  if (!dx && !dy) return null;
+  const angle = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360;
+  const step = fourWay ? 90 : 45;
+  const index = Math.round(angle / step) % (360 / step);
+  const ids = fourWay
+    ? ["RIGHT", "UP", "LEFT", "DOWN"]
+    : ["RIGHT", "UP_RIGHT", "UP", "UP_LEFT", "LEFT", "DOWN_LEFT", "DOWN", "DOWN_RIGHT"];
+  return ids[index];
+}
+
 const KB_KEY_CODES = {
   kbLCtrl: Kb.LCtrl, kbLShift: Kb.LShift, kbLAlt: Kb.LAlt, kbLWin: Kb.LGui,
   kbRCtrl: Kb.RCtrl, kbRShift: Kb.RShift, kbRAlt: Kb.RAlt, kbRGui: Kb.RGui,

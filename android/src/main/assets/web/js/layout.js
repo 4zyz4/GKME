@@ -2179,6 +2179,14 @@ export class GamepadLayout {
         });
         return;
       }
+      if (this.cb.settingsButtonHasActions && this.cb.settingsButtonHasActions()) {
+        this._pointers.set(e.pointerId, {
+          id: b.id, kind: "settingsWheel",
+          startPx: px, startPy: py, moved: false,
+        });
+        this.cb.onSettingsWheelStart && this.cb.onSettingsWheelStart();
+        return;
+      }
       this.cb.onOpenSettings && this.cb.onOpenSettings();
       return;
     }
@@ -2284,6 +2292,13 @@ export class GamepadLayout {
       }
       return;
     }
+    if (info.kind === "settingsWheel") {
+      if (!info.moved && Math.hypot(px - info.startPx, py - info.startPy) > 8) info.moved = true;
+      if (info.moved) {
+        this.cb.onSettingsWheelMove && this.cb.onSettingsWheelMove(info.startPx, info.startPy, px, py);
+      }
+      return;
+    }
     if (info.kind === "macro") return;
     if (info.kind === "stick") {
       // Cancel a pending double-tap if the finger moved too far.
@@ -2319,6 +2334,15 @@ export class GamepadLayout {
     if (info.kind === "record") {
       if (!info.moved && e.type !== "pointercancel") this.cb.onRecordToggle && this.cb.onRecordToggle();
       this.render();
+      return;
+    }
+    if (info.kind === "settingsWheel") {
+      const cancel = e.type === "pointercancel";
+      const { px, py } = this._pos(e);
+      if (!info.moved && !cancel) this.cb.onOpenSettings && this.cb.onOpenSettings();
+      this.cb.onSettingsWheelEnd && this.cb.onSettingsWheelEnd(
+        info.startPx, info.startPy, px, py, info.moved && !cancel
+      );
       return;
     }
     if (info.kind === "macro") {
