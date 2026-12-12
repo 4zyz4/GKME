@@ -31,26 +31,54 @@ object IconTint {
      */
     fun tint(icon: Drawable, color: Int, shaded: Boolean): Drawable =
         if (shaded) ShadedIconDrawable(icon, color) else icon.apply { colorFilter = mono(color) }
+
+    /** 只更新已有图标的颜色，尽量复用位图与 drawable（LED 动画逐帧调用）。 */
+    fun retint(icon: Drawable, color: Int) {
+        when (icon) {
+            is ShadedIconDrawable -> icon.setTintColor(color)
+            else -> icon.colorFilter = mono(color)
+        }
+    }
 }
 
 /**
- * 把 [inner] 先绘制到黑色背景上，再按每个像素的亮度给 [color] 赋透明度并缓存为位图。
- * 由于半透明部分在与黑底合成时已按比例变暗，其透明度也会被正确保留。
+ * 把 [inner] 先绘制到黑色背景上，再按每个像素的亮度生成白色 + 透明度位图，并用
+ * [PorterDuffColorFilter] 着色。这样换色时无需重新合成位图，适合 LED 动画逐帧刷新。
  */
 private class ShadedIconDrawable(
     private val inner: Drawable,
-    private val color: Int,
+    color: Int,
 ) : Drawable() {
 
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var bitmap: Bitmap? = null
     private var bitmapW = 0
     private var bitmapH = 0
+    private var tintColor = color
+    private var externalFilter: ColorFilter? = null
+
+    init {
+        updateFilter()
+    }
+
+    fun setTintColor(color: Int) {
+        if (tintColor == color) return
+        tintColor = color
+        updateFilter()
+        invalidateSelf()
+    }
+
+    private fun updateFilter() {
+        paint.colorFilter = externalFilter ?: PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
+    }
 
     override fun getIntrinsicWidth(): Int = inner.intrinsicWidth
     override fun getIntrinsicHeight(): Int = inner.intrinsicHeight
     override fun setAlpha(alpha: Int) { paint.alpha = alpha }
-    override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
+    override fun setColorFilter(cf: ColorFilter?) {
+        externalFilter = cf
+        updateFilter()
+    }
     @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
@@ -72,17 +100,15 @@ private class ShadedIconDrawable(
 
         val pixels = IntArray(w * h)
         bmp.getPixels(pixels, 0, w, 0, 0, w, h)
-        val cr = Color.red(color)
-        val cg = Color.green(color)
-        val cb = Color.blue(color)
         for (i in pixels.indices) {
             val p = pixels[i]
             val r = (p ushr 16) and 0xFF
             val g = (p ushr 8) and 0xFF
             val b = p and 0xFF
-            // 与黑底合成后的感知亮度即所选颜色应使用的透明度。
+            // 与黑底合成后的感知亮度即所选颜色应使用的透明度；RGB 固定为白色，
+            // 具体颜色由 paint 的 ColorFilter 在绘制时套用。
             val lum = (r * 299 + g * 587 + b * 114) / 1000
-            pixels[i] = (lum shl 24) or (cr shl 16) or (cg shl 8) or cb
+            pixels[i] = (lum shl 24) or 0x00FFFFFF
         }
         bmp.setPixels(pixels, 0, w, 0, 0, w, h)
         bitmap?.recycle()

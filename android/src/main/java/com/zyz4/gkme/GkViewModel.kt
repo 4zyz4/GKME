@@ -98,6 +98,9 @@ class GkViewModel @Inject constructor(
     val connectionState = connectionManager.connectionState
     val settings = connectionManager.settings
     val ledState = connectionManager.ledState
+    val hostLedActive = connectionManager.hostLedActive
+    val simulatedLedActive = connectionManager.simulatedLedActive
+    val simulatedLedPattern = connectionManager.simulatedLedPattern
     val pairedDeviceName = connectionManager.pairedDeviceName
     val microphoneAmplitude: Int get() = connectionManager.microphoneAmplitude
     val isBluetoothRunning: Boolean get() = connectionManager.isBluetoothRunning
@@ -1516,12 +1519,18 @@ class GkViewModel @Inject constructor(
         connectionManager.updateSettings(transform(settings.value))
     }
 
-    private var lastAppliedLedColor = Int.MIN_VALUE
+    /** 外观绑定使用的当前 LED 颜色：拟真颜色也会直接写入 [ledState]。 */
+    val appearanceLedColor: Int
+        get() = ledState.value.color
+
+    /** 把当前 LED 颜色叠加到外观设置上（只影响渲染，不写入持久化设置）。 */
+    fun withEffectiveAppearance(base: AppSettings): AppSettings {
+        if (!simulatedLedActive.value || base.ledBoundColors.isEmpty()) return base
+        return LedAppearance.applyLedColor(base, ledState.value.color)
+    }
 
     /** Pushes the live controller LED color into every appearance field bound to it. */
     fun applyLedColorToAppearance(ledColor: Int) {
-        if (ledColor == lastAppliedLedColor) return
-        lastAppliedLedColor = ledColor
         val current = settings.value
         if (current.ledBoundColors.isEmpty()) return
         val updated = LedAppearance.applyLedColor(current, ledColor)

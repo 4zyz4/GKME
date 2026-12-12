@@ -6,6 +6,9 @@ import com.zyz4.gkme.i18n.AppText
 import android.annotation.SuppressLint
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -44,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -160,6 +164,26 @@ class ConnectionManager @Inject constructor(
     private val _ledState = MutableStateFlow(LedState())
     val ledState: StateFlow<LedState> = _ledState.asStateFlow()
 
+    /** 本次连接会话是否收到过被控端下发的 LED。收到后由 PC 完全接管，不再拟真。 */
+    private val _hostLedActive = MutableStateFlow(false)
+    val hostLedActive: StateFlow<Boolean> = _hostLedActive.asStateFlow()
+
+    /** 当前是否处于拟真状态（被控端未接管 LED）。外观绑定据此决定是否跟随拟真颜色。 */
+    private val _simulatedLedActive = MutableStateFlow(false)
+    val simulatedLedActive: StateFlow<Boolean> = _simulatedLedActive.asStateFlow()
+
+    /** 当前拟真样式，供界面决定重绘节奏（三连闪需要逐帧跟随）。 */
+    private val _simulatedLedPattern = MutableStateFlow(LedSimulationPattern.OFF)
+    val simulatedLedPattern: StateFlow<LedSimulationPattern> = _simulatedLedPattern.asStateFlow()
+
+    /** 手机电量（百分比），用于低电量橙色呼吸提示。 */
+    private val batteryPercent = MutableStateFlow(readBatteryPercent())
+
+    private val ledSimulator = LedSimulator(scope) { color ->
+        // 拟真直接写入 LEDState；被控端已经接管时，动画帧不能覆盖它。
+        if (!_hostLedActive.value) _ledState.value = LedState(color = color, playerLed = 0)
+    }
+
     /** Phone microphone capture + uplink. Capture runs whenever the setting is
      * on (so the settings meter still works while disconnected); frames are only
      * transmitted while a WiFi/USB controller link is live. */
@@ -231,6 +255,77 @@ class ConnectionManager @Inject constructor(
             _settings.collect { settings ->
                 microphoneForwarder.setEnabled(settings.forwardMicrophone)
             }
+        }
+        // 低电量提示不需要跟随输入循环，独立轮询即可。
+        scope.launch {
+            while (isActive) {
+                val percent = readBatteryPercent()
+                if (batteryPercent.value != percent) batteryPercent.value = percent
+                delay(BATTERY_POLL_INTERVAL_MS)
+            }
+        }
+        // LED 拟真：被控端未下发 LED 时，用实体手柄灯条表达服务/连接状态。
+        scope.launch {
+            combine(
+                _connectionState,
+                _settings,
+                pairedDeviceName,
+                batteryPercent,
+                _hostLedActive,
+            ) { state, settings, paired, battery, hostActive ->
+                LedSnapshot(state, settings, paired, battery, hostActive)
+            }.collect { snapshot ->
+                // 连接断开意味着被控端已不能再控制 LED，交回拟真逻辑。
+                if (!snapshot.state.connected && _hostLedActive.value) {
+                    _hostLedActive.value = false
+                    return@collect
+                }
+                if (snapshot.hostActive) {
+                    setSimulatedLedPattern(LedSimulationPattern.OFF)
+                    return@collect
+                }
+                // 快照与当前值之间可能刚收到被控端 LED，避免用旧状态覆盖它。
+                if (_hostLedActive.value) return@collect
+                val running = snapshot.state.phase != ConnectionPhase.IDLE &&
+                    snapshot.state.phase != ConnectionPhase.ERROR
+                val pattern = LedSimulation.patternFor(
+                    serviceRunning = running,
+                    bluetoothMode = snapshot.settings.connectionMode == ConnectionMode.BLUETOOTH,
+                    paired = snapshot.paired != null,
+                    connected = snapshot.state.connected,
+                    batteryLevel = snapshot.battery,
+                    hostLedActive = false,
+                )
+                setSimulatedLedPattern(pattern)
+            }
+        }
+    }
+
+    private fun setSimulatedLedPattern(pattern: LedSimulationPattern) {
+        _simulatedLedPattern.value = pattern
+        _simulatedLedActive.value = pattern != LedSimulationPattern.OFF
+        ledSimulator.setPattern(pattern)
+    }
+
+    private data class LedSnapshot(
+        val state: ConnectionState,
+        val settings: AppSettings,
+        val paired: String?,
+        val battery: Int,
+        val hostActive: Boolean,
+    )
+
+    private fun readBatteryPercent(): Int {
+        return try {
+            val intent = context.registerReceiver(
+                null,
+                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ) ?: return 100
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 100)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (scale <= 0) 100 else (level * 100 / scale).coerceIn(0, 100)
+        } catch (_: Exception) {
+            100
         }
     }
 
@@ -371,6 +466,7 @@ class ConnectionManager @Inject constructor(
         const val POLLING_INTERVAL_MS = 8
         const val CONNECTION_TIMEOUT_MS = 3000L
         const val EMOTION_TIMEOUT_MS = 5000L
+        private const val BATTERY_POLL_INTERVAL_MS = 15_000L
 
         fun getAllLocalIpAddressesInternal(): List<String> {
             return try {
@@ -605,6 +701,9 @@ class ConnectionManager @Inject constructor(
         activeProtocol = ActiveProtocol.NONE
         runningMode = null
         _connectionState.value = ConnectionState()
+        _hostLedActive.value = false
+        setSimulatedLedPattern(LedSimulationPattern.OFF)
+        _ledState.value = LedState()
         serverJob?.cancel()
         serverJob = null
         watchdogJob?.cancel()
@@ -783,6 +882,14 @@ class ConnectionManager @Inject constructor(
         processServerToClientPayload(msg)
     }
 
+    /** 被控端下发的 LED 优先于拟真，并立即写入实体手柄。 */
+    private fun applyHostLed(color: Int, playerLed: Int) {
+        val led = LedState(color = color, playerLed = playerLed)
+        _ledState.value = led
+        _hostLedActive.value = true
+        setSimulatedLedPattern(LedSimulationPattern.OFF)
+    }
+
     private fun processServerToClientPayload(msg: ServerToClient) {
         when (msg.payloadCase) {
             ServerToClient.PayloadCase.COMPACT_FRAME -> {
@@ -807,7 +914,7 @@ class ConnectionManager @Inject constructor(
                     triggerEffects?.let { dispatchTriggerEffects(it) }
                 }
                 if (cf.hasLedState()) {
-                    _ledState.value = LedState(
+                    applyHostLed(
                         color = cf.ledState.color.toInt() and 0xFFFFFF,
                         playerLed = cf.ledState.playerLed.toInt(),
                     )
@@ -843,7 +950,7 @@ class ConnectionManager @Inject constructor(
             }
             ServerToClient.PayloadCase.LED_STATE -> {
                 val led = msg.ledState
-                _ledState.value = LedState(
+                applyHostLed(
                     color = led.color.toInt() and 0xFFFFFF,
                     playerLed = led.playerLed.toInt(),
                 )

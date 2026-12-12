@@ -64,15 +64,43 @@ object LedAppearance {
     }
 
     /** Returns a copy of [settings] with every LED-bound color field set to [ledColor]. */
-    fun applyLedColor(settings: AppSettings, ledColor: Int): AppSettings {
-        if (settings.ledBoundColors.isEmpty()) return settings
-        val color = clamp(ledColor)
+    fun applyLedColor(settings: AppSettings, ledColor: Int): AppSettings =
+        applyColor(settings, settings.ledBoundColors, clamp(ledColor))
+
+    /** Returns a copy of [settings] with [fields] set to [color]. */
+    fun applyColor(settings: AppSettings, fields: Set<String>, color: Int): AppSettings {
+        if (fields.isEmpty()) return settings
         var result = settings
-        for (field in settings.ledBoundColors) {
+        for (field in fields) {
             result = setColorValue(result, field, color)
         }
         return result
     }
+
+    /** Returns the current value of color [field]. */
+    fun colorOf(settings: AppSettings, field: String): Int = when (field) {
+        "bgColor" -> settings.bgColor
+        "btnColor" -> settings.btnColor
+        "btnOutlineColor" -> settings.btnOutlineColor
+        "joyBaseColor" -> settings.joyBaseColor
+        "joyBaseOutlineColor" -> settings.joyBaseOutlineColor
+        "joyCapColor" -> settings.joyCapColor
+        "joyCapOutlineColor" -> settings.joyCapOutlineColor
+        "joyTriggerOutlineColor" -> settings.joyTriggerOutlineColor
+        "tpTriggerOutlineColor" -> settings.tpTriggerOutlineColor
+        "linearTriggerBoxOutlineColor" -> settings.linearTriggerBoxOutlineColor
+        "tpColor" -> settings.tpColor
+        "tpOutlineColor" -> settings.tpOutlineColor
+        "dpadPadColor" -> settings.dpadPadColor
+        "dpadPadOutlineColor" -> settings.dpadPadOutlineColor
+        "dpadPadTriggerOutlineColor" -> settings.dpadPadTriggerOutlineColor
+        "btnIconColor" -> settings.btnIconColor
+        "joyIconColor" -> settings.joyIconColor
+        "tpIconColor" -> settings.tpIconColor
+        "dpadPadIconColor" -> settings.dpadPadIconColor
+        else -> 0
+    }
+
 
     /**
      * Sets [field] to [color]. When [bind] is true the field is also marked to follow the

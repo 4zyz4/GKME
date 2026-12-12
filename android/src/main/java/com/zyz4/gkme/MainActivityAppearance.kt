@@ -419,7 +419,7 @@ internal fun MainActivity.setupAppearancePage() {
         a.onAppearanceChange { it.copy(tpColor = 0xFF121212.toInt()) }
     }
     a.findViewById<Button>(R.id.btnResetTpOutlineColor).setOnClickListener {
-        val led = LedAppearance.clamp(a.viewModel.ledState.value.color)
+        val led = LedAppearance.clamp(a.viewModel.appearanceLedColor)
         a.onAppearanceChange { LedAppearance.setColorField(it, "tpOutlineColor", led, bind = true) }
     }
     a.findViewById<Button>(R.id.btnResetTpTriggerOutlineColor).setOnClickListener {
@@ -579,7 +579,7 @@ internal fun MainActivity.showColorPickerDialog(
  */
 internal fun MainActivity.showAppearanceColorPicker(field: String, currentColor: Int) {
     val a = this
-    val led = LedAppearance.clamp(a.viewModel.ledState.value.color)
+    val led = LedAppearance.clamp(a.viewModel.appearanceLedColor)
     val bound = a.viewModel.settings.value.ledBoundColors.contains(field)
     a.showColorPickerDialog(
         currentColor = currentColor,
@@ -633,7 +633,7 @@ internal fun MainActivity.iconMaxSizeLabel(value: Int): String =
 @SuppressLint("SetTextI18n")
 internal fun MainActivity.syncAppearanceUI() {
     val a = this
-    val s = a.viewModel.settings.value
+    val s = a.viewModel.withEffectiveAppearance(a.viewModel.settings.value)
 
     // Icon/text max size
     a.findViewById<SeekBar>(R.id.seekIconMaxSize).progress = s.iconMaxSize.coerceIn(0, 100)

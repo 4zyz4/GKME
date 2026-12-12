@@ -27,9 +27,26 @@ import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.model.ButtonPosition
 import com.zyz4.gkme.model.DisplayMode
 import com.zyz4.gkme.model.FillType
+import com.zyz4.gkme.model.LedAppearance
+import java.util.WeakHashMap
 import kotlin.math.sqrt
 
 object AppearanceApplier {
+
+    /** 已创建的实色背景，LED 动画时直接改颜色，避免每帧重建 drawable。 */
+    private class SolidShapes(
+        val normal: GradientDrawable,
+        val pressed: GradientDrawable,
+    )
+
+    /** 图片背景的可变描边；RGB 来自图片，描边颜色可逐帧更新。 */
+    private class ImageShapes(
+        val normal: ShapeImageDrawable,
+        val pressed: ShapeImageDrawable,
+    )
+
+    private val solidShapes = WeakHashMap<View, SolidShapes>()
+    private val imageShapes = WeakHashMap<View, ImageShapes>()
 
     // Buttons whose foreground icon is resolved from the display mode via getIconDrawable.
     // select/menu use a neutral circle background and scale their icon as content; btnShare
@@ -136,6 +153,338 @@ object AppearanceApplier {
                 else -> applyToButton(child, settings)
             }
         }
+    }
+
+    /**
+     * 只刷新 LED 绑定的颜色，用于 60 Hz 拟真动画。
+     *
+     * 与 [applyToGamepadLayout] 不同，这里不重建背景 drawable、不处理图标尺寸/内边距/
+     * 图片解码等结构属性，只原地更新颜色；只有缓存缺失（首次绘制前）才退回完整应用。
+     */
+    fun applyLedColorFrame(layout: GamepadLayout, settings: AppSettings, ledColor: Int) {
+        applyColorChanges(
+            layout,
+            settings,
+            settings.ledBoundColors,
+            LedAppearance.clamp(ledColor),
+        )
+    }
+
+    /** 只应用颜色差异；结构属性是否变化由调用方判断并决定是否走完整应用。 */
+    fun applyAppearanceDiff(layout: GamepadLayout, old: AppSettings, new: AppSettings) {
+        val changed = colorFieldsChanged(old, new)
+        if (changed.isNotEmpty()) applyColorChanges(layout, new, changed, null)
+    }
+
+    private fun colorFieldsChanged(old: AppSettings, new: AppSettings): Set<String> {
+        val changed = HashSet<String>()
+        for (field in LedAppearance.colorFieldNames) {
+            if (LedAppearance.colorOf(old, field) != LedAppearance.colorOf(new, field)) {
+                changed.add(field)
+            }
+        }
+        return changed
+    }
+
+    private fun colorFor(
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+        field: String,
+        fallback: Int,
+    ): Int = if (field in fields) {
+        uniformColor ?: LedAppearance.colorOf(settings, field)
+    } else {
+        fallback
+    }
+
+    private fun settingsForFields(
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ): AppSettings = if (uniformColor == null) {
+        settings
+    } else {
+        LedAppearance.applyColor(settings, fields, uniformColor)
+    }
+
+    private fun applyColorChanges(
+        layout: GamepadLayout,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        if (fields.isEmpty()) return
+
+        if ("bgColor" in fields && settings.bgFillType == FillType.SOLID_COLOR) {
+            layout.setBackgroundColor(colorFor(settings, fields, uniformColor, "bgColor", settings.bgColor))
+        }
+        if ("joyTriggerOutlineColor" in fields) {
+            layout.setFollowAreaAppearance(
+                colorFor(settings, fields, uniformColor, "joyTriggerOutlineColor", settings.joyTriggerOutlineColor),
+                settings.joyTriggerOutlineWidth,
+            )
+        }
+        if ("tpTriggerOutlineColor" in fields) {
+            layout.setTouchpadAreaAppearance(
+                colorFor(settings, fields, uniformColor, "tpTriggerOutlineColor", settings.tpTriggerOutlineColor),
+                settings.tpTriggerOutlineWidth,
+            )
+        }
+        if ("dpadPadTriggerOutlineColor" in fields) {
+            layout.setDpadPadTriggerAreaAppearance(
+                colorFor(settings, fields, uniformColor, "dpadPadTriggerOutlineColor", settings.dpadPadTriggerOutlineColor),
+                settings.dpadPadTriggerOutlineWidth,
+            )
+        }
+        if ("linearTriggerBoxOutlineColor" in fields) {
+            layout.setLinearTriggerBoxAppearance(
+                colorFor(settings, fields, uniformColor, "linearTriggerBoxOutlineColor", settings.linearTriggerBoxOutlineColor),
+                settings.linearTriggerBoxOutlineWidth,
+            )
+        }
+
+        for (i in 0 until layout.childCount) {
+            val child = layout.getChildAt(i)
+            val tag = child.tag as? String ?: continue
+            val baseId = tag.substringBefore("_")
+            when {
+                child is JoystickView -> applyJoystickColorChanges(child, settings, fields, uniformColor)
+                child is CustomKeypadView -> applyKeypadColorChanges(child, settings, fields, uniformColor)
+                child is DpadPadView -> applyDpadPadColorChanges(child, settings, fields, uniformColor)
+                child is LinearTriggerView -> applyLinearTriggerColorChanges(child, settings, fields, uniformColor)
+                baseId == "touchpad" || baseId == "mousepad" ->
+                    applyTouchpadColorChanges(child, settings, fields, uniformColor)
+                else -> applyButtonColorChanges(child, settings, fields, uniformColor)
+            }
+        }
+    }
+
+    private fun applyJoystickColorChanges(
+        joy: JoystickView,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        var changed = false
+        if ("joyBaseColor" in fields) {
+            joy.appearanceBaseColor = colorFor(settings, fields, uniformColor, "joyBaseColor", settings.joyBaseColor)
+            changed = true
+        }
+        if ("joyBaseOutlineColor" in fields) {
+            joy.appearanceBaseOutlineColor =
+                colorFor(settings, fields, uniformColor, "joyBaseOutlineColor", settings.joyBaseOutlineColor)
+            changed = true
+        }
+        if ("joyCapColor" in fields) {
+            joy.appearanceCapColor = colorFor(settings, fields, uniformColor, "joyCapColor", settings.joyCapColor)
+            changed = true
+        }
+        if ("joyCapOutlineColor" in fields) {
+            joy.appearanceCapOutlineColor =
+                colorFor(settings, fields, uniformColor, "joyCapOutlineColor", settings.joyCapOutlineColor)
+            changed = true
+        }
+        if ("joyIconColor" in fields) {
+            joy.appearanceLabelColor = colorFor(settings, fields, uniformColor, "joyIconColor", settings.joyIconColor)
+            changed = true
+        }
+        if (changed) joy.invalidate()
+    }
+
+    private fun applyKeypadColorChanges(
+        pad: CustomKeypadView,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        var changed = false
+        if ("dpadPadColor" in fields) {
+            pad.padColor = colorFor(settings, fields, uniformColor, "dpadPadColor", settings.dpadPadColor)
+            changed = true
+        }
+        if ("dpadPadOutlineColor" in fields) {
+            pad.padBorderColor =
+                colorFor(settings, fields, uniformColor, "dpadPadOutlineColor", settings.dpadPadOutlineColor)
+            changed = true
+        }
+        if ("dpadPadIconColor" in fields) {
+            pad.appearanceTextColor =
+                colorFor(settings, fields, uniformColor, "dpadPadIconColor", settings.dpadPadIconColor)
+            changed = true
+        }
+        if (changed) pad.invalidate()
+    }
+
+    private fun applyDpadPadColorChanges(
+        pad: DpadPadView,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        var changed = false
+        if ("dpadPadColor" in fields) {
+            pad.appearanceColor = colorFor(settings, fields, uniformColor, "dpadPadColor", settings.dpadPadColor)
+            changed = true
+        }
+        if ("dpadPadOutlineColor" in fields) {
+            pad.appearanceBorderColor =
+                colorFor(settings, fields, uniformColor, "dpadPadOutlineColor", settings.dpadPadOutlineColor)
+            changed = true
+        }
+        if ("dpadPadIconColor" in fields) {
+            pad.appearanceArrowColor =
+                colorFor(settings, fields, uniformColor, "dpadPadIconColor", settings.dpadPadIconColor)
+            changed = true
+        }
+        if (changed) pad.invalidate()
+    }
+
+    private fun applyLinearTriggerColorChanges(
+        view: LinearTriggerView,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        if ("btnIconColor" in fields) {
+            view.setTextColor(colorFor(settings, fields, uniformColor, "btnIconColor", settings.btnIconColor))
+        }
+        val fillBound = "btnColor" in fields
+        val outlineBound = "btnOutlineColor" in fields
+        if (!fillBound && !outlineBound) return
+
+        val fill = colorFor(settings, fields, uniformColor, "btnColor", settings.btnColor)
+        val outline = colorFor(settings, fields, uniformColor, "btnOutlineColor", settings.btnOutlineColor)
+        val solid = solidShapes[view]
+        if (solid != null) {
+            if (fillBound) {
+                solid.normal.setColor(fill)
+                solid.pressed.setColor(highlightColor(fill, 0.3f))
+            }
+            if (outlineBound && settings.btnOutlineWidth > 0) {
+                solid.normal.setStroke(settings.btnOutlineWidth, outline)
+                solid.pressed.setStroke(settings.btnOutlineWidth, highlightColor(outline, 0.3f))
+            }
+            view.invalidate()
+            return
+        }
+
+        // 线性扳机始终使用实色背景，与完整外观应用保持一致。
+        applyToButtonWithColor(
+            view,
+            settingsForFields(settings, fields, uniformColor),
+            false,
+            view.resources.displayMetrics.density,
+        )
+    }
+
+    private fun applyButtonColorChanges(
+        view: View,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        if ("btnIconColor" in fields) {
+            val icon = colorFor(settings, fields, uniformColor, "btnIconColor", settings.btnIconColor)
+            (view as? Button)?.setTextColor(icon)
+            tintForeground(view, icon)
+        }
+        val fillBound = "btnColor" in fields
+        val outlineBound = "btnOutlineColor" in fields
+        if (!fillBound && !outlineBound) return
+
+        val fill = colorFor(settings, fields, uniformColor, "btnColor", settings.btnColor)
+        val outline = colorFor(settings, fields, uniformColor, "btnOutlineColor", settings.btnOutlineColor)
+
+        val solid = solidShapes[view]
+        if (solid != null && settings.btnFillType == FillType.SOLID_COLOR) {
+            if (fillBound) {
+                solid.normal.setColor(fill)
+                solid.pressed.setColor(highlightColor(fill, 0.3f))
+            }
+            if (outlineBound && settings.btnOutlineWidth > 0) {
+                solid.normal.setStroke(settings.btnOutlineWidth, outline)
+                solid.pressed.setStroke(settings.btnOutlineWidth, highlightColor(outline, 0.3f))
+            }
+            view.invalidate()
+            return
+        }
+
+        val image = imageShapes[view]
+        if (image != null && settings.btnFillType == FillType.IMAGE) {
+            if (outlineBound) {
+                val width = settings.btnOutlineWidth
+                image.normal.setOutline(width, outline)
+                image.pressed.setOutline(width, if (width > 0) highlightColor(outline, 0.3f) else 0)
+                view.invalidate()
+            }
+            return
+        }
+
+        // 缓存缺失（例如首次绘制前）：用有效设置补一次完整背景，后续帧走上面的快速路径。
+        val isCircle = ButtonPosition.isCircleId(view.tag as? String ?: "")
+        val density = view.resources.displayMetrics.density
+        val effective = settingsForFields(settings, fields, uniformColor)
+        if (settings.btnFillType == FillType.SOLID_COLOR) {
+            applyToButtonWithColor(view, effective, isCircle, density)
+        } else {
+            applyToButtonWithImage(view, effective, isCircle, density)
+        }
+    }
+
+    private fun applyTouchpadColorChanges(
+        view: View,
+        settings: AppSettings,
+        fields: Set<String>,
+        uniformColor: Int?,
+    ) {
+        if ("tpIconColor" in fields && view is android.view.ViewGroup) {
+            val icon = colorFor(settings, fields, uniformColor, "tpIconColor", settings.tpIconColor)
+            for (i in 0 until view.childCount) {
+                (view.getChildAt(i) as? TextView)?.setTextColor(icon)
+            }
+        }
+        val fillBound = "tpColor" in fields
+        val outlineBound = "tpOutlineColor" in fields
+        if (!fillBound && !outlineBound) return
+
+        val fill = colorFor(settings, fields, uniformColor, "tpColor", settings.tpColor)
+        val outline = colorFor(settings, fields, uniformColor, "tpOutlineColor", settings.tpOutlineColor)
+
+        val solid = solidShapes[view]
+        if (solid != null && settings.tpFillType == FillType.SOLID_COLOR) {
+            if (fillBound) {
+                solid.normal.setColor(fill)
+                solid.pressed.setColor(highlightColor(fill, 0.3f))
+            }
+            if (outlineBound && settings.tpOutlineWidth > 0) {
+                solid.normal.setStroke(settings.tpOutlineWidth, outline)
+                solid.pressed.setStroke(settings.tpOutlineWidth, highlightColor(outline, 0.3f))
+            }
+            view.invalidate()
+            return
+        }
+
+        val image = imageShapes[view]
+        if (image != null && settings.tpFillType == FillType.IMAGE) {
+            if (outlineBound) {
+                val width = settings.tpOutlineWidth
+                image.normal.setOutline(width, outline)
+                image.pressed.setOutline(width, if (width > 0) highlightColor(outline, 0.3f) else 0)
+                view.invalidate()
+            }
+            return
+        }
+
+        applyToTouchpad(view, settingsForFields(settings, fields, uniformColor))
+    }
+
+    private fun tintForeground(view: View, color: Int) {
+        val foreground = view.foreground ?: return
+        val inner = (foreground as? CappedContentDrawable)?.inner ?: foreground
+        IconTint.retint(inner, color)
+        // 包装 drawable 不会转发 inner 的 invalidateSelf，显式刷新一次。
+        view.invalidate()
     }
 
     private fun applyToButton(view: View, settings: AppSettings) {
@@ -257,6 +606,8 @@ object AppearanceApplier {
         sld.addState(intArrayOf(android.R.attr.state_pressed), pressedShape)
         sld.addState(intArrayOf(), normalShape)
         view.background = sld
+        solidShapes[view] = SolidShapes(normalShape, pressedShape)
+        imageShapes.remove(view)
     }
 
     private fun applyToButtonWithImage(view: View, settings: AppSettings, isCircle: Boolean, density: Float) {
@@ -287,6 +638,8 @@ object AppearanceApplier {
         sld.addState(intArrayOf(android.R.attr.state_pressed), pressedLayer)
         sld.addState(intArrayOf(), normal)
         view.background = sld
+        imageShapes[view] = ImageShapes(normal, pressed)
+        solidShapes.remove(view)
     }
 
     private fun applyToJoystick(joy: JoystickView, settings: AppSettings) {
@@ -356,6 +709,8 @@ object AppearanceApplier {
             sld.addState(intArrayOf(android.R.attr.state_pressed), pressedShape)
             sld.addState(intArrayOf(), normalShape)
             view.background = sld
+            solidShapes[view] = SolidShapes(normalShape, pressedShape)
+            imageShapes.remove(view)
         } else if (settings.tpImagePath != null) {
             val bmp = getBitmap(settings.tpImagePath)
             if (bmp != null) {
@@ -374,6 +729,8 @@ object AppearanceApplier {
                 sld.addState(intArrayOf(android.R.attr.state_pressed), pressedLayer)
                 sld.addState(intArrayOf(), normal)
                 view.background = sld
+                imageShapes[view] = ImageShapes(normal, pressed)
+                solidShapes.remove(view)
                 return
             }
             val fallbackShape = GradientDrawable()
@@ -384,48 +741,14 @@ object AppearanceApplier {
                 fallbackShape.setStroke(settings.tpOutlineWidth, settings.tpOutlineColor)
             }
             view.background = fallbackShape
+            solidShapes.remove(view)
+            imageShapes.remove(view)
         }
     }
 
     internal fun shapeImageDrawable(bmp: Bitmap, isCircle: Boolean, cornerRadius: Float,
-                                   outlineWidth: Int = 0, outlineColor: Int = 0): Drawable {
-        return object : Drawable() {
-            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-            override fun draw(canvas: Canvas) {
-                val w = bounds.width().toFloat()
-                val h = bounds.height().toFloat()
-                if (w <= 0 || h <= 0) return
-
-                ShapeImageUtil.applyCenterCrop(paint, bmp, w, h)
-                paint.style = Paint.Style.FILL
-                if (isCircle) {
-                    val cx = w / 2f; val cy = h / 2f; val r = minOf(cx, cy)
-                    canvas.drawCircle(cx, cy, r, paint)
-                } else {
-                    canvas.drawRoundRect(0f, 0f, w, h, cornerRadius, cornerRadius, paint)
-                }
-                paint.shader = null
-
-                if (outlineWidth > 0) {
-                    paint.color = outlineColor
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = outlineWidth.toFloat()
-                    val hs = outlineWidth / 2f
-                    if (isCircle) {
-                        val cx = w / 2f; val cy = h / 2f; val r = minOf(cx, cy) - hs
-                        canvas.drawCircle(cx, cy, r, paint)
-                    } else {
-                        canvas.drawRoundRect(hs, hs, w - hs, h - hs, cornerRadius, cornerRadius, paint)
-                    }
-                    paint.style = Paint.Style.FILL
-                }
-            }
-
-            override fun setAlpha(alpha: Int) { paint.alpha = alpha }
-            override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
-            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-        }
+                                   outlineWidth: Int = 0, outlineColor: Int = 0): ShapeImageDrawable {
+        return ShapeImageDrawable(bmp, isCircle, cornerRadius, outlineWidth, outlineColor)
     }
 
     private fun getIconDrawable(view: View, settings: AppSettings): Drawable? {
@@ -625,4 +948,114 @@ private class CappedContentDrawable(
     override fun setColorFilter(cf: ColorFilter?) { inner.colorFilter = cf }
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSPARENT
+}
+
+/** 只包含会影响控件结构/几何的外观设置；颜色变化走增量绘制路径。 */
+internal data class AppearanceStructure(
+    val bgFillType: FillType,
+    val bgImagePath: String?,
+    val btnFillType: FillType,
+    val btnImagePath: String?,
+    val btnOutlineWidth: Int,
+    val joyBaseFillType: FillType,
+    val joyBaseImagePath: String?,
+    val joyBaseOutlineWidth: Int,
+    val joyCapFillType: FillType,
+    val joyCapImagePath: String?,
+    val joyCapOutlineWidth: Int,
+    val joyTriggerOutlineWidth: Int,
+    val tpTriggerOutlineWidth: Int,
+    val linearTriggerBoxOutlineWidth: Int,
+    val tpFillType: FillType,
+    val tpImagePath: String?,
+    val tpOutlineWidth: Int,
+    val dpadPadFillType: FillType,
+    val dpadPadImagePath: String?,
+    val dpadPadOutlineWidth: Int,
+    val dpadPadTriggerOutlineWidth: Int,
+    val iconMaxSize: Int,
+    val displayMode: DisplayMode,
+)
+
+internal fun appearanceStructureOf(settings: AppSettings): AppearanceStructure = AppearanceStructure(
+    bgFillType = settings.bgFillType,
+    bgImagePath = settings.bgImagePath,
+    btnFillType = settings.btnFillType,
+    btnImagePath = settings.btnImagePath,
+    btnOutlineWidth = settings.btnOutlineWidth,
+    joyBaseFillType = settings.joyBaseFillType,
+    joyBaseImagePath = settings.joyBaseImagePath,
+    joyBaseOutlineWidth = settings.joyBaseOutlineWidth,
+    joyCapFillType = settings.joyCapFillType,
+    joyCapImagePath = settings.joyCapImagePath,
+    joyCapOutlineWidth = settings.joyCapOutlineWidth,
+    joyTriggerOutlineWidth = settings.joyTriggerOutlineWidth,
+    tpTriggerOutlineWidth = settings.tpTriggerOutlineWidth,
+    linearTriggerBoxOutlineWidth = settings.linearTriggerBoxOutlineWidth,
+    tpFillType = settings.tpFillType,
+    tpImagePath = settings.tpImagePath,
+    tpOutlineWidth = settings.tpOutlineWidth,
+    dpadPadFillType = settings.dpadPadFillType,
+    dpadPadImagePath = settings.dpadPadImagePath,
+    dpadPadOutlineWidth = settings.dpadPadOutlineWidth,
+    dpadPadTriggerOutlineWidth = settings.dpadPadTriggerOutlineWidth,
+    iconMaxSize = settings.iconMaxSize,
+    displayMode = settings.displayMode,
+)
+
+/** 中心裁剪图片 + 可单独变色的描边。描边颜色可在 LED 动画中原地更新，无需重建 drawable。 */
+internal class ShapeImageDrawable(
+    private val bmp: Bitmap,
+    private val isCircle: Boolean,
+    private val cornerRadius: Float,
+    private var outlineWidth: Int,
+    private var outlineColor: Int,
+) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    fun setOutline(width: Int, color: Int) {
+        if (outlineWidth == width && outlineColor == color) return
+        outlineWidth = width
+        outlineColor = color
+        invalidateSelf()
+    }
+
+    override fun draw(canvas: Canvas) {
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        if (w <= 0 || h <= 0) return
+
+        ShapeImageUtil.applyCenterCrop(paint, bmp, w, h)
+        paint.style = Paint.Style.FILL
+        if (isCircle) {
+            val cx = w / 2f
+            val cy = h / 2f
+            val r = minOf(cx, cy)
+            canvas.drawCircle(cx, cy, r, paint)
+        } else {
+            canvas.drawRoundRect(0f, 0f, w, h, cornerRadius, cornerRadius, paint)
+        }
+        paint.shader = null
+
+        if (outlineWidth > 0) {
+            paint.color = outlineColor
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = outlineWidth.toFloat()
+            val hs = outlineWidth / 2f
+            if (isCircle) {
+                val cx = w / 2f
+                val cy = h / 2f
+                val r = minOf(cx, cy) - hs
+                canvas.drawCircle(cx, cy, r, paint)
+            } else {
+                canvas.drawRoundRect(hs, hs, w - hs, h - hs, cornerRadius, cornerRadius, paint)
+            }
+            paint.style = Paint.Style.FILL
+        }
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

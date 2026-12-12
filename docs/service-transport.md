@@ -109,7 +109,8 @@ Shizuku 读取 `Settings.System.vibrate_input_devices`，关闭/不存在时按 
 - `CompactFrame` → `controllerOutputExecutor` → 马达与扳机效果（HID `bulkTransfer` 可能阻塞达 1s）。
   - 有 `left/right_trigger_rumble` → `onTriggerRumbleRequest`（Xbox 脉冲扳机）。
   - 否则 → `onTriggerEffectsRequest`（DualSense 自适应效果字节）。
-- `LedState` → `_ledState`；`Disconnect` → 停自动重连并复位。
+- `LedState` → `applyHostLed`（直接写 `ledState`，并标记 `hostLedActive`）；`Disconnect` → 停自动重连并复位。
+- 未收到 LED 时由 `LedSimulation` 拟真直接写入 `ledState`；连接断开自动交回拟真。
 - DSU 的 rumble 直接触发 `onRumbleRequest`。
 
 回调最终在 `MainActivitySettings.kt:837-851` 接到 `physicalControllerHandler` / `adaptiveTriggerHandler`。

@@ -120,7 +120,9 @@ flowchart TB
 - `settings`：KEEP_SCREEN_ON、swap motor、input controller index、driver、物理手柄设置、外观。
 - `currentPreset`：`applyLayoutGyroSettings`，非编辑模式 `applyPreset`。
 - `_gamepadState`：把 buttons 与 `ctrlEntryBitMap` 同步给 `GamepadLayout`，驱动 `AdaptiveTriggerHandler`。
-- `ledState`：透传 LED 到实体手柄 + `applyLedColorToAppearance` + `syncAppearanceUI`。
+- `ledState`：被控端 LED 与拟真动画共用；仅 `hostLedActive` 为真时持久化到外观，拟真帧只做临时渲染。
+- `ledState` + `simulatedLedPattern` 在独立于 STARTED 的收集器中写入实体手柄并驱动外观 60 Hz 增量刷新，
+  悬浮/后台仍继续动画。
 - `physicalControllerHandler` 的 `isConnected`/`connectedControllers`/`controllerState`/`activeDriver`/`gyroData`。
 
 ### 2.6 MainActivityPhysicalMapping.kt（实体手柄重映射页）
@@ -398,14 +400,29 @@ Activity **不直接改 ViewModel 内部状态**：
 - `CappedContentDrawable`、`LetterIconDrawable`（LS/RS 三角 + 字母）。
 - 文本“无限”上限 `UNLIMITED_TEXT_CAP_PX=8192`。
 
-### 7.2 LED 绑定
+### 7.2 LED 绑定与拟真
 
-链路：`ledState` → `physicalControllerHandler.setLedColor` + `viewModel.applyLedColorToAppearance`
-→ `LedAppearance.applyLedColor` 写所有 `ledBoundColors` 字段 → `syncAppearanceUI`。
+链路：被控端 `LedState` 或拟真动画 → `ledState` → 实体手柄 + 外观绑定；
+只有被控端下发的颜色会持久化到 `ledBoundColors`，拟真帧只做临时渲染。
 
 - `LedAppearance.clamp` 把绑定色钳制到最低亮度 `#1A1A1A`。
 - 默认绑定 `tpOutlineColor`。
 - 颜色选择框勾选“使用控制 LED 颜色”即绑定，取消即解绑。
+- `service/LedSimulation.kt`：被控端未下发 LED 时按状态拟真（周期均指完整循环）。
+  - 服务运行但未连接：蓝色呼吸，1 s/轮。
+  - 蓝牙模式且未配对：蓝色三连闪，单次闪烁 100 ms（亮 50 ms + 灭 50 ms），
+    3 次后等待 700 ms，合计 1 s/轮。
+  - 已连接（含蓝牙连接成功）：蓝色恒亮。
+  - 手机电量 < 20% 且被控端未下发 LED：橙色呼吸，1 s/轮。
+  - 优先级：被控端 LED > 蓝牙未配对三连闪 > 低电量橙色呼吸 > 已连接恒亮/未连接呼吸。
+- 绘制优化覆盖整个外观：
+  - `GamepadLayout.applyAppearance` 先比较去掉颜色后的结构键；只有颜色变化时走
+    `AppearanceApplier.applyAppearanceDiff`，只更新变化的颜色字段。
+  - 实色背景复用缓存 `GradientDrawable`（`setColor`/`setStroke`），图片描边用可变
+    `ShapeImageDrawable`，图标着色复用亮度位图（`ShadedIconDrawable` + ColorFilter）。
+  - 结构属性（填充类型、图片、宽度、图标尺寸等）变化时才完整重建。
+- LED 拟真按约 60 Hz 写入 `ledState`；外观逐帧走颜色增量路径，实体 LED 写 HID 限频到 25 Hz。
+  屏幕不可见时不重绘外观，悬浮/后台仍继续拟真。
 
 ---
 

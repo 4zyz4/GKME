@@ -21,7 +21,13 @@ import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.GyroActivateMode
 import com.zyz4.gkme.service.BluetoothTransportType
 import com.zyz4.gkme.service.ConnectionPhase
+import com.zyz4.gkme.service.LedSimulationPattern
+import android.os.SystemClock
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+
+/** 实体手柄 LED 的写 HID 间隔；屏幕外观仍可按 60 Hz 刷新。 */
+private const val LED_PHYSICAL_FRAME_MS = 40L
 
 // ── State Observation ────────────────────────────────────
 
@@ -29,6 +35,50 @@ import kotlinx.coroutines.launch
 @SuppressLint("SetTextI18n")
 internal fun MainActivity.observeState() {
     val a = this
+    // LED 拟真动画需要在后台/悬浮模式继续运行，因此不跟随 STARTED 生命周期。
+    a.lifecycleScope.launch {
+        val initialLed = a.viewModel.ledState.value
+        a.physicalControllerHandler.setLedColor(initialLed.color, initialLed.playerLed)
+        var lastPhysicalFrame = 0L
+        var lastPattern = LedSimulationPattern.OFF
+        var wasSimulated = false
+        combine(
+            a.viewModel.ledState,
+            a.viewModel.simulatedLedPattern,
+        ) { led, pattern -> led to pattern }.collect { (led, pattern) ->
+            val now = SystemClock.uptimeMillis()
+            val simulated = pattern != LedSimulationPattern.OFF
+            val forcePattern = pattern != lastPattern
+
+            // 实体手柄 LED 限频写入 HID；动画/外观帧本身仍按 60 Hz 产生。
+            val applyPhysical = !simulated || forcePattern ||
+                pattern == LedSimulationPattern.BLUE_TRIPLE_FLASH ||
+                now - lastPhysicalFrame >= LED_PHYSICAL_FRAME_MS
+            if (applyPhysical) {
+                lastPhysicalFrame = now
+                a.physicalControllerHandler.setLedColor(led.color, led.playerLed)
+            }
+
+            if (simulated) {
+                val visible = a.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
+                    a.floatingController.isActive
+                if (visible) {
+                    // 只更新 LED 绑定的颜色，避免每帧重建整棵控件树。
+                    a.gamepadLayout.applyLedColorFrame(a.viewModel.settings.value, led.color)
+                }
+            } else if (wasSimulated) {
+                // 拟真结束：丢弃增量缓存并完整恢复持久化的外观颜色。
+                a.gamepadLayout.resetAppearanceCache()
+                a.lastAppliedSettings = null
+                a.applyAppearanceIfChanged(a.viewModel.settings.value)
+            }
+            if (wasSimulated != simulated && a.settingsInflated) {
+                a.syncAppearanceUI()
+            }
+            wasSimulated = simulated
+            lastPattern = pattern
+        }
+    }
     a.lifecycleScope.launch {
         a.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launch {
@@ -159,16 +209,12 @@ internal fun MainActivity.observeState() {
             }
             launch {
                 a.viewModel.ledState.collect { led ->
-                    // 透传 PC 端模拟手柄的 LED 颜色与玩家指示灯到实体手柄
-                    a.physicalControllerHandler.setLedColor(led.color, led.playerLed)
-                    // 外观颜色绑定到 LED 时实时更新
+                    // 只有被控端下发的 LED 才写入持久化外观；拟真帧只做临时渲染。
+                    if (!a.viewModel.hostLedActive.value) return@collect
                     a.viewModel.applyLedColorToAppearance(led.color)
                     if (a.settingsInflated) a.syncAppearanceUI()
                 }
             }
-            // 启动时立即同步一次LED状态
-            val initialLed = a.viewModel.ledState.value
-            a.physicalControllerHandler.setLedColor(initialLed.color, initialLed.playerLed)
             launch {
                 a.viewModel.presetInfos.collect { _ ->
                     if (a.inSettings) a.refreshPresetList()

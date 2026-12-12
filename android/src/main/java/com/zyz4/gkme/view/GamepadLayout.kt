@@ -129,6 +129,7 @@ class GamepadLayout @JvmOverloads constructor(
     private var cellW = 0f
     private var cellH = 0f
     private var appearanceSettings: AppSettings? = null
+    private var appearanceStructureKey: AppearanceStructure? = null
 
     // ── 布局级网格配置 ──────────────────────────────────────
     /** 是否启用网格吸附（关闭后不绘制网格，控件自由摆放）。 */
@@ -1265,8 +1266,26 @@ class GamepadLayout @JvmOverloads constructor(
     }
 
     fun applyAppearance(settings: AppSettings) {
+        val old = appearanceSettings
+        val structureKey = appearanceStructureOf(settings)
+        if (old == null || appearanceStructureKey != structureKey) {
+            AppearanceApplier.applyToGamepadLayout(this, settings)
+        } else {
+            AppearanceApplier.applyAppearanceDiff(this, old, settings)
+        }
         appearanceSettings = settings
-        AppearanceApplier.applyToGamepadLayout(this, settings)
+        appearanceStructureKey = structureKey
+    }
+
+    /** 只刷新 LED 绑定的颜色，用于拟真动画的 60 Hz 重绘。 */
+    fun applyLedColorFrame(settings: AppSettings, ledColor: Int) {
+        AppearanceApplier.applyLedColorFrame(this, settings, ledColor)
+    }
+
+    /** 丢弃增量渲染缓存，下一次 applyAppearance 会完整重建。 */
+    fun resetAppearanceCache() {
+        appearanceSettings = null
+        appearanceStructureKey = null
     }
 
     fun getPreset(): LayoutPreset {

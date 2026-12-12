@@ -387,7 +387,7 @@ class MainActivity : ComponentActivity() {
         viewModel.onHapticFeedbackRelease = { performHaptic(isPress = false) }
         // 长按 Home 键（实体手柄 / 屏幕按键）1 秒只用于启动服务，不用于停止。
         viewModel.onHomeLongPressStart = { startServiceOnly() }
-        gamepadLayout.applyAppearance(viewModel.settings.value)
+        gamepadLayout.applyAppearance(viewModel.withEffectiveAppearance(viewModel.settings.value))
         Handler(Looper.getMainLooper()).postDelayed({
             if (isFinishing || isDestroyed) return@postDelayed
             // 首帧之后再初始化 Shizuku 监听与 RichTap 预置资源，避免拖慢启动。
@@ -1135,11 +1135,13 @@ internal fun performHaptic(isPress: Boolean) {
     // ── Chip Group ─────────────────────────────────────────
 
     /** Applies appearance only when the settings actually changed, to skip redundant
-     *  full-tree restyles when opening/closing settings or on duplicate emissions. */
+     *  full-tree restyles when opening/closing settings or on duplicate emissions.
+     *  LED-bound colors follow the current LED simulation without being persisted. */
     internal fun applyAppearanceIfChanged(settings: AppSettings) {
-        if (lastAppliedSettings != settings) {
-            gamepadLayout.applyAppearance(settings)
-            lastAppliedSettings = settings
+        val effective = viewModel.withEffectiveAppearance(settings)
+        if (lastAppliedSettings != effective) {
+            gamepadLayout.applyAppearance(effective)
+            lastAppliedSettings = effective
         }
     }
 
