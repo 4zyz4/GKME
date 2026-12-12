@@ -41,6 +41,9 @@ class SessionKeepAliveService : Service() {
         private const val CHANNEL_ID = "session_keepalive"
         private const val NOTIFICATION_ID = 4103
 
+        /** 保活悬浮窗的持有者标识（与 [ControlledHostService] 等互不干扰）。 */
+        private const val KEEP_ALIVE_OWNER = "session_keepalive"
+
         private const val STATE_IDLE = 0
         private const val STATE_STARTING = 1
         private const val STATE_RUNNING = 2
@@ -124,6 +127,21 @@ class SessionKeepAliveService : Service() {
             }
         }
 
+        /**
+         * 服务已在运行时补挂保活悬浮窗。
+         *
+         * 典型场景：用户从系统设置授予「显示在其他应用上层」后回到应用，服务本身不会
+         * 重新走 `onStartCommand`，需要显式补一次；状态为 IDLE 时不动，避免留下没有
+         * 服务承载的窗口。
+         */
+        fun ensureOverlay(context: Context) {
+            val app = context.applicationContext
+            mainHandler.post {
+                val running = synchronized(stateLock) { state != STATE_IDLE }
+                if (running) KeepAliveOverlay.acquire(app, KEEP_ALIVE_OWNER)
+            }
+        }
+
         fun stop(context: Context) {
             var delayed = false
             synchronized(stateLock) {
@@ -183,6 +201,8 @@ class SessionKeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // 悬浮窗保活：仅在已授权时可用，没有权限就退回纯前台服务。
+        KeepAliveOverlay.acquire(this, KEEP_ALIVE_OWNER)
         val stopNow = synchronized(stateLock) {
             if (stopAfterStart) {
                 stopAfterStart = false
@@ -202,6 +222,7 @@ class SessionKeepAliveService : Service() {
     }
 
     override fun onDestroy() {
+        KeepAliveOverlay.release(KEEP_ALIVE_OWNER)
         mainHandler.removeCallbacks(stopRunnable)
         pendingStopContext = null
         synchronized(stateLock) {

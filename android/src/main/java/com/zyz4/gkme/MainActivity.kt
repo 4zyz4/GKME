@@ -512,6 +512,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 从系统设置返回：刷新保活卡片，并给已在运行的会话保活服务补挂悬浮窗。
+        if (settingsInflated) renderKeepAliveSettingsUI()
+        SessionKeepAliveService.ensureOverlay(this)
+        if (viewModel.connectionState.value.phase != ConnectionPhase.IDLE) {
+            // Shizuku 监听在首帧后 500ms 才初始化；首次同步可能失败，这里兜底重试。
+            ensureKeepAliveGranted()
+        }
         if (!::gamepadLayout.isInitialized) return
         // 回到前台：Activity 的 dispatch 会重新驱动手柄状态，交还输入。
         if (::physicalControllerHandler.isInitialized) {
@@ -653,6 +660,8 @@ class MainActivity : ComponentActivity() {
                 (::floatingController.isInitialized && floatingController.isActive)
         if (sessionActive && !hasOwnForegroundService) {
             SessionKeepAliveService.start(this)
+            // 用 Shizuku 直接补齐悬浮窗/电池白名单，避免用户手动去系统设置。
+            ensureKeepAliveGranted()
         } else {
             SessionKeepAliveService.stop(this)
         }
@@ -694,6 +703,9 @@ class MainActivity : ComponentActivity() {
     internal var isScreenOff = false
     internal var currentSettingsCategory = 0
     internal var settingsInflated = false
+
+    /** 保活授权请求是否在途，避免重复跑 Shizuku 授权流程。 */
+    internal var keepAliveGrantInFlight = false
     internal var outputPickerDialog: Dialog? = null
     internal val sidebarItemDrawables = mutableMapOf<Int, com.zyz4.gkme.view.SidebarItemDrawable>()
     internal val sidebarAnimators = mutableMapOf<Int, android.animation.AnimatorSet>()

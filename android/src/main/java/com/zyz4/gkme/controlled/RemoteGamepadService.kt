@@ -349,8 +349,66 @@ class RemoteGamepadService @JvmOverloads constructor(
         }
     }
 
-    // ── evdev 后台实体手柄采集 ─────────────────────────────
+    // ── 保活授权（shell 直接写 appops / deviceidle） ──────────
 
+    /**
+     * 把本应用加入「显示在其他应用上层」白名单。
+     *
+     * 用户服务以 shell/root 身份运行，可直接执行 `appops`，因此不需要用户再去系统设置
+     * 手动打开悬浮窗权限。
+     */
+    override fun grantOverlayPermission(packageName: String?): Int {
+        if (!isValidPackageName(packageName)) return -22 // -EINVAL
+        // 统一走 `cmd appops`：Android 8+ 各 ROM 均提供该入口；个别设备上 cmd 不可用时
+        // 再退回 appops 二进制。
+        val direct = runCommand(
+            "/system/bin/cmd", "appops", "set", packageName!!, "SYSTEM_ALERT_WINDOW", "allow",
+        )
+        if (direct == 0) return 0
+        val legacy = runCommand(
+            "/system/bin/appops", "set", packageName, "SYSTEM_ALERT_WINDOW", "allow",
+        )
+        return if (legacy == 0) 0 else direct
+    }
+
+    /**
+     * 把本应用加入电池优化白名单（DeviceIdle）。
+     *
+     * 先试 `cmd deviceidle whitelist +pkg`，失败再退回 `dumpsys deviceidle whitelist +pkg`。
+     */
+    override fun whitelistBatteryOptimization(packageName: String?): Int {
+        if (!isValidPackageName(packageName)) return -22 // -EINVAL
+        val plus = "+$packageName"
+        val direct = runCommand("/system/bin/cmd", "deviceidle", "whitelist", plus)
+        if (direct == 0) return 0
+        val legacy = runCommand("/system/bin/dumpsys", "deviceidle", "whitelist", plus)
+        return if (legacy == 0) 0 else direct
+    }
+
+    /** 只接受标准包名，避免把调用方传入的任意内容拼进命令行。 */
+    private fun isValidPackageName(packageName: String?): Boolean =
+        packageName != null && packageName.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))
+
+    /** 直接 exec 一个系统命令（不经过 shell），返回退出码；超时/异常返回负数。 */
+    private fun runCommand(vararg args: String): Int = try {
+        val process = Runtime.getRuntime().exec(args)
+        if (!process.waitFor(3, TimeUnit.SECONDS)) {
+            process.destroy()
+            -110 // -ETIMEDOUT
+        } else {
+            // 读空 stdout/stderr，避免缓冲区写满导致子进程阻塞。
+            process.inputStream.bufferedReader().use { it.readText() }
+            process.errorStream.bufferedReader().use { it.readText() }
+            val code = process.exitValue()
+            if (code != 0) Log.w(TAG, "命令失败($code): ${args.joinToString(" ")}")
+            code
+        }
+    } catch (t: Throwable) {
+        Log.w(TAG, "命令异常: ${args.joinToString(" ")}", t)
+        -1
+    }
+
+    // ── evdev 后台实体手柄采集 ─────────────────────────────
     override fun listEvdevDevices(): Array<String>? {
         if (!RemoteGamepadDevice.isLoaded()) {
             lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"

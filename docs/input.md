@@ -328,7 +328,7 @@ flowchart LR
   陀螺仪/加速度继续走 backend 的 `InputDevice.getSensorManager()`（传感器与窗口焦点无关）。
 - **AIDL**：`IGamepadService.listEvdevDevices/startEvdevCapture/stopEvdevCapture`
   （事务号 11/12/13），回调接口 `IEvdevListener`。接口/原生行为变化后
-  `ShizukuServiceBinding` 的 `.version()` 必须递增（当前 7）。
+  `ShizukuServiceBinding` 的 `.version()` 必须递增（当前 8）。
 
 #### 进程保活（SessionKeepAliveService）
 
@@ -358,9 +358,22 @@ flowchart LR
 - **效果**（Xiaomi 23117RK66C / Android 16 实测）：按 Home 后进程从
   `cch/top-sleeping` 变为 `FGS`（`oom cur=50`），`adb shell am kill` 不会回收；
   去掉前台服务后同样的命令会立刻杀掉进程。
-- **厂商限制**：`specialUse` 能挡住系统的 cached 进程回收，但挡不住用户「强行停止」。
-  MIUI/HyperOS 还需要在系统设置里允许「自启动」，并把省电策略设为「无限制」；
-  部分 ROM 的深度省电仍可能在熄屏数小时后回收，需结合电池优化白名单使用。
+- **厂商限制**：`specialUse` + 保活悬浮窗足以挡住系统的 cached 回收与「后台暂停」，
+  MIUI/HyperOS 实测无需开启「自启动」或修改省电策略也能保活；但用户「强行停止」、
+  清理后台仍会结束服务。
+- **悬浮窗保活**：`KeepAliveOverlay` 在 FGS 之外再挂一个 1×1、窗口级 `alpha=0` 的
+  `TYPE_APPLICATION_OVERLAY`（与 gkd 相同做法）。AOSP 的 `Session` 会记录应用自己的
+  overlay 表面并置 `hasOverlayUi`，`OomAdjuster` 据此给 `PERCEPTIBLE_APP_ADJ`
+  （procState `IMPORTANT_FOREGROUND`），进程不再进入 cached 列表，因而不会被
+  cached-app freezer / 部分 ROM 的「后台暂停」命中。没有悬浮窗权限时自动跳过；
+  被控端 `ControlledHostService` 与 `SessionKeepAliveService` 共用这套实现。
+  入口：被控端页面的「后台保活」卡片，以及主界面「设置 → 杂项 → 后台保活」。
+- **免手动授权**：两项授权都是 shell 能直接改的系统状态，因此会话开始时
+  `KeepAliveGrants` 会通过 Shizuku 用户服务静默执行
+  `cmd appops set <pkg> SYSTEM_ALERT_WINDOW allow` 与
+  `cmd deviceidle whitelist +<pkg>`（AIDL 事务 21/22）；只有 Shizuku 未运行/未授权
+  时才退回系统设置页。授权结果以 `Settings.canDrawOverlays` /
+  `PowerManager.isIgnoringBatteryOptimizations` 复核。
 
 **限制**：
 

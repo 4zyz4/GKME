@@ -1,6 +1,6 @@
 # 被控端与原生虚拟 HID（controlled / cpp）
 
-> 覆盖 `android/src/main/java/com/zyz4/gkme/controlled/`、`cpp/uinput_gamepad.c`、`cpp/uhid_input.c`、
+> 覆盖 `android/src/main/java/com/zyz4/gkme/controlled/`、`service/KeepAliveOverlay.kt`、`cpp/uinput_gamepad.c`、`cpp/uhid_input.c`、
 > `cpp/gkme_hid_descriptors.h`、`aidl/com/zyz4/gkme/controlled/*.aidl`、`AndroidManifest.xml`。
 >
 > 本模块让手机在没有电脑的情况下创建**本地虚拟手柄**（本机模式），或作为**被控端**接收远端输入后
@@ -51,8 +51,15 @@ flowchart TB
   Shizuku 权限为应用级一次授权。
 - **震动不再依赖 Shizuku**：`HapticInjector` 在 app 进程内直接实例化普通 Kotlin 类
   `RemoteHapticService` 反射调用 RichTap hidden API（前台 uid），不再有 AIDL 接口/用户服务。
-- **保活只依赖前台服务**：被控端由 `ControlledHostService`（`specialUse` FGS）常驻，
-  避免熄屏/后台被回收；不再挂 1×1 透明悬浮窗。
+- **两层保活**：被控端由 `ControlledHostService`（`specialUse` FGS）常驻，同时挂一个
+  1×1 透明 `TYPE_APPLICATION_OVERLAY`（`service/KeepAliveOverlay`，做法对齐 gkd）：
+  AOSP 在 `Session.onWindowSurfaceVisibilityChanged` 里记录应用自己的
+  `TYPE_APPLICATION_OVERLAY` 表面，`OomAdjuster` 据此把进程从 cached 提升到
+  `PERCEPTIBLE_APP_ADJ`（`has-overlay-ui`，procState `IMPORTANT_FOREGROUND`），
+  cached-app freezer 不再冻结它。
+  悬浮窗与电池白名单都由 `KeepAliveGrants` 通过 Shizuku 用户服务直接授予
+  （`appops` / `deviceidle`，AIDL 事务 21/22），不需要用户手动开启；Shizuku 不可用时
+  才回退到被控端「后台保活」卡片或主界面「设置 → 杂项 → 后台保活」的系统设置跳转。
 - **两条原生路径**：uinput（伪装 Xbox One S，Linux FF 震动）与 uhid（真实 HID 身份 + HID 键鼠）。
 
 ---
@@ -78,7 +85,7 @@ flowchart TB
   1. 主线程 `Handler`；
    2. `Shizuku.UserServiceArgs(ComponentName(app.packageName, serviceClass.name))`，设置
       `daemon(...)`（构造参数，默认 `false`）、`processNameSuffix`、
-      `debuggable(false)`、`version(7)`、`tag`；
+      `debuggable(false)`、`version(8)`、`tag`；
   3. 注册 `addBinderReceivedListenerSticky`、`addBinderDeadListener`、`addRequestPermissionResultListener`。
 - `requestPermission(force)`：主线程执行；先 `ShizukuPermission.refresh(force=true)`，已授权则 `ensureBound`；
   `requestInFlight` 防重入；`autoPrompted && !force` 时不再弹窗（避免反复弹窗）；`force` 清除 `denied`。
@@ -351,7 +358,7 @@ flowchart TB
 
 - **权限**：`INTERNET`、`ACCESS_NETWORK_STATE`、`BLUETOOTH*`、`VIBRATE`、`SYSTEM_ALERT_WINDOW`、
   `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`POST_NOTIFICATIONS`、
-  `moe.shizuku.manager.permission.API_V23`。
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`、`moe.shizuku.manager.permission.API_V23`。
 - **uses-feature**：gyroscope、BLE、USB host，均 `required=false`。
 - **queries**：`moe.shizuku.privileged.api`。
 - **Activity**：`.MainActivity`（launcher，landscape）、`.controlled.ControlledActivity`（exported=false）。
@@ -405,6 +412,7 @@ flowchart TB
 | `last_report/last_len` 在 uhid 仅赋值未使用（预留） | `uhid_input.c:145-147,886-889` |
 | [已修复] Watchdog 释放手柄并进入 RECONNECTING，保留会话等待 Hello 重建（设计如此，文档已更正） | `ControlledHostManager.kt:449-464` |
 | 前台服务需 `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`（Android 14+） | `AndroidManifest.xml:70-77` |
+| `specialUse` FGS 只保证不被按 cached 回收，挡不住部分 ROM 的「后台暂停/冻结」。被控端因此额外挂 1×1 `TYPE_APPLICATION_OVERLAY`：AOSP `OomAdjuster` 对 `hasOverlayUi()` 的进程给 `PERCEPTIBLE_APP_ADJ` / `IMPORTANT_FOREGROUND`，不再进入 frozen 列表；无悬浮窗权限时自动退回纯 FGS，界面「后台保活」卡片提示授权 | `KeepAliveOverlay.kt`；`ControlledHostService.kt`；`ControlledActivity.kt` |
 | 鼠标高精度 30 单位/格为实测值，不同 ROM 可能不同 | `uinput_gamepad.c:564-566` |
 | uinput FF 能力恒暴露，本机/被控模式在系统里都显示为“带震动设备” | `uinput_gamepad.c:312-319` |
 

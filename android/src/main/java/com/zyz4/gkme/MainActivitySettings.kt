@@ -11,6 +11,7 @@ import android.animation.AnimatorSet
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,6 +36,8 @@ import android.widget.ArrayAdapter
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.zyz4.gkme.haptic.RichTapFrequency
+import com.zyz4.gkme.service.KeepAliveGrants
+import com.zyz4.gkme.service.SessionKeepAliveService
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -83,6 +86,7 @@ import com.zyz4.gkme.model.VibrationType
 import com.zyz4.gkme.input.ControllerInfo
 import com.zyz4.gkme.audio.AudioOutput
 import com.zyz4.gkme.service.ConnectionPhase
+import com.zyz4.gkme.service.KeepAliveSettings
 import com.zyz4.gkme.view.CircularRevealLayout
 import com.zyz4.gkme.view.GamepadLayout
 import com.zyz4.gkme.view.WrapContentGridView
@@ -313,6 +317,10 @@ internal fun MainActivity.selectSettingsCategory(index: Int, animate: Boolean = 
     }
     if (index == MACRO_SETTINGS_INDEX) {
         a.refreshMacroList()
+    }
+    if (index == 8) {
+        // 用户可能刚从系统设置返回，保活状态需要按最新权限重绘。
+        a.renderKeepAliveSettingsUI()
     }
     if (index == 6) {
         // Re-read the phone sound-device list so hotplugged outputs show up.
@@ -1697,6 +1705,85 @@ internal fun MainActivity.setupMiscPage() {
     listOf(R.id.rowFloatingMode, R.id.btnFloatingMode).forEach { id ->
         a.findViewById<View>(id).setOnClickListener { a.enterFloatingMode() }
     }
+
+    // ── Background keep-alive ──
+    listOf(R.id.rowKeepAlive, R.id.btnKeepAliveAction).forEach { id ->
+        a.findViewById<View>(id).setOnClickListener { a.openKeepAliveSettings() }
+    }
+    a.renderKeepAliveSettingsUI()
+}
+
+/** 刷新「杂项 → 后台保活」的状态与按钮文案（悬浮窗 / 电池白名单 / 应用详情）。 */
+internal fun MainActivity.renderKeepAliveSettingsUI() {
+    val a = this
+    if (!a.settingsInflated) return
+    a.findViewById<TextView>(R.id.tvKeepAliveStatus).text = KeepAliveSettings.statusText(a)
+    a.findViewById<Button>(R.id.btnKeepAliveAction).apply {
+        text = KeepAliveSettings.actionText(a)
+        isEnabled = !KeepAliveSettings.isOptimized(a)
+    }
+}
+
+/** 按当前缺失项走「Shizuku 直接授权 → 系统设置」的流程。 */
+internal fun MainActivity.openKeepAliveSettings() {
+    val a = this
+    if (KeepAliveSettings.isOptimized(a)) return
+    if (a.keepAliveGrantInFlight) return
+    a.keepAliveGrantInFlight = true
+    KeepAliveGrants.grantMissingAsync(a.lifecycleScope, a) { granted ->
+        a.keepAliveGrantInFlight = false
+        if (a.isFinishing || a.isDestroyed) return@grantMissingAsync
+        a.renderKeepAliveSettingsUI()
+        if (granted) {
+            SessionKeepAliveService.ensureOverlay(a)
+            a.showToast(a.getString(R.string.i18n_keepalive_granted_by_shizuku))
+        } else {
+            a.openKeepAliveSystemSettingsFallback()
+        }
+    }
+}
+
+/**
+ * 会话开始时静默尝试用 Shizuku 直接授予悬浮窗 / 电池白名单。
+ *
+ * 失败不打扰用户（可能只是 Shizuku 未运行），保留「设置 → 杂项 → 后台保活」入口。
+ */
+internal fun MainActivity.ensureKeepAliveGranted() {
+    val a = this
+    if (KeepAliveSettings.isOptimized(a)) return
+    if (a.keepAliveGrantInFlight) return
+    a.keepAliveGrantInFlight = true
+    KeepAliveGrants.grantMissingAsync(a.lifecycleScope, a) { granted ->
+        a.keepAliveGrantInFlight = false
+        if (a.isFinishing || a.isDestroyed) return@grantMissingAsync
+        if (granted) {
+            // 授权成功后给已在运行的会话保活服务补挂悬浮窗。
+            a.renderKeepAliveSettingsUI()
+            SessionKeepAliveService.ensureOverlay(a)
+        }
+    }
+}
+
+/** Shizuku 不可用时的回退：按缺失项依次打开系统设置页。 */
+private fun MainActivity.openKeepAliveSystemSettingsFallback() {
+    val a = this
+    val action = KeepAliveSettings.currentAction(a) ?: return
+    if (openKeepAliveSystemPage(a, KeepAliveSettings.intentFor(a, action))) return
+    if (action == KeepAliveSettings.Action.BATTERY &&
+        openKeepAliveSystemPage(a, KeepAliveSettings.batterySettingsIntent())
+    ) {
+        return
+    }
+    a.showToast(a.getString(R.string.i18n_keepalive_open_settings_failed))
+}
+
+private fun openKeepAliveSystemPage(activity: MainActivity, intent: Intent): Boolean = try {
+    activity.startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: Throwable) {
+    false
 }
 
 /**

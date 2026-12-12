@@ -293,6 +293,16 @@
     <string name="i18n_inverted_portrait" formatted="false">"倒置竖屏"</string>
     <string name="i18n_ip_address" formatted="false">"IP 地址"</string>
     <string name="i18n_keep_screen_on" formatted="false">"屏幕常亮"</string>
+    <string name="i18n_keepalive_action_battery" formatted="false">"加入白名单"</string>
+    <string name="i18n_keepalive_action_overlay" formatted="false">"授权悬浮窗"</string>
+    <string name="i18n_keepalive_battery_off" formatted="false">"电池白名单：未加入"</string>
+    <string name="i18n_keepalive_battery_on" formatted="false">"电池白名单：已加入"</string>
+    <string name="i18n_keepalive_done" formatted="false">"已优化"</string>
+    <string name="i18n_keepalive_granted_by_shizuku" formatted="false">"已通过 Shizuku 开启后台保活"</string>
+    <string name="i18n_keepalive_open_settings_failed" formatted="false">"无法打开系统设置"</string>
+    <string name="i18n_keepalive_overlay_off" formatted="false">"悬浮窗保活：未开启，切到其它应用后可能被系统暂停"</string>
+    <string name="i18n_keepalive_overlay_on" formatted="false">"悬浮窗保活：已开启"</string>
+    <string name="i18n_keepalive_title" formatted="false">"后台保活"</string>
     <string name="i18n_key_press" formatted="false">"按键按下"</string>
     <string name="i18n_key_release" formatted="false">"按键抬起"</string>
     <string name="i18n_keyboard" formatted="false">"键盘"</string>

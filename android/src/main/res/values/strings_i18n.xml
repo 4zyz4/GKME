@@ -293,6 +293,16 @@
     <string name="i18n_inverted_portrait" formatted="false">"Inverted portrait"</string>
     <string name="i18n_ip_address" formatted="false">"IP address"</string>
     <string name="i18n_keep_screen_on" formatted="false">"Keep screen on"</string>
+    <string name="i18n_keepalive_action_battery" formatted="false">"Whitelist battery"</string>
+    <string name="i18n_keepalive_action_overlay" formatted="false">"Allow overlay"</string>
+    <string name="i18n_keepalive_battery_off" formatted="false">"Battery whitelist: off"</string>
+    <string name="i18n_keepalive_battery_on" formatted="false">"Battery whitelist: on"</string>
+    <string name="i18n_keepalive_done" formatted="false">"Optimized"</string>
+    <string name="i18n_keepalive_granted_by_shizuku" formatted="false">"Background keep-alive enabled via Shizuku"</string>
+    <string name="i18n_keepalive_open_settings_failed" formatted="false">"Could not open system settings"</string>
+    <string name="i18n_keepalive_overlay_off" formatted="false">"Overlay keep-alive: off. GKME may be paused after switching apps"</string>
+    <string name="i18n_keepalive_overlay_on" formatted="false">"Overlay keep-alive: on"</string>
+    <string name="i18n_keepalive_title" formatted="false">"Background keep-alive"</string>
     <string name="i18n_key_press" formatted="false">"Key press"</string>
     <string name="i18n_key_release" formatted="false">"Key release"</string>
     <string name="i18n_keyboard" formatted="false">"Keyboard"</string>

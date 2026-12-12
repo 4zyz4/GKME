@@ -3539,6 +3539,39 @@
                     android:progress="50"
                     android:layout_marginBottom="8dp" />
 
+                <!-- Background keep-alive: 悬浮窗 + 电池白名单，避免切到其它应用后被系统暂停 -->
+                <LinearLayout
+                    android:id="@+id/rowKeepAlive"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:background="@color/bg_surface"
+                    android:paddingHorizontal="12dp"
+                    android:layout_marginBottom="8dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/i18n_keepalive_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnKeepAliveAction"
+                        style="@style/GamepadChip"
+                        android:background="@drawable/bg_chip_selected"
+                        android:text="@string/i18n_keepalive_action_overlay" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvKeepAliveStatus"
+                    style="@style/GamepadHint"
+                    android:layout_marginBottom="12dp" />
+
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"

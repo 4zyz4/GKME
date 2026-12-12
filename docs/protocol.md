@@ -360,6 +360,8 @@ void updatePrecisionTouchpad(int buttons, in int[] contacts); // [id,x,y] 三元
 void releasePrecisionTouchpad();
 void releaseAll();                    // 手柄 + 键鼠 + 触摸板全部销毁
 String readSystemSetting(String key);  // 以 shell 身份读取 Settings.System，null = 不存在/失败
+int  grantOverlayPermission(String packageName);      // appops SYSTEM_ALERT_WINDOW allow，0 成功
+int  whitelistBatteryOptimization(String packageName); // deviceidle whitelist +pkg，0 成功
 void exitService();
 ```
 

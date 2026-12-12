@@ -3,6 +3,7 @@ package com.zyz4.gkme.controlled
 import com.zyz4.gkme.i18n.AppLocale
 import android.annotation.SuppressLint
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,9 +36,13 @@ import com.zyz4.gkme.data.ControlledDeviceModeRepository
 import com.zyz4.gkme.data.WebHttpsStore
 import com.zyz4.gkme.model.VirtualGamepadType
 import com.zyz4.gkme.service.ConnectionManager
+import com.zyz4.gkme.service.KeepAliveGrants
+import com.zyz4.gkme.service.KeepAliveOverlay
+import com.zyz4.gkme.service.KeepAliveSettings
 import com.zyz4.gkme.web.QrCodeImage
 import com.zyz4.gkme.web.WebServer
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -66,6 +71,9 @@ class ControlledActivity : ComponentActivity() {
     private lateinit var tvWebHint: TextView
     private lateinit var swWebHttps: Switch
     private lateinit var ivWebQr: ImageView
+    private lateinit var tvKeepAliveStatus: TextView
+    private lateinit var btnKeepAliveAction: Button
+    private var keepAliveGrantJob: Job? = null
     private var exitDialogShowing = false
 
     /** 当前选中的网页手柄地址；HTTPS 状态变化时据此重绘 URL 与二维码。 */
@@ -96,6 +104,9 @@ class ControlledActivity : ComponentActivity() {
         tvWebHint = findViewById(R.id.tvWebHint)
         swWebHttps = findViewById(R.id.swWebHttps)
         ivWebQr = findViewById(R.id.ivWebQr)
+        tvKeepAliveStatus = findViewById(R.id.tvKeepAliveStatus)
+        btnKeepAliveAction = findViewById(R.id.btnKeepAliveAction)
+        btnKeepAliveAction.setOnClickListener { onKeepAliveAction() }
 
         GamepadInjector.init(this)
         GamepadInjector.ensureBound()
@@ -117,6 +128,8 @@ class ControlledActivity : ComponentActivity() {
         btnShizukuAction.setOnClickListener { onShizukuAction() }
 
         startHostWithNotificationPermission()
+        renderKeepAliveCard()
+        autoGrantKeepAlive()
         setupWebCard()
         updateShizukuAction()
         observe()
@@ -276,6 +289,86 @@ class ControlledActivity : ComponentActivity() {
         } else {
             ControlledHostService.start(this)
         }
+    }
+
+    // ── 后台保活 ──────────────────────────────────────────────
+
+    /** 从系统设置返回后刷新保活状态；刚授权悬浮窗时让服务把保活窗口挂上。 */
+    private val keepAliveSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        renderKeepAliveCard()
+        if (KeepAliveOverlay.isPermissionGranted(this)) {
+            ControlledHostService.start(this)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderKeepAliveCard()
+    }
+
+    /**
+     * 被控端实际跑在 [ControlledHostService] 里，切到其它应用后能否继续收包取决于
+     * 进程是否被系统暂停。这里把 gkd 的两项应用内保活措施暴露给用户：
+     * 1. 1×1 透明悬浮窗（把进程从 cached 提升到 perceptible，最关键）；
+     * 2. 电池优化白名单（挡深度省电）。
+     */
+    private fun renderKeepAliveCard() {
+        tvKeepAliveStatus.text = KeepAliveSettings.statusText(this)
+        btnKeepAliveAction.isEnabled = !KeepAliveSettings.isOptimized(this)
+        btnKeepAliveAction.text = KeepAliveSettings.actionText(this)
+    }
+
+    /** 会话开始时静默尝试用 Shizuku 直接授权，成功则立即挂上保活悬浮窗。 */
+    private fun autoGrantKeepAlive() {
+        runKeepAliveGrant(fallbackToSettings = false)
+    }
+
+    private fun runKeepAliveGrant(fallbackToSettings: Boolean) {
+        if (KeepAliveSettings.isOptimized(this)) {
+            renderKeepAliveCard()
+            return
+        }
+        if (keepAliveGrantJob?.isActive == true) return
+        keepAliveGrantJob = KeepAliveGrants.grantMissingAsync(lifecycleScope, this) { granted ->
+            if (isFinishing || isDestroyed) return@grantMissingAsync
+            renderKeepAliveCard()
+            if (granted) {
+                // 授予后让服务重新确认悬浮窗，无需重进会话。
+                ControlledHostService.start(this)
+                showToast(getString(R.string.i18n_keepalive_granted_by_shizuku))
+            } else if (fallbackToSettings) {
+                openKeepAliveSystemSettings()
+            }
+        }
+    }
+
+    private fun onKeepAliveAction() {
+        if (KeepAliveSettings.isOptimized(this)) return
+        // 先走 Shizuku 直接授权；不可用时再打开系统设置。
+        runKeepAliveGrant(fallbackToSettings = true)
+    }
+
+    private fun openKeepAliveSystemSettings() {
+        val action = KeepAliveSettings.currentAction(this) ?: return
+        val opened = launchKeepAliveSettings(KeepAliveSettings.intentFor(this, action))
+        // 个别 ROM 没有直接申请白名单的界面时退回总开关页。
+        if (!opened && action == KeepAliveSettings.Action.BATTERY) {
+            launchKeepAliveSettings(KeepAliveSettings.batterySettingsIntent())
+        }
+    }
+
+    /** @return 是否成功打开系统设置页。 */
+    private fun launchKeepAliveSettings(intent: Intent): Boolean = try {
+        keepAliveSettingsLauncher.launch(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        showToast(getString(R.string.i18n_keepalive_open_settings_failed))
+        false
+    } catch (_: Throwable) {
+        showToast(getString(R.string.i18n_keepalive_open_settings_failed))
+        false
     }
 
     /** 返回：先弹确认框（返回后将停止服务），确认后再结束被控端并关闭页面。 */

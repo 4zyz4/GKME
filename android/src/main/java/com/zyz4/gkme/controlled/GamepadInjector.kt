@@ -200,6 +200,40 @@ object GamepadInjector {
         binding?.ensureBound()
     }
 
+    /** Shizuku 监听是否已初始化（[init] 被调用过）。 */
+    val isInitialized: Boolean get() = binding != null
+
+    /** 用户服务是否已连接，可用于需要 shell 身份的操作。 */
+    fun isServiceConnected(): Boolean = service != null
+
+    // ── 保活授权（由用户服务以 shell 身份执行） ──────────────
+
+    /**
+     * 用 Shizuku 直接把本应用加入「显示在其他应用上层」白名单。
+     *
+     * @return 命令是否执行成功；用户服务未就绪时返回 false，调用方回退到手动授权。
+     */
+    fun grantOverlayPermission(packageName: String): Boolean {
+        val svc = service ?: return false
+        return try {
+            svc.grantOverlayPermission(packageName) == 0
+        } catch (t: Throwable) {
+            Log.w(TAG, "grantOverlayPermission 失败", t)
+            false
+        }
+    }
+
+    /** 用 Shizuku 直接把本应用加入电池优化白名单。 */
+    fun whitelistBatteryOptimization(packageName: String): Boolean {
+        val svc = service ?: return false
+        return try {
+            svc.whitelistBatteryOptimization(packageName) == 0
+        } catch (t: Throwable) {
+            Log.w(TAG, "whitelistBatteryOptimization 失败", t)
+            false
+        }
+    }
+
     // ── evdev 后台实体手柄采集 ─────────────────────────────
 
     /** 用户服务是否已连接，可用于 evdev 采集。 */

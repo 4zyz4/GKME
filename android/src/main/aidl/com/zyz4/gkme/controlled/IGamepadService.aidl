@@ -120,6 +120,22 @@ interface IGamepadService {
     void releaseAll() = 17;
 
     /**
+     * 以 shell 身份把指定包名加入「显示在其他应用上层」白名单
+     * （`cmd appops set <pkg> SYSTEM_ALERT_WINDOW allow`），用于免手动授权保活悬浮窗。
+     *
+     * @return 0 表示命令执行成功；负数表示失败/参数非法
+     */
+    int grantOverlayPermission(String packageName) = 21;
+
+    /**
+     * 以 shell 身份把指定包名加入电池优化白名单
+     * （`cmd deviceidle whitelist +<pkg>`），用于免手动加入白名单。
+     *
+     * @return 0 表示命令执行成功；负数表示失败/参数非法
+     */
+    int whitelistBatteryOptimization(String packageName) = 22;
+
+    /**
      * 用户服务退出（Shizuku 约定的事务号，见 Shizuku-API 文档：
      * "The transaction code for that method is 16777115 (use 16777114 in aidl)"）。
      */
