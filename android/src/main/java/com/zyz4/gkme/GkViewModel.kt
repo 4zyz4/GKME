@@ -215,6 +215,13 @@ class GkViewModel @Inject constructor(
     private var physicalStickMouseAccumX = 0f
     private var physicalStickMouseAccumY = 0f
     private var lastPhysicalStickMouseNanos = 0L
+
+    // 体感转摇杆在当前传感器周期内的贡献，缓存下来让非体感输入路径（实体手柄、
+    // 宏）发布屏幕摇杆状态时也能合并体感，避免互相覆盖。
+    private var gyroStickLx = 0
+    private var gyroStickLy = 0
+    private var gyroStickRx = 0
+    private var gyroStickRy = 0
     /** 上一次写入键盘的物理端 scan code（用于按并集差异上报）。 */
     private var physicalComboAppliedKeys: Set<Int> = emptySet()
 
@@ -888,6 +895,7 @@ class GkViewModel @Inject constructor(
             rightStickY = (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt())
                 .coerceIn(-32768, 32767).toShort(),
         )
+        publishStickOutput()
     }
 
     private fun macroSetTrigger(code: Int, value: Int) {
@@ -1007,6 +1015,7 @@ class GkViewModel @Inject constructor(
             touchpadClick = if (hadTouchpad) false else state.touchpadClick,
             touches = if (hadTouchpad) emptyList() else state.touches,
         )
+        publishStickOutput()
         if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
@@ -1075,6 +1084,7 @@ class GkViewModel @Inject constructor(
             touches = emptyList(),
             precisionTouchpad = null,
         )
+        publishStickOutput()
     }
 
     fun isBuiltInPreset(name: String): Boolean = layoutRepository.isBuiltInPreset(name)
@@ -1631,6 +1641,9 @@ class GkViewModel @Inject constructor(
         physicalRStickY = routed.rightY.toShort()
         physicalStickMouseX = routed.mouseX
         physicalStickMouseY = routed.mouseY
+        // 屏幕摇杆立即跟随实体手柄；发送循环可能尚未运行（服务未启动）或体感
+        // 模式不同步，因此这里不等下一次发送周期。
+        publishStickOutput()
         if (mouseButtonsChanged && settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
@@ -2135,6 +2148,27 @@ class GkViewModel @Inject constructor(
         )
     }
 
+    /**
+     * 发布合并后的摇杆输出（屏幕触摸 + 实体手柄 + 宏 + 体感），供屏幕摇杆同步显示。
+     *
+     * 每次输入来源变化（实体手柄、宏、体感）都应调用，而不能只在发送循环里更新：
+     * 服务未启动时实体手柄仍会产生 `_gamepadState`，但发送循环不运行，屏幕摇杆会停住。
+     */
+    private fun publishStickOutput(): StickOutputSnapshot {
+        val snapshot = StickOutputSnapshot(
+            (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt() + gyroStickLx)
+                .coerceIn(-32768, 32767),
+            (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt() + gyroStickLy)
+                .coerceIn(-32768, 32767),
+            (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt() + gyroStickRx)
+                .coerceIn(-32768, 32767),
+            (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt() + gyroStickRy)
+                .coerceIn(-32768, 32767),
+        )
+        stickOutput.value = snapshot
+        return snapshot
+    }
+
     private fun startPeriodicSendLoop() {
         sendJob?.cancel()
         sensorSendLoopActive = false
@@ -2148,21 +2182,20 @@ class GkViewModel @Inject constructor(
                     lastBatteryRead = System.currentTimeMillis()
                 }
                 applyPhysicalStickMouse()
-                val combinedLx = (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt()).coerceIn(-32768, 32767).toShort()
-                val combinedLy = (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt()).coerceIn(-32768, 32767).toShort()
-                val combinedRx = (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt()).coerceIn(-32768, 32767).toShort()
-                val combinedRy = (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort()
-                stickOutput.value = StickOutputSnapshot(
-                    combinedLx.toInt(), combinedLy.toInt(), combinedRx.toInt(), combinedRy.toInt(),
-                )
-                val currentState = _gamepadState.value
-                val input = currentState.copy(
-                    leftStickX = combinedLx,
-                    leftStickY = combinedLy,
-                    rightStickX = combinedRx,
-                    rightStickY = combinedRy,
-                ).toProto()
-                sendInputWithExternalDevices(input)
+                gyroStickLx = 0
+                gyroStickLy = 0
+                gyroStickRx = 0
+                gyroStickRy = 0
+                publishStickOutput().let { sticks ->
+                    val currentState = _gamepadState.value
+                    val input = currentState.copy(
+                        leftStickX = sticks.leftX.toShort(),
+                        leftStickY = sticks.leftY.toShort(),
+                        rightStickX = sticks.rightX.toShort(),
+                        rightStickY = sticks.rightY.toShort(),
+                    ).toProto()
+                    sendInputWithExternalDevices(input)
+                }
                 val pMx = _gamepadState.value.mouseDx
                 val pMy = _gamepadState.value.mouseDy
                 val pMw = _gamepadState.value.mouseWheel
@@ -2247,6 +2280,7 @@ class GkViewModel @Inject constructor(
         phoneStickX = 0; phoneStickY = 0; phoneRStickX = 0; phoneRStickY = 0
         phoneLT = 0; phoneRT = 0
         physicalStickX = 0; physicalStickY = 0; physicalRStickX = 0; physicalRStickY = 0
+        gyroStickLx = 0; gyroStickLy = 0; gyroStickRx = 0; gyroStickRy = 0
         physicalMappedButtonBits = 0u
         physicalMappedMouseButtons = 0
         physicalLeftTriggerAnalog = 0; physicalRightTriggerAnalog = 0
@@ -2255,6 +2289,7 @@ class GkViewModel @Inject constructor(
         physicalGyroActive = false
         gyroMouseAccumX = 0f; gyroMouseAccumY = 0f
         _gamepadState.value = GamepadState()
+        publishStickOutput()
         updateKeyboardShiftState()
         updateGyroOverrideFromCount()
     }
@@ -2516,49 +2551,32 @@ class GkViewModel @Inject constructor(
                     controllerAccelMapper.reset()
                 }
 
-                val combinedLx = when (gyroMode) {
-                    GyroMode.LEFT_STICK -> {
-                        val gyroLx = (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt() + gyroLx.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    GyroMode.ACCELEROMETER_LEFT_STICK -> {
-                        (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt() + accelLx.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    else -> (phoneStickX.toInt() + physicalStickX.toInt() + macroLeftStickX.toInt()).coerceIn(-32768, 32767).toShort()
+                // 体感各轴的贡献单独保留，供 publishStickOutput 与实体手柄/宏路径合并。
+                gyroStickLx = when (gyroMode) {
+                    GyroMode.LEFT_STICK -> (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767)
+                    GyroMode.ACCELEROMETER_LEFT_STICK -> accelLx.toInt().coerceIn(-32768, 32767)
+                    else -> 0
                 }
-                val combinedLy = when (gyroMode) {
-                    GyroMode.LEFT_STICK -> {
-                        val gyroLy = (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt() + gyroLy.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    GyroMode.ACCELEROMETER_LEFT_STICK -> {
-                        (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt() + accelLy.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    else -> (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                gyroStickLy = when (gyroMode) {
+                    GyroMode.LEFT_STICK -> (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767)
+                    GyroMode.ACCELEROMETER_LEFT_STICK -> accelLy.toInt().coerceIn(-32768, 32767)
+                    else -> 0
                 }
-                val combinedRx = when (gyroMode) {
-                    GyroMode.RIGHT_STICK -> {
-                        val gyroRx = (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt() + gyroRx.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    GyroMode.ACCELEROMETER_RIGHT_STICK -> {
-                        (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt() + accelRx.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    else -> (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt()).coerceIn(-32768, 32767).toShort()
+                gyroStickRx = when (gyroMode) {
+                    GyroMode.RIGHT_STICK -> (-mappedX * sens * 32767f).toInt().coerceIn(-32768, 32767)
+                    GyroMode.ACCELEROMETER_RIGHT_STICK -> accelRx.toInt().coerceIn(-32768, 32767)
+                    else -> 0
                 }
-                val combinedRy = when (gyroMode) {
-                    GyroMode.RIGHT_STICK -> {
-                        val gyroRy = (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                        (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt() + gyroRy.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    GyroMode.ACCELEROMETER_RIGHT_STICK -> {
-                        (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt() + accelRy.toInt()).coerceIn(-32768, 32767).toShort()
-                    }
-                    else -> (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                gyroStickRy = when (gyroMode) {
+                    GyroMode.RIGHT_STICK -> (-mappedY * sens * 32767f).toInt().coerceIn(-32768, 32767)
+                    GyroMode.ACCELEROMETER_RIGHT_STICK -> accelRy.toInt().coerceIn(-32768, 32767)
+                    else -> 0
                 }
-                stickOutput.value = StickOutputSnapshot(
-                    combinedLx.toInt(), combinedLy.toInt(), combinedRx.toInt(), combinedRy.toInt(),
-                )
+                val combined = publishStickOutput()
+                val combinedLx = combined.leftX.toShort()
+                val combinedLy = combined.leftY.toShort()
+                val combinedRx = combined.rightX.toShort()
+                val combinedRy = combined.rightY.toShort()
                 applyPhysicalStickMouse()
                 val currentState = _gamepadState.value
                 val input = currentState.copy(

@@ -90,6 +90,8 @@ class JoystickView @JvmOverloads constructor(
 
     private var isTouching = false
     private var isClicking = false
+    // 主机输出（实体手柄 L3/R3、宏、体感映射）驱动的激活外观；触摸路径不再重复设置。
+    private var outputActive = false
     private var firstTapTime = 0L
     private var firstTapX = 0f
     private var firstTapY = 0f
@@ -134,6 +136,23 @@ class JoystickView @JvmOverloads constructor(
         get() = isTouching
 
     /**
+     * 由主机输出（实体手柄按下 L3/R3、摇杆偏移、宏/体感映射）驱动的激活外观：
+     * 高亮底色/摇杆帽并按 idle/active 不透明度切换，不上报输入。
+     */
+    fun setOutputActive(active: Boolean) {
+        if (outputActive != active) {
+            outputActive = active
+            invalidate()
+        }
+        // 整树布局会把不透明度重置为 idle；这里始终按最新输出重新应用。
+        if (!isTouching) applyOutputAlpha()
+    }
+
+    private fun applyOutputAlpha() {
+        alpha = (if (outputActive) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
+    }
+
+    /**
      * 由统一摇杆输出（已含旋转映射）同步摇杆帽位置：先按 [axisRotation] 反旋转
      * 回控件本地坐标，再更新视觉，不上报输入。
      */
@@ -155,7 +174,7 @@ class JoystickView @JvmOverloads constructor(
         canvas.save()
         canvas.rotate(axisRotation.toFloat(), effectiveCenterX, effectiveCenterY)
 
-        val active = isClicking
+        val active = isClicking || outputActive
 
         // Base fill
         if (appearanceBaseBitmap != null) {
@@ -273,7 +292,7 @@ class JoystickView @JvmOverloads constructor(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 isTouching = false
                 isClicking = false
-                alpha = idleOpacity.coerceIn(0, 100) / 100f
+                applyOutputAlpha()
                 if (touchpadMode) {
                     stopVelocityTracking()
                 }

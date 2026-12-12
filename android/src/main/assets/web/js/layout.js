@@ -1187,10 +1187,11 @@ export class GamepadLayout {
         if (token.startsWith("key:") && this.pressedKeys.has(Number(token.slice(4)))) return true;
       }
     }
-    // Identical sticks share the per-axis visual offset, so they highlight together.
+    // Joystick highlight follows the L3/R3 press output only. Stick axis values are not a
+    // reliable "held" signal: a connected physical pad has slight axis noise at rest.
     if (b.isJoystick) {
-      const vis = this.stickVisual[b.axis];
-      if (vis && (vis.x !== 0 || vis.y !== 0)) return true;
+      const clickBit = b.axis === "left" ? BIT.L3 : BIT.R3;
+      if ((this.pressedBits & clickBit) !== 0) return true;
     }
     return false;
   }
@@ -1553,7 +1554,13 @@ export class GamepadLayout {
     const edge = radius - centerHalf;
     const ox = -side / 2;
     const oy = -side / 2;
-    const hat = b._hat || 0;
+    let hat = b._hat || 0;
+    // Mirror the host's D-pad state (physical controller / 4-8 way stick mapping / macro)
+    // so an integrated D-pad highlights even when no finger is touching it.
+    if (this.pressedBits & BIT.DPAD_BIT_UP) hat |= DPAD.UP;
+    if (this.pressedBits & BIT.DPAD_BIT_DOWN) hat |= DPAD.DOWN;
+    if (this.pressedBits & BIT.DPAD_BIT_LEFT) hat |= DPAD.LEFT;
+    if (this.pressedBits & BIT.DPAD_BIT_RIGHT) hat |= DPAD.RIGHT;
     const circleCenter = (b.centerShape || "SQUARE") === "CIRCLE";
     // 中心为 0 时仍保持用户选择的形状：圆形→径向扇区，方形→网格。
     const radial = circleCenter;

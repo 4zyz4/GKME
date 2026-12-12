@@ -478,6 +478,9 @@ flowchart LR
 - 鼠标模式在发送循环（`startPeriodicSendLoop` / `startSensorSendLoop`）里按时间积分，
   因为 `onPhysicalControllerInput` 只在控制器状态变化时回调，摇杆保持不动时不会继续触发。
   满偏转速度 `PHYSICAL_STICK_MOUSE_SPEED_PX_PER_SEC=2000`，累加器保留不足 1 px 的余量。
+- 屏幕摇杆同步走 `GkViewModel.publishStickOutput()`（合并触摸/实体手柄/宏/体感，发布到
+  `stickOutput`）。它在 `onPhysicalControllerInput`、宏设值/释放、体感循环与发送循环里都会调用，
+  因此服务未启动时实体手柄仍能即时驱动屏幕摇杆，而不是等到下一次发送周期。
 
 ### 6.1 组合键时序
 

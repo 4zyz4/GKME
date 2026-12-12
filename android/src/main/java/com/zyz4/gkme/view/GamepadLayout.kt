@@ -1765,7 +1765,13 @@ class GamepadLayout @JvmOverloads constructor(
                 return if (code != 0) setOf("key:$code") else emptySet()
             }
         }
-        val bit = ctrlEntryBitMap[baseId] ?: 0
+        val bit = ctrlEntryBitMap[baseId] ?: when (baseId) {
+            // 摇杆/触摸板没有独立的 CtrlEntry.bit，按下输出分别是 L3/R3 与触摸板点击。
+            "leftJoystick" -> GamepadState.L3
+            "rightJoystick" -> GamepadState.R3
+            "touchpad" -> GamepadState.TOUCHPAD_CLICK
+            else -> 0
+        }
         return if (bit != 0) setOf("bit:$bit") else emptySet()
     }
 
@@ -1837,6 +1843,34 @@ class GamepadLayout @JvmOverloads constructor(
             if (down) statePressedViews.add(child) else statePressedViews.remove(child)
             applyPressedVisual(child)
         }
+        refreshCompositeOutputs()
+    }
+
+    /**
+     * Applies host-driven "held" looks for compound controls whose press state is not one
+     * bit: the joystick highlight (L3/R3 click) and the integrated D-pad regions (physical
+     * D-pad / 4-8 way stick mapping / macro outputs).
+     *
+     * 摇杆轴偏移不参与高亮：实体摇杆静止时仍有轻微轴噪声，用它判断会让摇杆常亮。
+     */
+    private fun refreshCompositeOutputs() {
+        val dpadMask = GamepadState.DPAD_UP or GamepadState.DPAD_DOWN or
+            GamepadState.DPAD_LEFT or GamepadState.DPAD_RIGHT
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            val baseId = (child.tag as? String)?.substringBefore("_") ?: continue
+            when {
+                child is JoystickView -> {
+                    val clickBit = when (baseId) {
+                        "leftJoystick" -> GamepadState.L3
+                        "rightJoystick" -> GamepadState.R3
+                        else -> continue
+                    }
+                    child.setOutputActive(bitDown(clickBit))
+                }
+                child is DpadPadView -> child.setOutputBits(_gamepadDpad and dpadMask)
+            }
+        }
     }
 
     /** Mirrors the combined stick output (phone + physical + macro + gyro) onto joysticks. */
@@ -1850,6 +1884,7 @@ class GamepadLayout @JvmOverloads constructor(
                 "rightJoystick" -> child.applyStickOutput(s.rightX / 32767f, s.rightY / 32767f)
             }
         }
+        refreshCompositeOutputs()
     }
 
     /** Mirrors combined analog triggers (phone + physical + macro) onto linear triggers. */

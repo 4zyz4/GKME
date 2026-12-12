@@ -119,7 +119,10 @@ flowchart TB
 - `displayMode` / `keyboardShiftActive`。
 - `settings`：KEEP_SCREEN_ON、swap motor、input controller index、driver、物理手柄设置、外观。
 - `currentPreset`：`applyLayoutGyroSettings`，非编辑模式 `applyPreset`。
-- `_gamepadState`：把 buttons 与 `ctrlEntryBitMap` 同步给 `GamepadLayout`，驱动 `AdaptiveTriggerHandler`。
+- `_gamepadState`：把 buttons/dpad/扳机与 `ctrlEntryBitMap` 同步给 `GamepadLayout`，驱动 `AdaptiveTriggerHandler`。
+- `heldKeys`：键盘按键集合，驱动屏幕键盘/自定义按钮的按下高亮。
+- `stickOutput`：合并后的摇杆输出（触摸 + 实体手柄 + 宏 + 体感），由 `GkViewModel.publishStickOutput`
+  在各输入路径即时发布，屏幕摇杆据此同步摇杆帽位置。
 - `ledState`：被控端 LED 与拟真动画共用；仅 `hostLedActive` 为真时持久化到外观，拟真帧只做临时渲染。
 - `ledState` + `simulatedLedPattern` 在独立于 STARTED 的收集器中写入实体手柄并驱动外观 60 Hz 增量刷新，
   悬浮/后台仍继续动画。

@@ -92,6 +92,8 @@ class DpadPadView @JvmOverloads constructor(
 
     private var appearanceBitmap: Bitmap? = null
     private var activeBits = 0
+    // 主机输出（实体手柄十字键、摇杆 4/8 向映射、宏）驱动的方向高亮；不参与输入上报。
+    private var outputBits = 0
     private var isTouching = false
 
     // Cached arrow tint; rebuilt only when the configured colour changes.
@@ -212,6 +214,13 @@ class DpadPadView @JvmOverloads constructor(
             fillPaint.color = highlightColor(appearanceColor, 0.3f)
             canvas.withClip(shapePath) {
                 drawPath(regionPath(activeBits), fillPaint)
+            }
+        }
+        // 实体手柄/映射输出同时按下时也高亮对应方向，与触摸区域分开绘制。
+        if (outputBits != 0 && (outputBits and activeBits.inv()) != 0) {
+            fillPaint.color = highlightColor(appearanceColor, 0.3f)
+            canvas.withClip(shapePath) {
+                drawPath(regionPath(outputBits), fillPaint)
             }
         }
 
@@ -399,6 +408,25 @@ class DpadPadView @JvmOverloads constructor(
         invalidate()
     }
 
+    /**
+     * 由主机输出（实体手柄十字键、摇杆 4/8 向映射、宏）驱动的方向高亮与
+     * idle/active 不透明度切换；只影响视觉，不上报输入。
+     */
+    fun setOutputBits(bits: Int) {
+        val clipped = bits and (GamepadState.DPAD_UP or GamepadState.DPAD_DOWN or
+            GamepadState.DPAD_LEFT or GamepadState.DPAD_RIGHT)
+        if (outputBits != clipped) {
+            outputBits = clipped
+            invalidate()
+        }
+        // 整树布局会把不透明度重置为 idle；这里始终按最新输出重新应用。
+        if (!isTouching) applyOutputAlpha()
+    }
+
+    private fun applyOutputAlpha() {
+        alpha = (if (outputBits != 0) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -420,7 +448,7 @@ class DpadPadView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 isTouching = false
-                alpha = idleOpacity.coerceIn(0, 100) / 100f
+                applyOutputAlpha()
                 if (forceFollowFinger) {
                     effectiveCenterX = centerX
                     effectiveCenterY = centerY
