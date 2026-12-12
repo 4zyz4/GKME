@@ -1698,38 +1698,14 @@ internal fun MainActivity.updateButtonLabels(mode: DisplayMode) {
             }
             baseId in bumperList -> {
                 val idx = bumperList.indexOf(baseId)
-                when (mode) {
-                    DisplayMode.XBOX -> {
-                        val labels = listOf("LB", "RB", "LT", "RT")
-                        for (i in 0 until a.gamepadLayout.childCount) {
-                            val child = a.gamepadLayout.getChildAt(i)
-                            if (child.tag.toString().startsWith(baseId)) {
-                                if (child is Button) child.text = labels[idx]
-                                break
-                            }
-                        }
-                    }
-                    DisplayMode.PLAYSTATION -> {
-                        val labels = listOf("L1", "R1", "L2", "R2")
-                        for (i in 0 until a.gamepadLayout.childCount) {
-                            val child = a.gamepadLayout.getChildAt(i)
-                            if (child.tag.toString().startsWith(baseId)) {
-                                if (child is Button) child.text = labels[idx]
-                                break
-                            }
-                        }
-                    }
-                    DisplayMode.SWITCH -> {
-                        val labels = listOf("L", "R", "ZL", "ZR")
-                        for (i in 0 until a.gamepadLayout.childCount) {
-                            val child = a.gamepadLayout.getChildAt(i)
-                            if (child.tag.toString().startsWith(baseId)) {
-                                if (child is Button) child.text = labels[idx]
-                                break
-                            }
-                        }
-                    }
+                val labels = when (mode) {
+                    DisplayMode.XBOX -> listOf("LB", "RB", "LT", "RT")
+                    DisplayMode.PLAYSTATION -> listOf("L1", "R1", "L2", "R2")
+                    DisplayMode.SWITCH -> listOf("L", "R", "ZL", "ZR")
                 }
+                // Label this control itself: a user may add several copies of the same
+                // bumper/trigger, and each copy must show its own text.
+                (child as? Button)?.text = labels[idx]
             }
             baseId == "btnSelect" -> {
                 (child as? Button)?.apply {

@@ -1177,11 +1177,7 @@ internal fun MainActivity.createStandardControlView(pos: ButtonPosition) {
         pos.linearTriggerEnabled && baseId in triggerBaseIds -> {
             com.zyz4.gkme.view.LinearTriggerView(a).apply {
                 id = View.generateViewId(); tag = pos.id
-                text = when (mode) {
-                    DisplayMode.XBOX -> "LT"
-                    DisplayMode.PLAYSTATION -> "L2"
-                    DisplayMode.SWITCH -> "ZL"
-                }
+                text = getPreviewText(entry, mode) ?: ""
                 this.slideDirection = pos.slideDirection
                 this.travelDistance = pos.travelDistance
                 this.idleOpacity = pos.idleOpacity
@@ -1643,11 +1639,7 @@ internal fun MainActivity.recreateViewForButton(buttonId: String, pos: ButtonPos
             id = View.generateViewId()
             tag = buttonId
             val baseId = pos.id.substringBefore("_")
-            text = when (mode) {
-                DisplayMode.XBOX -> "LT"
-                DisplayMode.PLAYSTATION -> "L2"
-                DisplayMode.SWITCH -> "ZL"
-            }
+            text = entry?.let { getPreviewText(it, mode) } ?: ""
             setTextColor(-0x333334)
             textSize = 12f
             setTypeface(null, Typeface.BOLD)

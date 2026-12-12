@@ -1447,7 +1447,8 @@ class FloatingEditorPanel(
 
         val triggerIds = setOf("btnLT", "btnRT")
         if (isButton(buttonId) || isKeyboardId(buttonId)) {
-            val isTrigger = buttonId in triggerIds
+            // User-added controls carry an `_<n>` suffix, so compare the base id.
+            val isTrigger = buttonId.substringBefore("_") in triggerIds
             val cbSwipe = CheckBox(context).apply {
                 text = context.getString(R.string.i18n_swipe_trigger)
                 setTextColor(-0x444445)
