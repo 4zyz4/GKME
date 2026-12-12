@@ -596,9 +596,9 @@ class GkViewModel @Inject constructor(
     private fun applyInitialSettings() {
         _displayMode.value = settings.value.displayMode
         initializeLayouts()
-        if (settings.value.gyroEnabled) {
-            startSensorDisplay()
-        }
+        // 体感处理与连接服务解耦：应用一启动就运行体感循环，未点“启动服务”时
+        // 布局里的摇杆/视角显示也能立即跟随手机转动。
+        ensureGyroProcessingRunning()
         // 启动时如果外观颜色绑定了LED，立即同步初始LED颜色
         if (settings.value.ledBoundColors.isNotEmpty()) {
             val updated = LedAppearance.applyLedColor(settings.value, 0)
@@ -1173,6 +1173,9 @@ class GkViewModel @Inject constructor(
         if (settings.value.gyroStickCurve != preset.gyroStickCurve) {
             connectionManager.updateSettings(settings.value.copy(gyroStickCurve = preset.gyroStickCurve))
         }
+        // 预设可能刚刚打开了体感映射（例如切换到“陀螺仪转鼠标”布局），
+        // 此处确保体感循环已启动，无需用户再点一次“启动服务”。
+        ensureGyroProcessingRunning()
     }
 
     fun setSelectedButtonId(id: String?) {
@@ -2106,6 +2109,7 @@ class GkViewModel @Inject constructor(
 
     private fun startPeriodicSendLoop() {
         sendJob?.cancel()
+        sensorSendLoopActive = false
         lastPhysicalStickMouseNanos = 0L
         var lastBatteryRead = 0L
         sendJob = viewModelScope.launch(Dispatchers.IO) {
@@ -2168,6 +2172,7 @@ class GkViewModel @Inject constructor(
         releasePhysicalTouchpadGestures()
         sendJob?.cancel()
         sendJob = null
+        sensorSendLoopActive = false
         resetSessionInput()
         connectionManager.onMouseReport = null
         connectionManager.onInputSessionReset = null
@@ -2248,8 +2253,41 @@ class GkViewModel @Inject constructor(
         sensorHandler.stop()
     }
 
+    /** 当前 [sendJob] 是否为体感发送循环（而非普通周期发送循环）。 */
+    private var sensorSendLoopActive = false
+
+    /**
+     * 体感处理只取决于陀螺仪设置，与连接服务是否已启动无关。
+     *
+     * 应用启动、切换布局（预设里可能带 `gyroMode`）时调用：只要陀螺仪映射到鼠标或
+     * 摇杆，就提前跑体感循环，保证体感状态立刻写入 [_gamepadState]/[stickOutput]，
+     * 布局中的摇杆与视角显示随手机转动，而不用先点“启动服务”。
+     *
+     * `HANDHELD` 只把原始陀螺仪数据随连接发送，未连接时没有可观察效果，故不提前启动。
+     */
+    private fun ensureGyroProcessingRunning() {
+        val s = settings.value
+        val mapped = when (s.gyroMode) {
+            GyroMode.MOUSE,
+            GyroMode.LEFT_STICK,
+            GyroMode.RIGHT_STICK,
+            GyroMode.ACCELEROMETER_LEFT_STICK,
+            GyroMode.ACCELEROMETER_RIGHT_STICK -> true
+            GyroMode.NONE, GyroMode.HANDHELD -> false
+        }
+        // 设置页的实时数值显示只要体感总开关打开就运行（与启动时的原行为一致）。
+        if (mapped || s.gyroMasterEnabledFor(_physicalControllerConnected.value)) {
+            startSensorDisplay()
+        }
+        if (!mapped) return
+        if (!sensorSendLoopActive || sendJob?.isActive != true) {
+            startSensorSendLoop()
+        }
+    }
+
     private fun startSensorSendLoop() {
         sendJob?.cancel()
+        sensorSendLoopActive = true
         lastPhysicalStickMouseNanos = 0L
         var lastBatteryRead = 0L
         sendJob = viewModelScope.launch(Dispatchers.IO) {
