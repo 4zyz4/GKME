@@ -1097,8 +1097,18 @@ html.force-landscape body {
 .macrodetailcard { background: var(--surface); padding: 10px 12px; margin-bottom: 8px; }
 .macrodetailcardtitle { font-size: 14px; font-weight: 500; color: var(--text); }
 .macrohint { color: var(--text-dim); font-size: 11px; line-height: 1.55; padding-top: 4px; }
-.macropreviewcanvas { display: block; width: 100%; height: 190px; margin-top: 6px; touch-action: none; }
-.macropreviewtrim { height: 200px; }
+.macropreviewcanvas {
+  display: block;
+  width: 100%;
+  height: 190px;
+  margin-top: 6px;
+  /* Vertical scrolling stays with the page; horizontal pan / pinch zoom is ours. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.macropreviewtrim { height: 200px; cursor: grab; }
+.macropreviewcanvas.zoomed { cursor: grab; }
 .macrotrimrange { font-family: "Consolas", "Courier New", monospace; font-size: 12px; color: var(--text); padding-top: 8px; }
 .macrotrimactions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .macrosummaryrow { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }

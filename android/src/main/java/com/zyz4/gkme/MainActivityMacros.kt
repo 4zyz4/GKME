@@ -766,7 +766,7 @@ private fun MainActivity.swapMacroDetailContent(
         .start()
 }
 
-/** 预览页：整条宏的曲线/点预览 + 只读内容摘要。 */
+/** 预览页：整条宏的曲线/按键行预览 + 只读内容摘要。 */
 @SuppressLint("SetTextI18n")
 private fun MainActivity.addMacroPreviewSections(list: LinearLayout, draft: Macro) {
     val a = this
@@ -777,10 +777,11 @@ private fun MainActivity.addMacroPreviewSections(list: LinearLayout, draft: Macr
     preview.setMacro(draft, trimEnabled = false)
     card.addView(preview, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
-        a.macroDp(190f),
+        ViewGroup.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = a.macroDp(6f) })
     card.addView(a.macroHint(a.getString(R.string.i18n_macro_legend_curve)))
     card.addView(a.macroHint(a.getString(R.string.i18n_macro_legend_point)))
+    card.addView(a.macroHint(a.getString(R.string.i18n_macro_view_hint)))
     list.addView(card)
 
     val summary = a.macroCard()
@@ -824,8 +825,9 @@ private fun MainActivity.addMacroTrimSections(list: LinearLayout, draft: Macro) 
     preview.setMacro(draft, trimEnabled = true)
     card.addView(preview, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
-        a.macroDp(200f),
+        ViewGroup.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = a.macroDp(6f) })
+    card.addView(a.macroHint(a.getString(R.string.i18n_macro_view_hint)))
 
     val range = TextView(a).apply {
         setTextColor(a.getColor(R.color.text_primary))
@@ -1007,7 +1009,7 @@ internal fun MainActivity.showMacroPicker(currentMacroId: String?, onResult: (St
     }
     addChoice(a.getString(R.string.i18n_no_macro_selected), null)
     a.viewModel.macros.value.forEach { macro ->
-        addChoice("${macro.name}  ·  ${formatMacroDuration(macro.durationMs)}", macro.id)
+        addChoice("${macro.name} ${formatMacroDuration(macro.durationMs)}", macro.id)
     }
     // 对话框高度固定（scrollable = true），内容必须放进 ScrollView，否则宏一多
     // 后面的条目会被裁掉且无法滚动。

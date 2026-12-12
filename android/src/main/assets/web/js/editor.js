@@ -330,7 +330,7 @@ export class LayoutEditor {
     const name = custom || controlDisplayName(id);
     const underscore = id.lastIndexOf("_");
     const suffix = underscore >= 0 ? id.slice(underscore + 1) : "";
-    return /^\d+$/.test(suffix) ? `${name} · ${suffix}` : name;
+    return /^\d+$/.test(suffix) ? `${name} ${suffix}` : name;
   }
 
   // ── geometry helpers ──

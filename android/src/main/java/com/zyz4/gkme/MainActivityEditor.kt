@@ -240,7 +240,7 @@ private fun MainActivity.overlapPickerLabel(buttonId: String): String {
         else -> allControls.find { it.baseId == base }?.let { getString(it.nameRes) } ?: base
     }
     val suffix = parseSuffix(buttonId)
-    return if (suffix != null) "$name · $suffix" else name
+    return if (suffix != null) "$name $suffix" else name
 }
 
 internal fun MainActivity.dismissOverlapSelectionPicker() {

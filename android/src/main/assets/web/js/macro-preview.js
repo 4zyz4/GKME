@@ -2,12 +2,15 @@
 //
 // Mirrors com.zyz4.gkme.view.MacroPreviewView:
 // - analog channels (stick X/Y, trigger force) are drawn as curves, one lane each;
-// - digital input is drawn as markers on a timeline (filled = press, hollow =
-//   release; mouse moves are short ticks);
+// - digital input gets one row per key: a short horizontal dash marks a press and
+//   a dimmer, thinner dash marks a release, so every key has its own Y coordinate;
+// - the timeline can be panned with one finger and pinch-zoomed (1x–8x), the wheel
+//   zooms while Ctrl/Cmd is held and a double tap resets the view;
 // - trim mode adds draggable handles on both ends and dims the excluded range;
 // - curves and markers reveal from left to right with the settings animation.
 
 import { MACRO_EVENT_TYPE, normalizeMacro } from "./macro.js";
+import { BIT, bitName } from "./controls.js";
 import { t } from "./i18n.js";
 
 export function formatMacroTime(ms) {
@@ -31,9 +34,33 @@ const DIGITAL_TYPES = new Set([
   MACRO_EVENT_TYPE.TOUCHPAD,
 ]);
 
+const MOUSE_TO_GAMEPAD_BIT = {
+  1: BIT.MOUSE_LMB,
+  2: BIT.MOUSE_RMB,
+  4: BIT.MOUSE_MMB,
+  8: BIT.MOUSE_BACK,
+  16: BIT.MOUSE_FORWARD,
+};
+
 const EASE_OUT_QUINT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const REVEAL_DURATION = 300;
 const TRIM_MIN_RANGE_MS = 80;
+
+// View window / layout constants (CSS pixels).
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+const PAD_TOP = 12;
+const PAD_BOTTOM = 18;
+const PAD_RIGHT = 12;
+const GUTTER = 62;        // left label column
+const ROW_HEIGHT = 15;    // preferred digital row height
+const ROW_HEIGHT_MAX = 26;
+const LANE_MIN_HEIGHT = 44;
+const DIGITAL_GAP = 10;
+const MIN_CANVAS_HEIGHT = 190;
+const DRAG_THRESHOLD = 4;
+const TAP_SLOP = 24;
+const DOUBLE_TAP_MS = 320;
 
 export class MacroPreview {
   constructor(canvas) {
@@ -43,6 +70,7 @@ export class MacroPreview {
     this.durationMs = 0;
     this.events = [];
     this.lanes = [];
+    this.channels = [];
     this.trimEnabled = false;
     this.trimStartMs = 0;
     this.trimEndMs = 0;
@@ -52,6 +80,13 @@ export class MacroPreview {
     this._revealRaf = 0;
     this._bound = false;
     this._resizeObserver = null;
+    // Horizontal view window.
+    this._viewStartMs = 0;
+    this._viewSpanMs = 0;
+    // Gesture state.
+    this._pointers = new Map();
+    this._gesture = null;
+    this._lastTap = null;
   }
 
   setMacro(macro, { trimEnabled = false, animate = true } = {}) {
@@ -61,6 +96,7 @@ export class MacroPreview {
     this.events = safe ? safe.events : [];
     this.trimEnabled = !!trimEnabled;
     this._rebuildLanes();
+    this.resetView(false);
     this.resetTrim();
     if (animate) {
       this._startReveal();
@@ -77,6 +113,16 @@ export class MacroPreview {
     this._drag = null;
     this.render();
     if (this.trimEnabled && this.onTrimChanged) this.onTrimChanged(this.trimStartMs, this.trimEndMs);
+  }
+
+  /** Returns the timeline to the full-duration window. */
+  resetView(repaint = true) {
+    this._viewStartMs = 0;
+    this._viewSpanMs = this.durationMs;
+    this._pointers.clear();
+    this._gesture = null;
+    this._lastTap = null;
+    if (repaint) this.render();
   }
 
   /** Replays the left-to-right reveal (used when the detail page opens). */
@@ -126,6 +172,76 @@ export class MacroPreview {
     if (has(MACRO_EVENT_TYPE.STICK, 1)) this.lanes.push({ type: MACRO_EVENT_TYPE.STICK, code: 1, trigger: false, label: t("macroLane.rightStick") });
     if (has(MACRO_EVENT_TYPE.TRIGGER, 0)) this.lanes.push({ type: MACRO_EVENT_TYPE.TRIGGER, code: 0, trigger: true, label: t("macroLane.leftTrigger") });
     if (has(MACRO_EVENT_TYPE.TRIGGER, 1)) this.lanes.push({ type: MACRO_EVENT_TYPE.TRIGGER, code: 1, trigger: true, label: t("macroLane.rightTrigger") });
+    this.channels = this._buildChannels();
+  }
+
+  /** One row per digital key, in order of first appearance. */
+  _buildChannels() {
+    const channels = [];
+    const byKey = new Map();
+    for (const event of this.events) {
+      let key = null;
+      let label = null;
+      if (event.type === MACRO_EVENT_TYPE.BUTTON) {
+        key = "B:" + event.code;
+        label = bitName(event.code);
+      } else if (event.type === MACRO_EVENT_TYPE.KEY) {
+        key = "K:" + event.code;
+        label = bitName(-event.code);
+      } else if (event.type === MACRO_EVENT_TYPE.MOUSE_BUTTON) {
+        key = "M:" + event.code;
+        label = bitName(MOUSE_TO_GAMEPAD_BIT[event.code] || 0);
+      } else if (event.type === MACRO_EVENT_TYPE.MOUSE_MOVE) {
+        key = "MM";
+        label = t("macro.mouseMoveShort");
+      } else if (event.type === MACRO_EVENT_TYPE.TOUCHPAD) {
+        key = "TP";
+        label = t("global.touchpad");
+      }
+      if (!key) continue;
+      let channel = byKey.get(key);
+      if (!channel) {
+        channel = { key, type: event.type, code: event.code, label, events: [] };
+        byKey.set(key, channel);
+        channels.push(channel);
+      }
+      channel.events.push(event);
+    }
+    return channels;
+  }
+
+  _viewSpan() {
+    const dur = this.durationMs;
+    if (dur <= 0) return 1;
+    const raw = this._viewSpanMs > 0 ? this._viewSpanMs : dur;
+    return Math.min(dur, Math.max(dur / MAX_ZOOM, raw));
+  }
+
+  _viewStart() {
+    const dur = this.durationMs;
+    const span = this._viewSpan();
+    return Math.min(Math.max(0, this._viewStartMs), Math.max(0, dur - span));
+  }
+
+  _applyViewClamp() {
+    this._viewSpanMs = this._viewSpan();
+    this._viewStartMs = this._viewStart();
+  }
+
+  _desiredHeight() {
+    const laneH = this.lanes.length * LANE_MIN_HEIGHT;
+    const rowsH = this.channels.length * ROW_HEIGHT;
+    const gap = this.lanes.length && this.channels.length ? DIGITAL_GAP : 0;
+    const height = PAD_TOP + laneH + gap + rowsH + PAD_BOTTOM;
+    // Charts without analog curves are compact; curve lanes keep the old height.
+    const minHeight = this.lanes.length ? MIN_CANVAS_HEIGHT : 130;
+    return Math.max(minHeight, Math.ceil(height));
+  }
+
+  _applyHeight() {
+    const height = this._desiredHeight();
+    const current = parseFloat(this.canvas.style.height) || 0;
+    if (Math.abs(current - height) > 0.5) this.canvas.style.height = height + "px";
   }
 
   _prepare() {
@@ -140,23 +256,45 @@ export class MacroPreview {
     return { w: cssW, h: cssH };
   }
 
+  /** Plot geometry for a given canvas size. */
+  _layout(w, h) {
+    const left = GUTTER;
+    const right = Math.max(left + 10, w - PAD_RIGHT);
+    const top = PAD_TOP;
+    const bottom = h - PAD_BOTTOM;
+    const avail = Math.max(0, bottom - top);
+    const rows = this.channels.length;
+    const hasLanes = this.lanes.length > 0;
+    const gap = hasLanes && rows ? DIGITAL_GAP : 0;
+    let rowH = 0;
+    let rowBlock = 0;
+    if (rows) {
+      const share = hasLanes ? 0.45 : 1;
+      rowH = Math.min(ROW_HEIGHT_MAX, Math.max(ROW_HEIGHT, (avail * share) / rows));
+      rowBlock = rowH * rows;
+    }
+    const analogHeight = Math.max(0, avail - gap - rowBlock);
+    const analogBottom = top + analogHeight;
+    const digitalTop = hasLanes ? bottom - rowBlock : top + (avail - rowBlock) / 2;
+    return { left, right, top, bottom, analogHeight, analogBottom, digitalTop, rowH, rowBlock, hasLanes };
+  }
+
+  _plotBounds() {
+    const w = this.canvas.offsetWidth || 1;
+    const h = this.canvas.offsetHeight || 1;
+    const layout = this._layout(w, h);
+    return layout;
+  }
+
   render() {
+    this._applyHeight();
     const { w, h } = this._prepare();
     const ctx = this.ctx;
     ctx.clearRect(0, 0, w, h);
-    const padH = 14;
-    const padTop = 12;
-    const padBottom = 18;
-    const left = padH;
-    const right = w - padH;
-    const top = padTop;
-    const bottom = h - padBottom;
+    this.canvas.classList.toggle("zoomed", this.durationMs > 0 && this._viewSpan() < this.durationMs);
+    const L = this._layout(w, h);
+    const { left, right, top, bottom } = L;
     if (right <= left || bottom <= top) return;
-
-    const digitalVisible = this.events.some((e) => DIGITAL_TYPES.has(e.type));
-    const digitalH = digitalVisible ? 34 : 0;
-    const analogBottom = bottom - digitalH - (digitalVisible ? 6 : 0);
-    const analogHeight = Math.max(0, analogBottom - top);
 
     if (this.durationMs <= 0 || !this.events.length) {
       ctx.fillStyle = "#888888";
@@ -167,7 +305,7 @@ export class MacroPreview {
       return;
     }
 
-    // Vertical grid + axes.
+    // Vertical grid.
     ctx.strokeStyle = "rgba(255,255,255,0.10)";
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
@@ -177,6 +315,7 @@ export class MacroPreview {
       ctx.lineTo(x, bottom);
       ctx.stroke();
     }
+    // Axes.
     ctx.strokeStyle = "rgba(255,255,255,0.20)";
     ctx.beginPath();
     ctx.moveTo(left, top);
@@ -186,46 +325,85 @@ export class MacroPreview {
     ctx.stroke();
 
     const reveal = Math.max(0, Math.min(1, this._reveal));
-    const clipped = reveal < 1;
-    if (clipped) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(left, top, (right - left) * reveal, bottom - top);
-      ctx.clip();
-    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, (right - left) * reveal, bottom - top);
+    ctx.clip();
 
     this.lanes.forEach((lane, index) => {
-      const laneTop = top + (analogHeight * index) / this.lanes.length;
-      const laneBottom = top + (analogHeight * (index + 1)) / this.lanes.length;
+      const laneTop = top + (L.analogHeight * index) / this.lanes.length;
+      const laneBottom = top + (L.analogHeight * (index + 1)) / this.lanes.length;
       this._drawLane(lane, left, right, laneTop + 2, laneBottom - 2);
     });
 
-    if (digitalVisible) {
-      const digitalTop = bottom - digitalH;
-      ctx.strokeStyle = "rgba(255,255,255,0.10)";
-      ctx.beginPath();
-      ctx.moveTo(left, digitalTop);
-      ctx.lineTo(right, digitalTop);
-      ctx.stroke();
-      this._drawDigital(left, right, digitalTop, bottom);
+    if (this.channels.length) {
+      if (L.hasLanes) {
+        ctx.strokeStyle = "rgba(255,255,255,0.10)";
+        ctx.beginPath();
+        ctx.moveTo(left, L.analogBottom + DIGITAL_GAP / 2);
+        ctx.lineTo(right, L.analogBottom + DIGITAL_GAP / 2);
+        ctx.stroke();
+      }
+      this._drawChannels(L);
     }
 
-    if (clipped) ctx.restore();
+    ctx.restore();
 
+    this._drawGutter(L);
+
+    // Time labels for the visible window.
     ctx.fillStyle = "#888888";
     ctx.font = "9px " + this._font();
-    ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(formatMacroTime(0), left, bottom + 12);
-    const endText = formatMacroTime(this.durationMs);
-    ctx.textAlign = "right";
-    ctx.fillText(endText, right, bottom + 12);
+    const start = this._viewStart();
+    const span = this._viewSpan();
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const time = start + (span * i) / steps;
+      const x = left + ((right - left) * i) / steps;
+      const text = formatMacroTime(time);
+      if (i === 0) ctx.textAlign = "left";
+      else if (i === steps) ctx.textAlign = "right";
+      else ctx.textAlign = "center";
+      ctx.fillText(text, x, bottom + 12);
+    }
 
-    if (this.trimEnabled) this._drawTrim(left, right, top, bottom);
+    if (this.trimEnabled) this._drawTrim(L);
   }
 
   _font() {
     return '"Segoe UI", Roboto, system-ui, -apple-system, "Microsoft YaHei", sans-serif';
+  }
+
+  /** Row labels live in the left gutter, outside the scrollable plot clip. */
+  _drawGutter(L) {
+    const ctx = this.ctx;
+    const maxWidth = GUTTER - 8;
+    ctx.fillStyle = "#888888";
+    ctx.font = "9px " + this._font();
+    ctx.textAlign = "right";
+    this.lanes.forEach((lane, index) => {
+      const laneTop = L.top + (L.analogHeight * index) / this.lanes.length;
+      ctx.textBaseline = "top";
+      ctx.fillText(this._fitText(lane.label, maxWidth), L.left - 6, laneTop + 2);
+    });
+    if (L.rowH) {
+      ctx.textBaseline = "middle";
+      this.channels.forEach((channel, index) => {
+        const centerY = L.digitalTop + L.rowH * (index + 0.5);
+        ctx.fillText(this._fitText(channel.label, maxWidth), L.left - 6, centerY);
+      });
+    }
+  }
+
+  _fitText(text, maxWidth) {
+    const ctx = this.ctx;
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let clipped = text;
+    while (clipped.length > 1 && ctx.measureText(clipped + "…").width > maxWidth) {
+      clipped = clipped.slice(0, -1);
+    }
+    return clipped + "…";
   }
 
   _drawLane(lane, left, right, top, bottom) {
@@ -237,12 +415,6 @@ export class MacroPreview {
     ctx.moveTo(left, mid);
     ctx.lineTo(right, mid);
     ctx.stroke();
-
-    ctx.fillStyle = "#888888";
-    ctx.font = "9px " + this._font();
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(lane.label, left + 2, top + 1);
 
     const pathPoints = [];
     const yPoints = [];
@@ -276,37 +448,65 @@ export class MacroPreview {
     }
   }
 
-  _drawDigital(left, right, top, bottom) {
+  /** Digital rows: one labelled lane per key, press/release drawn as short dashes. */
+  _drawChannels(L) {
     const ctx = this.ctx;
-    const centerY = (top + bottom) / 2;
-    const radius = 2.6;
-    let lastMoveX = -Infinity;
-    for (const event of this.events) {
-      if (!DIGITAL_TYPES.has(event.type)) continue;
-      const x = this._timeToX(event.timeMs, left, right);
-      if (event.type === MACRO_EVENT_TYPE.MOUSE_MOVE) {
-        if (x - lastMoveX < 2.5) continue;
-        lastMoveX = x;
-        ctx.strokeStyle = "rgba(255,255,255,0.60)";
-        ctx.lineWidth = 1.2;
+    const { left, right, digitalTop, rowH } = L;
+    if (!rowH) return;
+    this.channels.forEach((channel, index) => {
+      const rowTop = digitalTop + rowH * index;
+      const centerY = rowTop + rowH / 2;
+      if (index > 0) {
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(x, centerY - 4);
-        ctx.lineTo(x, centerY + 4);
+        ctx.moveTo(left, rowTop);
+        ctx.lineTo(right, rowTop);
         ctx.stroke();
-      } else if (event.type === MACRO_EVENT_TYPE.TOUCHPAD) {
-        const active = event.touch || event.click || event.contacts.length > 0;
-        this._triangle(x, centerY, radius, active);
-      } else if (event.type === MACRO_EVENT_TYPE.KEY) {
-        ctx.fillStyle = event.pressed ? "rgba(255,255,255,0.90)" : "rgba(255,255,255,0.35)";
-        ctx.strokeStyle = "rgba(255,255,255,0.60)";
-        ctx.lineWidth = 1.2;
-        if (event.pressed) ctx.fillRect(x - radius, centerY - radius, radius * 2, radius * 2);
-        else ctx.strokeRect(x - radius, centerY - radius, radius * 2, radius * 2);
-      } else if (event.type === MACRO_EVENT_TYPE.MOUSE_BUTTON) {
-        this._diamond(x, centerY, radius, event.pressed);
-      } else {
-        this._dot(x, centerY, radius, event.pressed);
       }
+
+      let lastTickX = -Infinity;
+      for (const event of channel.events) {
+        const x = this._timeToX(event.timeMs, left, right);
+        if (x < left - 6 || x > right + 6) continue;
+        if (channel.type === MACRO_EVENT_TYPE.MOUSE_MOVE) {
+          // Mouse moves are dense: collapse them per pixel into a faint tick.
+          if (x - lastTickX < 3) continue;
+          lastTickX = x;
+          ctx.strokeStyle = "rgba(255,255,255,0.34)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - 2, centerY);
+          ctx.lineTo(x + 2, centerY);
+          ctx.stroke();
+        } else if (channel.type === MACRO_EVENT_TYPE.TOUCHPAD) {
+          const active = event.touch || event.click || event.contacts.length > 0;
+          this._dash(x, centerY, active);
+        } else {
+          this._dash(x, centerY, event.pressed);
+        }
+      }
+    });
+  }
+
+  /** Press = bright thick dash, release = dim thin dash. */
+  _dash(x, y, pressed) {
+    const ctx = this.ctx;
+    ctx.lineCap = "round";
+    if (pressed) {
+      ctx.strokeStyle = "rgba(255,255,255,0.92)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 3.6, y);
+      ctx.lineTo(x + 3.6, y);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = "rgba(255,255,255,0.38)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 2.4, y);
+      ctx.lineTo(x + 2.4, y);
+      ctx.stroke();
     }
   }
 
@@ -324,63 +524,59 @@ export class MacroPreview {
     }
   }
 
-  _triangle(x, y, r, filled) {
-    const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + r, y + r);
-    ctx.lineTo(x - r, y + r);
-    ctx.closePath();
-    if (filled) {
-      ctx.fillStyle = "rgba(255,255,255,0.90)";
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = "rgba(255,255,255,0.60)";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
+  /** Handles clamp to the plot edge when zoomed past them, so they stay grabbable. */
+  _trimHandlePositions(L) {
+    const rawStart = this._timeToX(this.trimStartMs, L.left, L.right);
+    const rawEnd = this._timeToX(this.trimEndMs, L.left, L.right);
+    const clamp = (x) => Math.min(L.right, Math.max(L.left, x));
+    return {
+      rawStart,
+      rawEnd,
+      startX: clamp(rawStart),
+      endX: clamp(rawEnd),
+      startOff: rawStart < L.left || rawStart > L.right,
+      endOff: rawEnd < L.left || rawEnd > L.right,
+    };
   }
 
-  _diamond(x, y, r, filled) {
+  _drawTrim(L) {
     const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + r, y);
-    ctx.lineTo(x, y + r);
-    ctx.lineTo(x - r, y);
-    ctx.closePath();
-    if (filled) {
-      ctx.fillStyle = "rgba(255,255,255,0.90)";
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = "rgba(255,255,255,0.60)";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-  }
-
-  _drawTrim(left, right, top, bottom) {
-    const ctx = this.ctx;
-    const startX = this._timeToX(this.trimStartMs, left, right);
-    const endX = this._timeToX(this.trimEndMs, left, right);
+    const { left, right, top, bottom } = L;
+    const pos = this._trimHandlePositions(L);
+    const startX = pos.startX;
+    const endX = pos.endX;
     ctx.fillStyle = "rgba(0,0,0,0.60)";
-    if (startX > left) ctx.fillRect(left, top, startX - left, bottom - top);
-    if (endX < right) ctx.fillRect(endX, top, right - endX, bottom - top);
+    if (startX > left) ctx.fillRect(left, top, Math.min(startX, right) - left, bottom - top);
+    if (endX < right) ctx.fillRect(Math.max(endX, left), top, right - Math.max(endX, left), bottom - top);
 
     ctx.strokeStyle = "#FFFFFF";
     ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(startX, top);
-    ctx.lineTo(startX, bottom);
-    ctx.moveTo(endX, top);
-    ctx.lineTo(endX, bottom);
-    ctx.stroke();
-
-    ctx.fillStyle = "#FFFFFF";
     const tabH = 16;
     const tabHalf = 4;
-    this._roundRect(startX - tabHalf, top - 12, tabHalf * 2, tabH, tabHalf);
-    this._roundRect(endX - tabHalf, top - 12, tabHalf * 2, tabH, tabHalf);
+    const drawHandle = (x, off, offLeft) => {
+      if (off) {
+        // Chevron hinting that the handle is just outside the visible window.
+        const dir = offLeft ? -1 : 1;
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x + dir * 5, top - 1);
+        ctx.lineTo(x, top + 5);
+        ctx.lineTo(x + dir * 5, top + 11);
+        ctx.stroke();
+        return;
+      }
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      this._roundRect(x - tabHalf, top - 12, tabHalf * 2, tabH, tabHalf);
+    };
+    drawHandle(startX, pos.startOff, pos.rawStart < left);
+    drawHandle(endX, pos.endOff, pos.rawEnd < left);
   }
 
   _roundRect(x, y, w, h, r) {
@@ -396,15 +592,17 @@ export class MacroPreview {
   }
 
   _timeToX(timeMs, left, right) {
-    if (this.durationMs <= 0) return left;
-    const t = Math.max(0, Math.min(this.durationMs, timeMs));
-    return left + ((right - left) * t) / this.durationMs;
+    const span = this._viewSpan();
+    const start = this._viewStart();
+    const clamped = Math.max(0, Math.min(this.durationMs, timeMs));
+    return left + ((right - left) * (clamped - start)) / span;
   }
 
   _xToTime(x, left, right) {
     if (right <= left) return 0;
     const ratio = Math.max(0, Math.min(1, (x - left) / (right - left)));
-    return Math.round(ratio * this.durationMs);
+    const time = this._viewStart() + ratio * this._viewSpan();
+    return Math.round(Math.max(0, Math.min(this.durationMs, time)));
   }
 
   _valueToY(value, top, bottom, trigger) {
@@ -414,7 +612,54 @@ export class MacroPreview {
     return bottom - (bottom - top) * ratio;
   }
 
-  // ── Trim pointer interaction ──
+  // ── Zoom / pan ──
+
+  _beginPinch() {
+    const points = [...this._pointers.values()].slice(0, 2);
+    if (points.length < 2) return null;
+    const [a, b] = points;
+    const { left, right } = this._plotBounds();
+    const midX = (a.x + b.x) / 2;
+    const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    const span = this._viewSpan();
+    const ratio = Math.max(0, Math.min(1, (midX - left) / Math.max(1, right - left)));
+    return {
+      mode: "pinch",
+      startDistance: distance,
+      startSpan: span,
+      anchorTime: this._viewStart() + ratio * span,
+    };
+  }
+
+  _updatePinch() {
+    const gesture = this._gesture;
+    if (!gesture || gesture.mode !== "pinch") return;
+    const points = [...this._pointers.values()].slice(0, 2);
+    if (points.length < 2) return;
+    const [a, b] = points;
+    const { left, right } = this._plotBounds();
+    const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    const midX = (a.x + b.x) / 2;
+    const ratio = Math.max(0, Math.min(1, (midX - left) / Math.max(1, right - left)));
+    const minSpan = this.durationMs / MAX_ZOOM;
+    const span = Math.min(this.durationMs, Math.max(minSpan, (gesture.startSpan * gesture.startDistance) / distance));
+    this._viewSpanMs = span;
+    this._viewStartMs = gesture.anchorTime - ratio * span;
+    this._applyViewClamp();
+  }
+
+  _zoomAt(ratio, factor) {
+    const span = this._viewSpan();
+    const minSpan = this.durationMs / MAX_ZOOM;
+    const nextSpan = Math.min(this.durationMs, Math.max(minSpan, span / factor));
+    const anchorTime = this._viewStart() + ratio * span;
+    this._viewSpanMs = nextSpan;
+    this._viewStartMs = anchorTime - ratio * nextSpan;
+    this._applyViewClamp();
+    this.render();
+  }
+
+  // ── Trim / pan / zoom pointer interaction ──
   bind() {
     if (this._bound) return;
     this._bound = true;
@@ -422,47 +667,154 @@ export class MacroPreview {
       const rect = this.canvas.getBoundingClientRect();
       return e.clientX - rect.left;
     };
+    const localY = (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      return e.clientY - rect.top;
+    };
     const down = (e) => {
-      if (!this.trimEnabled || this.durationMs <= 0) return;
+      if (this.durationMs <= 0 || !this.events.length) return;
       this._cancelReveal();
       this._reveal = 1;
-      const left = 14;
-      const right = Math.max(15, this.canvas.offsetWidth - 14);
       const x = localX(e);
-      const startX = this._timeToX(this.trimStartMs, left, right);
-      const endX = this._timeToX(this.trimEndMs, left, right);
-      const startDistance = Math.abs(x - startX);
-      const endDistance = Math.abs(x - endX);
-      const threshold = 22;
-      if (startDistance <= threshold && startDistance <= endDistance) this._drag = "start";
-      else if (endDistance <= threshold) this._drag = "end";
-      else return;
-      e.preventDefault();
-      this.canvas.setPointerCapture?.(e.pointerId);
-      this.render();
+      const y = localY(e);
+      this._pointers.set(e.pointerId, { x, y });
+      try { this.canvas.setPointerCapture?.(e.pointerId); } catch {}
+
+      if (this._pointers.size >= 2) {
+        this._drag = null;
+        this._gesture = this._beginPinch();
+        this.render();
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+
+      // Double tap resets the zoom.
+      const now = performance.now();
+      if (this._lastTap && now - this._lastTap.time < DOUBLE_TAP_MS &&
+        Math.abs(x - this._lastTap.x) < TAP_SLOP && Math.abs(y - this._lastTap.y) < TAP_SLOP) {
+        this._lastTap = null;
+        this.resetView();
+        return;
+      }
+
+      if (this.trimEnabled) {
+        const L = this._plotBounds();
+        const { startX, endX, startOff, endOff } = this._trimHandlePositions(L);
+        const startDistance = Math.abs(x - startX);
+        const endDistance = Math.abs(x - endX);
+        const threshold = 22;
+        // Off-screen handles can only be grabbed from the top strip, so that
+        // panning near the edge does not move the trim by accident.
+        const nearTop = y <= L.top + 20;
+        const startHit = startDistance <= threshold && (!startOff || nearTop);
+        const endHit = endDistance <= threshold && (!endOff || nearTop);
+        if (startHit && startDistance <= endDistance) this._drag = "start";
+        else if (endHit) this._drag = "end";
+        if (this._drag) {
+          if (e.cancelable) e.preventDefault();
+          this.render();
+          return;
+        }
+      }
+
+      this._gesture = { mode: "pan", startX: x, startY: y, startView: this._viewStart(), axis: null, moved: 0 };
     };
     const move = (e) => {
-      if (!this._drag) return;
-      const left = 14;
-      const right = Math.max(15, this.canvas.offsetWidth - 14);
-      const time = this._xToTime(localX(e), left, right);
-      const minRange = Math.min(TRIM_MIN_RANGE_MS, this.durationMs);
-      if (this._drag === "start") {
-        this.trimStartMs = Math.max(0, Math.min(this.trimEndMs - minRange, time));
-      } else {
-        this.trimEndMs = Math.max(this.trimStartMs + minRange, Math.min(this.durationMs, time));
+      const pointer = this._pointers.get(e.pointerId);
+      if (!pointer) return;
+      const x = localX(e);
+      const y = localY(e);
+      pointer.x = x;
+      pointer.y = y;
+
+      if (this._drag) {
+        const { left, right } = this._plotBounds();
+        const time = this._xToTime(x, left, right);
+        const minRange = Math.min(TRIM_MIN_RANGE_MS, this.durationMs);
+        if (this._drag === "start") {
+          this.trimStartMs = Math.max(0, Math.min(this.trimEndMs - minRange, time));
+        } else {
+          this.trimEndMs = Math.max(this.trimStartMs + minRange, Math.min(this.durationMs, time));
+        }
+        if (e.cancelable) e.preventDefault();
+        this.render();
+        if (this.onTrimChanged) this.onTrimChanged(this.trimStartMs, this.trimEndMs);
+        return;
       }
+
+      const gesture = this._gesture;
+      if (!gesture) return;
+      if (gesture.mode === "pinch") {
+        this._updatePinch();
+        if (e.cancelable) e.preventDefault();
+        this.render();
+        return;
+      }
+      if (gesture.mode !== "pan") return;
+      if (this._pointers.size > 1) return;
+
+      const dx = x - gesture.startX;
+      const dy = y - gesture.startY;
+      gesture.moved = Math.max(gesture.moved, Math.hypot(dx, dy));
+      if (!gesture.axis) {
+        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+        // Vertical movement belongs to the surrounding scroll container.
+        gesture.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
+        if (gesture.axis === "y") {
+          this._gesture = null;
+          return;
+        }
+      }
+      if (gesture.axis !== "x") return;
+      if (this._viewSpan() >= this.durationMs) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      const { left, right } = this._plotBounds();
+      const msPerPx = this._viewSpan() / Math.max(1, right - left);
+      this._viewStartMs = gesture.startView - dx * msPerPx;
+      this._applyViewClamp();
       this.render();
-      if (this.onTrimChanged) this.onTrimChanged(this.trimStartMs, this.trimEndMs);
     };
-    const up = () => {
-      if (!this._drag) return;
-      this._drag = null;
+    const up = (e) => {
+      this._pointers.delete(e.pointerId);
+      if (this._drag) {
+        this._drag = null;
+        this.render();
+        return;
+      }
+      const gesture = this._gesture;
+      if (gesture && gesture.mode === "pinch" && this._pointers.size < 2) {
+        // Keep panning with the finger that is still down.
+        const rest = [...this._pointers.values()][0];
+        this._gesture = rest
+          ? { mode: "pan", startX: rest.x, startY: rest.y, startView: this._viewStart(), axis: "x", moved: 0 }
+          : null;
+        this.render();
+        return;
+      }
+      if (gesture && gesture.mode === "pan" && gesture.moved < 8 && this._pointers.size === 0) {
+        this._lastTap = { time: performance.now(), x: localX(e), y: localY(e) };
+      }
+      if (this._pointers.size === 0) this._gesture = null;
+      this.render();
+    };
+    const wheel = (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (this.durationMs <= 0) return;
+      e.preventDefault();
+      const { left, right } = this._plotBounds();
+      const x = localX(e);
+      const ratio = Math.max(0, Math.min(1, (x - left) / Math.max(1, right - left)));
+      this._zoomAt(ratio, Math.exp(-e.deltaY * 0.0025));
     };
     this.canvas.addEventListener("pointerdown", down);
     this.canvas.addEventListener("pointermove", move);
     this.canvas.addEventListener("pointerup", up);
     this.canvas.addEventListener("pointercancel", up);
+    this.canvas.addEventListener("lostpointercapture", up);
+    this.canvas.addEventListener("wheel", wheel, { passive: false });
     if (typeof ResizeObserver !== "undefined") {
       this._resizeObserver = new ResizeObserver(() => this.render());
       this._resizeObserver.observe(this.canvas);

@@ -769,7 +769,7 @@
     <string name="i18n_macro_hint" formatted="false">"Record macros on the gamepad screen, then map them to macro buttons in layout editing."</string>
     <string name="i18n_record_macro" formatted="false">"Record macro"</string>
     <string name="i18n_no_macros" formatted="false">"No macros yet."</string>
-    <string name="i18n_macro_duration_events" formatted="true">"%1$s · %2$d events"</string>
+    <string name="i18n_macro_duration_events" formatted="true">"%1$s %2$d events"</string>
     <string name="i18n_delete_macro" formatted="false">"Delete macro"</string>
     <string name="i18n_delete_macro_confirm" formatted="true">"Delete macro %1$s?"</string>
     <string name="i18n_rename_macro" formatted="false">"Rename macro"</string>
@@ -786,7 +786,7 @@
     <string name="i18n_re_record" formatted="false">"Re-record"</string>
     <string name="i18n_macro_saved" formatted="true">"Saved macro %1$s"</string>
     <string name="i18n_done" formatted="false">"Done"</string>
-    <string name="i18n_macro_detail_title" formatted="true">"Macro · %1$s · %2$s"</string>
+    <string name="i18n_macro_detail_title" formatted="true">"Macro %1$s %2$s"</string>
     <string name="i18n_macro_preview" formatted="false">"Preview"</string>
     <string name="i18n_macro_page_preview" formatted="false">"Preview"</string>
     <string name="i18n_macro_page_trim" formatted="false">"Trim"</string>
@@ -794,7 +794,7 @@
     <string name="i18n_left_trigger" formatted="false">"Left trigger"</string>
     <string name="i18n_right_trigger" formatted="false">"Right trigger"</string>
     <string name="i18n_mouse_move_short" formatted="false">"Mouse move"</string>
-    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d contacts · buttons %2$d"</string>
+    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d contacts buttons %2$d"</string>
     <string name="i18n_touchpad_touch" formatted="false">"Touch"</string>
     <string name="i18n_touchpad_click" formatted="false">"Press"</string>
     <string name="i18n_select_macro" formatted="false">"Select macro"</string>
@@ -809,14 +809,15 @@
     <string name="i18n_macro_loop_hint" formatted="false">"Requires long-press trigger. Keep holding to loop."</string>
     <string name="i18n_macro_not_found" formatted="false">"The mapped macro no longer exists."</string>
     <string name="i18n_macro_legend_curve" formatted="false">"Curves show analog input: stick X (bright) / Y (gray), and trigger force."</string>
-    <string name="i18n_macro_legend_point" formatted="false">"Dots show digital input: filled = press, hollow = release."</string>
+    <string name="i18n_macro_legend_point" formatted="false">"Dashes show digital input: one row per key, bright = press, dim = release."</string>
+    <string name="i18n_macro_view_hint" formatted="false">"Pinch to zoom, drag sideways to pan, double-tap to reset."</string>
     <string name="i18n_macro_contents" formatted="false">"Contents"</string>
     <string name="i18n_macro_analog_channels" formatted="false">"Analog"</string>
     <string name="i18n_macro_digital_channels" formatted="false">"Digital"</string>
     <string name="i18n_macro_frames" formatted="true">"%1$d frames"</string>
     <string name="i18n_macro_occurrences" formatted="true">"%1$d events"</string>
     <string name="i18n_macro_trim_hint" formatted="false">"Drag the handles on both sides to choose the range to keep."</string>
-    <string name="i18n_macro_trim_range" formatted="true">"Keep %1$s – %2$s · %3$s"</string>
+    <string name="i18n_macro_trim_range" formatted="true">"Keep %1$s – %2$s %3$s"</string>
     <string name="i18n_macro_trim_apply" formatted="false">"Apply trim"</string>
     <string name="i18n_macro_trim_reset" formatted="false">"Reset"</string>
     <string name="i18n_macro_trim_applied" formatted="true">"Trimmed to %1$s"</string>

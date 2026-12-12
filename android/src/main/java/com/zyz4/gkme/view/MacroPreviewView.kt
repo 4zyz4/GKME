@@ -8,16 +8,21 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import com.zyz4.gkme.BitNameMapper
 import com.zyz4.gkme.R
 import com.zyz4.gkme.SETTINGS_OPEN_DURATION
 import com.zyz4.gkme.easeOutQuint
+import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.Macro
 import com.zyz4.gkme.model.MacroEvent
 import com.zyz4.gkme.model.MacroEventType
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -26,8 +31,9 @@ import kotlin.math.roundToInt
  * 宏预览：只读展示整条宏。
  *
  * - 模拟量（摇杆 X/Y、扳机力度）绘制为曲线，每个通道一行；
- * - 数字量（按键、键盘、鼠标、触摸板）绘制为时间轴上的点：
- *   实心表示按下，空心表示松开，鼠标移动绘制为短竖线；
+ * - 数字量（按键、键盘、鼠标、触摸板）每个通道独占一行，按下绘制为亮色短横线，
+ *   松开绘制为暗色细横线，因此每个按键有独立的 Y 坐标；
+ * - 时间轴支持单指左右拖动平移、双指缩放（1x–8x），双击复位；
  * - 开启裁切模式后，可以用两侧把手选择要保留的区间，区间外会变暗。
  */
 class MacroPreviewView(context: Context) : View(context) {
@@ -39,11 +45,20 @@ class MacroPreviewView(context: Context) : View(context) {
         val label: String,
     )
 
+    private data class DigitalChannel(
+        val type: MacroEventType,
+        val label: String,
+        val events: List<MacroEvent>,
+    )
+
     private enum class Handle { START, END }
+
+    private enum class Gesture { NONE, UNDECIDED, PAN, PINCH, SCROLL }
 
     private var durationMs = 0
     private var events: List<MacroEvent> = emptyList()
     private val lanes = mutableListOf<Lane>()
+    private val channels = mutableListOf<DigitalChannel>()
 
     var trimEnabled: Boolean = false
         private set
@@ -57,16 +72,35 @@ class MacroPreviewView(context: Context) : View(context) {
 
     private var dragging: Handle? = null
 
+    /** 当前可视时间窗口：起点 + 跨度（缩放后跨度变小）。 */
+    private var viewStartMs = 0f
+    private var viewSpanMs = 0f
+
     /** 揭示动画进度：0 = 只显示起点，1 = 显示整条宏。 */
     private var revealFraction = 1f
     private var revealAnimator: ValueAnimator? = null
 
     private val density = resources.displayMetrics.density
-    private val padH = 14f * density
+    private val gutter = 62f * density
+    private val padRight = 12f * density
     private val padTop = 12f * density
     private val padBottom = 18f * density
-    private val digitalHeight = 34f * density
-    private val laneGap = 6f * density
+    private val laneMinHeight = 44f * density
+    private val rowPrefHeight = 14f * density
+    private val rowMaxHeight = 24f * density
+    private val digitalGap = 10f * density
+    private val minViewHeight = 140f * density
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    private var gesture = Gesture.NONE
+    private var downX = 0f
+    private var downY = 0f
+    private var panStartView = 0f
+    private var pinchStartDistance = 1f
+    private var pinchStartSpan = 0f
+    private var pinchAnchorTime = 0f
+    private var lastTapUpTime = 0L
+    private var lastTapX = 0f
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0x1AFFFFFF
@@ -82,6 +116,11 @@ class MacroPreviewView(context: Context) : View(context) {
         color = 0xFF888888.toInt()
         textSize = 9f * density
     }
+    private val gutterLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF888888.toInt()
+        textSize = 9f * density
+        textAlign = Paint.Align.RIGHT
+    }
     private val xPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
         strokeWidth = 1.6f * density
@@ -96,20 +135,27 @@ class MacroPreviewView(context: Context) : View(context) {
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
+    private val pressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xEBFFFFFF.toInt()
+        strokeWidth = 2f * density
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val releasePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x61FFFFFF
+        strokeWidth = 1f * density
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val moveTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x57FFFFFF
+        strokeWidth = 1f * density
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
     private val markerFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xE6FFFFFF.toInt()
         style = Paint.Style.FILL
-    }
-    private val markerReleasePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99FFFFFF.toInt()
-        strokeWidth = 1.2f * density
-        style = Paint.Style.STROKE
-    }
-    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99FFFFFF.toInt()
-        strokeWidth = 1.2f * density
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
     }
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0x99000000.toInt()
@@ -135,6 +181,7 @@ class MacroPreviewView(context: Context) : View(context) {
         events = safe?.events.orEmpty()
         this.trimEnabled = trimEnabled
         rebuildLanes()
+        resetView()
         resetTrim()
         if (animate) {
             revealFraction = 0f
@@ -185,6 +232,14 @@ class MacroPreviewView(context: Context) : View(context) {
         if (trimEnabled) onTrimChanged?.invoke(trimStartMs, trimEndMs)
     }
 
+    /** 把时间轴恢复到完整时长（取消缩放/平移）。 */
+    fun resetView() {
+        viewStartMs = 0f
+        viewSpanMs = durationMs.toFloat()
+        gesture = Gesture.NONE
+        invalidate()
+    }
+
     /** 当前选择区间是否改变了整条宏。 */
     fun isTrimDirty(): Boolean =
         trimEnabled && (trimStartMs > 0 || trimEndMs < durationMs)
@@ -203,34 +258,87 @@ class MacroPreviewView(context: Context) : View(context) {
         if (hasAnalog(MacroEventType.TRIGGER, MacroEvent.TRIGGER_RIGHT)) {
             lanes.add(Lane(MacroEventType.TRIGGER, MacroEvent.TRIGGER_RIGHT, true, context.getString(R.string.i18n_macro_lane_right_trigger)))
         }
+        rebuildChannels()
+    }
+
+    /** 每个数字通道一行，按首次出现时间排序。 */
+    private fun rebuildChannels() {
+        channels.clear()
+        val grouped = LinkedHashMap<String, MutableList<MacroEvent>>()
+        val labels = HashMap<String, String>()
+        events.forEach { event ->
+            val key: String
+            val label: String
+            when (event.type) {
+                MacroEventType.BUTTON -> {
+                    key = "B:${event.code}"
+                    label = BitNameMapper.getBitName(event.code)
+                }
+                MacroEventType.KEY -> {
+                    key = "K:${event.code}"
+                    label = BitNameMapper.getBitName(-event.code)
+                }
+                MacroEventType.MOUSE_BUTTON -> {
+                    key = "M:${event.code}"
+                    label = BitNameMapper.getBitName(mouseMacroBitToGamepad(event.code))
+                }
+                MacroEventType.MOUSE_MOVE -> {
+                    key = "MM"
+                    label = context.getString(R.string.i18n_mouse_move_short)
+                }
+                MacroEventType.TOUCHPAD -> {
+                    key = "TP"
+                    label = context.getString(R.string.i18n_touchpad)
+                }
+                else -> return@forEach
+            }
+            grouped.getOrPut(key) { mutableListOf() }.add(event)
+            labels[key] = label
+        }
+        grouped.forEach { (key, list) ->
+            channels.add(DigitalChannel(list.first().type, labels[key].orEmpty(), list))
+        }
+    }
+
+    private fun mouseMacroBitToGamepad(code: Int): Int = when (code) {
+        1 -> GamepadState.MOUSE_LMB
+        2 -> GamepadState.MOUSE_RMB
+        4 -> GamepadState.MOUSE_MMB
+        8 -> GamepadState.MOUSE_BACK
+        16 -> GamepadState.MOUSE_FORWARD
+        else -> 0
     }
 
     private fun hasAnalog(type: MacroEventType, code: Int): Boolean =
         events.any { it.type == type && it.code == code }
 
-    private fun hasDigital(): Boolean = events.any { it.type.isDigital() }
+    // ── 时间窗口 ──
 
-    private fun MacroEventType.isDigital(): Boolean = when (this) {
-        MacroEventType.BUTTON,
-        MacroEventType.KEY,
-        MacroEventType.MOUSE_BUTTON,
-        MacroEventType.MOUSE_MOVE,
-        MacroEventType.TOUCHPAD -> true
-        else -> false
+    private fun visibleSpan(): Float {
+        val duration = durationMs.toFloat()
+        if (duration <= 0f) return 1f
+        val raw = if (viewSpanMs > 0f) viewSpanMs else duration
+        return raw.coerceIn(duration / MAX_ZOOM, duration)
     }
+
+    private fun visibleStart(): Float {
+        val duration = durationMs.toFloat()
+        return viewStartMs.coerceIn(0f, max(0f, duration - visibleSpan()))
+    }
+
+    private fun clampViewStart() {
+        viewStartMs = visibleStart()
+    }
+
+    // ── 绘制 ──
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val left = padH
-        val right = width - padH
+        val left = gutter
+        val right = width - padRight
         val top = padTop
         val bottom = height - padBottom
         if (right <= left || bottom <= top) return
-
-        val digitalVisible = hasDigital()
-        val digitalH = if (digitalVisible) digitalHeight else 0f
-        val analogBottom = bottom - digitalH - if (digitalVisible) laneGap else 0f
-        val analogHeight = max(0f, analogBottom - top)
 
         if (durationMs <= 0 || events.isEmpty()) {
             canvas.drawText(
@@ -242,7 +350,22 @@ class MacroPreviewView(context: Context) : View(context) {
             return
         }
 
-        // 竖向网格。
+        val rows = channels.size
+        val hasRows = rows > 0
+        val hasLanes = lanes.isNotEmpty()
+        val gap = if (hasLanes && hasRows) digitalGap else 0f
+        val available = bottom - top
+        val rowHeight = if (hasRows) {
+            val share = if (hasLanes) 0.45f else 1f
+            (available * share / rows).coerceIn(rowPrefHeight, rowMaxHeight)
+        } else {
+            0f
+        }
+        val rowBlock = rowHeight * rows
+        val analogHeight = max(0f, available - gap - rowBlock)
+        val digitalTop = if (hasLanes) bottom - rowBlock else top + (available - rowBlock) / 2f
+
+        // 竖向网格（可视窗口内均分）。
         for (i in 0..4) {
             val x = left + (right - left) * i / 4f
             canvas.drawLine(x, top, x, bottom, gridPaint)
@@ -250,11 +373,12 @@ class MacroPreviewView(context: Context) : View(context) {
         canvas.drawLine(left, top, left, bottom, axisPaint)
         canvas.drawLine(left, bottom, right, bottom, axisPaint)
 
-        // 曲线和点在时间轴上从左向右渐次出现，呼应设置面板的揭示节奏。
+        // 曲线和事件在时间轴上从左向右渐次出现，呼应设置面板的揭示节奏。
+        // 始终裁剪到绘图区，缩放/平移后越界的曲线不会盖住左侧标签。
         val reveal = revealFraction.coerceIn(0f, 1f)
-        val clipped = reveal < 1f
-        if (clipped) {
-            canvas.save()
+        canvas.save()
+        canvas.clipRect(left, top, right, bottom)
+        if (reveal < 1f) {
             canvas.clipRect(left, top, left + (right - left) * reveal, bottom)
         }
 
@@ -264,19 +388,32 @@ class MacroPreviewView(context: Context) : View(context) {
             drawLane(canvas, lane, left, right, laneTop + 2f * density, laneBottom - 2f * density)
         }
 
-        if (digitalVisible) {
-            val digitalTop = bottom - digitalH
-            canvas.drawLine(left, digitalTop, right, digitalTop, gridPaint)
-            drawDigitalMarkers(canvas, left, right, digitalTop, bottom)
+        if (hasRows) {
+            if (hasLanes) {
+                canvas.drawLine(left, top + analogHeight + gap / 2f, right, top + analogHeight + gap / 2f, gridPaint)
+            }
+            drawDigitalChannels(canvas, left, right, digitalTop, rowHeight)
         }
 
-        if (clipped) canvas.restore()
+        canvas.restore()
 
-        // 时间刻度。
+        drawGutterLabels(canvas, left, top, analogHeight, digitalTop, rowHeight)
+
+        // 时间刻度跟随可视窗口。
         val baseline = bottom + 12f * density
-        canvas.drawText(formatTime(0), left, baseline, timePaint)
-        val endText = formatTime(durationMs)
-        canvas.drawText(endText, right - timePaint.measureText(endText), baseline, timePaint)
+        val start = visibleStart()
+        val span = visibleSpan()
+        for (i in 0..4) {
+            val time = (start + span * i / 4f).roundToInt()
+            val text = formatTime(time)
+            val x = left + (right - left) * i / 4f
+            val alignLeft = when (i) {
+                0 -> x
+                4 -> x - timePaint.measureText(text)
+                else -> x - timePaint.measureText(text) / 2f
+            }
+            canvas.drawText(text, alignLeft, baseline, timePaint)
+        }
 
         if (trimEnabled) drawTrim(canvas, left, right, top, bottom)
     }
@@ -292,7 +429,6 @@ class MacroPreviewView(context: Context) : View(context) {
         if (bottom <= top) return
         val mid = (top + bottom) / 2f
         canvas.drawLine(left, mid, right, mid, gridPaint)
-        canvas.drawText(lane.label, left + 2f * density, top + 8f * density, laneLabelPaint)
 
         val path = Path()
         var started = false
@@ -350,63 +486,91 @@ class MacroPreviewView(context: Context) : View(context) {
         }
     }
 
-    private fun drawDigitalMarkers(
+    /** 左侧行标签在裁剪区域之外绘制，避免揭示动画把标签一起裁掉。 */
+    private fun drawGutterLabels(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        analogHeight: Float,
+        digitalTop: Float,
+        rowHeight: Float,
+    ) {
+        val maxWidth = gutter - 8f * density
+        lanes.forEachIndexed { index, lane ->
+            val laneTop = top + analogHeight * index / lanes.size
+            canvas.drawText(
+                fitLabel(lane.label, maxWidth),
+                left - 6f * density,
+                laneTop + 8f * density,
+                gutterLabelPaint,
+            )
+        }
+        if (rowHeight <= 0f) return
+        channels.forEachIndexed { index, channel ->
+            val centerY = digitalTop + rowHeight * index + rowHeight / 2f
+            canvas.drawText(
+                fitLabel(channel.label, maxWidth),
+                left - 6f * density,
+                centerY + 3f * density,
+                gutterLabelPaint,
+            )
+        }
+    }
+
+    /** 数字通道：每行一个按键，按下为亮色短横线，松开为暗色细横线。 */
+    private fun drawDigitalChannels(
         canvas: Canvas,
         left: Float,
         right: Float,
-        top: Float,
-        bottom: Float,
+        digitalTop: Float,
+        rowHeight: Float,
     ) {
-        val centerY = (top + bottom) / 2f
-        val radius = 2.6f * density
-        var lastMoveX = Float.NEGATIVE_INFINITY
-        events.forEach { event ->
-            if (!event.type.isDigital()) return@forEach
-            val x = timeToX(event.timeMs, left, right)
-            when (event.type) {
-                MacroEventType.MOUSE_MOVE -> {
-                    // 鼠标移动很密集，按像素合并，避免整条轴被涂满。
-                    if (x - lastMoveX < 2.5f * density) return@forEach
-                    lastMoveX = x
-                    canvas.drawLine(x, centerY - 4f * density, x, centerY + 4f * density, tickPaint)
-                }
-                MacroEventType.TOUCHPAD -> {
-                    val path = Path().apply {
-                        moveTo(x, centerY - radius)
-                        lineTo(x + radius, centerY + radius)
-                        lineTo(x - radius, centerY + radius)
-                        close()
+        if (rowHeight <= 0f) return
+        channels.forEachIndexed { index, channel ->
+            val rowTop = digitalTop + rowHeight * index
+            val centerY = rowTop + rowHeight / 2f
+            if (index > 0) {
+                canvas.drawLine(left, rowTop, right, rowTop, gridPaint)
+            }
+
+            var lastMoveX = Float.NEGATIVE_INFINITY
+            channel.events.forEach { event ->
+                val x = timeToX(event.timeMs, left, right)
+                if (x < left - 6f * density || x > right + 6f * density) return@forEach
+                when (channel.type) {
+                    MacroEventType.MOUSE_MOVE -> {
+                        // 鼠标移动很密集，按像素合并，避免整行被涂满。
+                        if (x - lastMoveX < 3f * density) return@forEach
+                        lastMoveX = x
+                        canvas.drawLine(x - 2f * density, centerY, x + 2f * density, centerY, moveTickPaint)
                     }
-                    canvas.drawPath(path, if (event.touch || event.click || event.contacts.isNotEmpty()) {
-                        markerFillPaint
-                    } else {
-                        markerReleasePaint
-                    })
-                }
-                MacroEventType.KEY -> {
-                    val rect = RectF(x - radius, centerY - radius, x + radius, centerY + radius)
-                    canvas.drawRect(rect, if (event.pressed) markerFillPaint else markerReleasePaint)
-                }
-                MacroEventType.MOUSE_BUTTON -> {
-                    val path = Path().apply {
-                        moveTo(x, centerY - radius)
-                        lineTo(x + radius, centerY)
-                        lineTo(x, centerY + radius)
-                        lineTo(x - radius, centerY)
-                        close()
+                    MacroEventType.TOUCHPAD -> {
+                        val active = event.touch || event.click || event.contacts.isNotEmpty()
+                        drawDash(canvas, x, centerY, active)
                     }
-                    canvas.drawPath(path, if (event.pressed) markerFillPaint else markerReleasePaint)
-                }
-                else -> {
-                    canvas.drawCircle(
-                        x,
-                        centerY,
-                        radius,
-                        if (event.pressed) markerFillPaint else markerReleasePaint,
-                    )
+                    else -> drawDash(canvas, x, centerY, event.pressed)
                 }
             }
         }
+    }
+
+    private fun drawDash(canvas: Canvas, x: Float, y: Float, pressed: Boolean) {
+        if (pressed) {
+            val half = 3.6f * density
+            canvas.drawLine(x - half, y, x + half, y, pressPaint)
+        } else {
+            val half = 2.4f * density
+            canvas.drawLine(x - half, y, x + half, y, releasePaint)
+        }
+    }
+
+    private fun fitLabel(text: String, maxWidth: Float): String {
+        if (gutterLabelPaint.measureText(text) <= maxWidth) return text
+        var end = text.length
+        while (end > 1 && gutterLabelPaint.measureText(text.substring(0, end) + "…") > maxWidth) {
+            end--
+        }
+        return text.substring(0, end) + "…"
     }
 
     private fun drawTrim(
@@ -416,89 +580,212 @@ class MacroPreviewView(context: Context) : View(context) {
         top: Float,
         bottom: Float,
     ) {
-        val startX = timeToX(trimStartMs, left, right)
-        val endX = timeToX(trimEndMs, left, right)
-        if (startX > left) canvas.drawRect(left, top, startX, bottom, dimPaint)
-        if (endX < right) canvas.drawRect(endX, top, right, bottom, dimPaint)
+        val rawStartX = timeToX(trimStartMs, left, right)
+        val rawEndX = timeToX(trimEndMs, left, right)
+        val startX = rawStartX.coerceIn(left, right)
+        val endX = rawEndX.coerceIn(left, right)
+        if (startX > left) canvas.drawRect(left, top, min(startX, right), bottom, dimPaint)
+        if (endX < right) canvas.drawRect(max(endX, left), top, right, bottom, dimPaint)
 
-        canvas.drawLine(startX, top, startX, bottom, handlePaint)
-        canvas.drawLine(endX, top, endX, bottom, handlePaint)
-
-        val tabHalf = 4f * density
-        val tabH = 16f * density
-        canvas.drawRoundRect(
-            RectF(startX - tabHalf, top - padTop, startX + tabHalf, top - padTop + tabH),
-            tabHalf,
-            tabHalf,
-            handleTabPaint,
-        )
-        canvas.drawRoundRect(
-            RectF(endX - tabHalf, top - padTop, endX + tabHalf, top - padTop + tabH),
-            tabHalf,
-            tabHalf,
-            handleTabPaint,
-        )
+        fun drawHandle(x: Float, rawX: Float) {
+            if (rawX < left || rawX > right) {
+                // 把手在可视窗口之外时贴到边缘，用尖角提示可拖动。
+                val dir = if (rawX < left) -1f else 1f
+                val chevron = Path().apply {
+                    moveTo(x + dir * 5f * density, top - 1f * density)
+                    lineTo(x, top + 5f * density)
+                    lineTo(x + dir * 5f * density, top + 11f * density)
+                }
+                canvas.drawPath(chevron, handlePaint)
+                return
+            }
+            canvas.drawLine(x, top, x, bottom, handlePaint)
+            val tabHalf = 4f * density
+            val tabH = 16f * density
+            canvas.drawRoundRect(
+                RectF(x - tabHalf, top - 12f * density, x + tabHalf, top - 12f * density + tabH),
+                tabHalf,
+                tabHalf,
+                handleTabPaint,
+            )
+        }
+        drawHandle(startX, rawStartX)
+        drawHandle(endX, rawEndX)
     }
 
+    // ── 触摸：裁切把手 / 平移 / 缩放 ──
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!trimEnabled || durationMs <= 0) return false
-        val left = padH
-        val right = width - padH
-        if (right <= left) return false
+        if (durationMs <= 0 || events.isEmpty()) return super.onTouchEvent(event)
+        val left = gutter
+        val right = width - padRight
+        if (right <= left) return super.onTouchEvent(event)
+
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                // 开始拖动时立即显示完整内容，避免把手落在尚未揭示的区域。
+                // 开始操作时立即显示完整内容，避免把手落在尚未揭示的区域。
                 revealAnimator?.cancel()
                 revealAnimator = null
                 revealFraction = 1f
-                val startX = timeToX(trimStartMs, left, right)
-                val endX = timeToX(trimEndMs, left, right)
-                val startDistance = abs(event.x - startX)
-                val endDistance = abs(event.x - endX)
-                val threshold = 22f * density
-                dragging = when {
-                    startDistance <= threshold && startDistance <= endDistance -> Handle.START
-                    endDistance <= threshold -> Handle.END
-                    else -> null
-                }
-                if (dragging != null) {
-                    parent?.requestDisallowInterceptTouchEvent(true)
+                val now = SystemClock.uptimeMillis()
+                if (now - lastTapUpTime <= DOUBLE_TAP_TIMEOUT &&
+                    abs(event.x - lastTapX) <= DOUBLE_TAP_SLOP * density
+                ) {
+                    lastTapUpTime = 0L
+                    resetView()
+                    gesture = Gesture.SCROLL
                     return true
                 }
-                return false
+                downX = event.x
+                downY = event.y
+                dragging = null
+                gesture = Gesture.UNDECIDED
+                if (trimEnabled) {
+                    val rawStartX = timeToX(trimStartMs, left, right)
+                    val rawEndX = timeToX(trimEndMs, left, right)
+                    val startX = rawStartX.coerceIn(left, right)
+                    val endX = rawEndX.coerceIn(left, right)
+                    val startDistance = abs(event.x - startX)
+                    val endDistance = abs(event.x - endX)
+                    val threshold = 22f * density
+                    // 把手在窗口外时只允许从顶部条带抓取，避免在边缘拖动时误触。
+                    val nearTop = event.y <= padTop + 20f * density
+                    val startHit = startDistance <= threshold &&
+                        (rawStartX in left..right || nearTop)
+                    val endHit = endDistance <= threshold &&
+                        (rawEndX in left..right || nearTop)
+                    dragging = when {
+                        startHit && startDistance <= endDistance -> Handle.START
+                        endHit -> Handle.END
+                        else -> null
+                    }
+                    if (dragging != null) {
+                        gesture = Gesture.NONE
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        invalidate()
+                    }
+                }
+                return true
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.pointerCount >= 2) {
+                    dragging = null
+                    gesture = Gesture.PINCH
+                    pinchStartDistance = max(
+                        1f,
+                        hypot(event.getX(0) - event.getX(1), event.getY(0) - event.getY(1)),
+                    )
+                    pinchStartSpan = visibleSpan()
+                    pinchAnchorTime = xToTime((event.getX(0) + event.getX(1)) / 2f, left, right).toFloat()
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                return true
             }
             MotionEvent.ACTION_MOVE -> {
-                val handle = dragging ?: return false
-                val time = xToTime(event.x, left, right)
-                val minRange = min(TRIM_MIN_RANGE_MS, durationMs)
-                if (handle == Handle.START) {
-                    trimStartMs = time.coerceIn(0, trimEndMs - minRange)
-                } else {
-                    trimEndMs = time.coerceIn(trimStartMs + minRange, durationMs)
+                val handle = dragging
+                if (handle != null) {
+                    val time = xToTime(event.x, left, right)
+                    val minRange = min(TRIM_MIN_RANGE_MS, durationMs)
+                    if (handle == Handle.START) {
+                        trimStartMs = time.coerceIn(0, trimEndMs - minRange)
+                    } else {
+                        trimEndMs = time.coerceIn(trimStartMs + minRange, durationMs)
+                    }
+                    invalidate()
+                    onTrimChanged?.invoke(trimStartMs, trimEndMs)
+                    return true
                 }
-                invalidate()
-                onTrimChanged?.invoke(trimStartMs, trimEndMs)
+                when (gesture) {
+                    Gesture.PINCH -> {
+                        if (event.pointerCount >= 2) {
+                            updatePinch(event, left, right)
+                        }
+                    }
+                    Gesture.UNDECIDED -> {
+                        val dx = event.x - downX
+                        val dy = event.y - downY
+                        if (hypot(dx, dy) < touchSlop) return true
+                        if (abs(dx) > abs(dy) * 1.15f) {
+                            gesture = Gesture.PAN
+                            panStartView = visibleStart()
+                            parent?.requestDisallowInterceptTouchEvent(true)
+                        } else {
+                            // 竖向手势交给外层滚动容器。
+                            gesture = Gesture.SCROLL
+                            return false
+                        }
+                    }
+                    Gesture.PAN -> {
+                        val dx = event.x - downX
+                        val span = visibleSpan()
+                        if (span < durationMs) {
+                            viewStartMs = panStartView - dx * span / max(1f, right - left)
+                            clampViewStart()
+                            invalidate()
+                        }
+                    }
+                    Gesture.SCROLL -> return false
+                    else -> Unit
+                }
+                return true
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (gesture == Gesture.PINCH) {
+                    val remaining = if (event.actionIndex == 0) 1 else 0
+                    if (remaining < event.pointerCount) {
+                        downX = event.getX(remaining)
+                        downY = event.getY(remaining)
+                    }
+                    gesture = Gesture.PAN
+                    panStartView = visibleStart()
+                }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (dragging == null) return false
+                val wasGesture = gesture
+                if (dragging != null || wasGesture == Gesture.PAN || wasGesture == Gesture.PINCH) {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                }
                 dragging = null
-                parent?.requestDisallowInterceptTouchEvent(false)
+                gesture = Gesture.NONE
+                if (event.actionMasked == MotionEvent.ACTION_UP && wasGesture == Gesture.UNDECIDED) {
+                    lastTapUpTime = SystemClock.uptimeMillis()
+                    lastTapX = event.x
+                }
                 return true
             }
         }
         return super.onTouchEvent(event)
     }
 
+    private fun updatePinch(event: MotionEvent, left: Float, right: Float) {
+        val x0 = event.getX(0)
+        val y0 = event.getY(0)
+        val x1 = event.getX(1)
+        val y1 = event.getY(1)
+        val distance = max(1f, hypot(x1 - x0, y1 - y0))
+        val midX = (x0 + x1) / 2f
+        val ratio = ((midX - left) / max(1f, right - left)).coerceIn(0f, 1f)
+        val duration = durationMs.toFloat()
+        val span = (pinchStartSpan * pinchStartDistance / distance)
+            .coerceIn(duration / MAX_ZOOM, duration)
+        viewSpanMs = span
+        viewStartMs = pinchAnchorTime - ratio * span
+        clampViewStart()
+        invalidate()
+    }
+
     private fun timeToX(timeMs: Int, left: Float, right: Float): Float {
         if (durationMs <= 0) return left
-        return left + (right - left) * timeMs.coerceIn(0, durationMs).toFloat() / durationMs
+        val span = visibleSpan()
+        val start = visibleStart()
+        return left + (right - left) * (timeMs.coerceIn(0, durationMs) - start) / span
     }
 
     private fun xToTime(x: Float, left: Float, right: Float): Int {
         if (right <= left) return 0
         val ratio = ((x - left) / (right - left)).coerceIn(0f, 1f)
-        return (ratio * durationMs).roundToInt()
+        return (visibleStart() + ratio * visibleSpan()).roundToInt().coerceIn(0, durationMs)
     }
 
     private fun valueToY(value: Int, top: Float, bottom: Float, trigger: Boolean): Float {
@@ -520,12 +807,17 @@ class MacroPreviewView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
-            MeasureSpec.getSize(heightMeasureSpec)
-        } else {
-            (180f * density).toInt()
+        val rows = channels.size
+        val gap = if (lanes.isNotEmpty() && rows > 0) digitalGap else 0f
+        val desired = (
+            padTop + lanes.size * laneMinHeight + gap + rows * rowPrefHeight + padBottom
+        ).toInt()
+        val minHeight = minViewHeight.toInt()
+        val height = when (MeasureSpec.getMode(heightMeasureSpec)) {
+            MeasureSpec.EXACTLY -> MeasureSpec.getSize(heightMeasureSpec)
+            else -> max(desired, minHeight)
         }
-        setMeasuredDimension(width, max(height, (120f * density).toInt()))
+        setMeasuredDimension(width, max(height, minHeight))
     }
 
     override fun onDetachedFromWindow() {
@@ -537,5 +829,8 @@ class MacroPreviewView(context: Context) : View(context) {
 
     private companion object {
         const val TRIM_MIN_RANGE_MS = 80
+        const val MAX_ZOOM = 8f
+        const val DOUBLE_TAP_TIMEOUT = 300L
+        const val DOUBLE_TAP_SLOP = 24f
     }
 }

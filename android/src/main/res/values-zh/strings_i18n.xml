@@ -769,7 +769,7 @@
     <string name="i18n_macro_hint" formatted="false">"在主界面录制宏，并在布局编辑中把宏映射到宏按键。"</string>
     <string name="i18n_record_macro" formatted="false">"录制宏"</string>
     <string name="i18n_no_macros" formatted="false">"还没有宏。"</string>
-    <string name="i18n_macro_duration_events" formatted="true">"%1$s · %2$d 个事件"</string>
+    <string name="i18n_macro_duration_events" formatted="true">"%1$s %2$d 个事件"</string>
     <string name="i18n_delete_macro" formatted="false">"删除宏"</string>
     <string name="i18n_delete_macro_confirm" formatted="true">"删除宏 %1$s？"</string>
     <string name="i18n_rename_macro" formatted="false">"重命名宏"</string>
@@ -786,7 +786,7 @@
     <string name="i18n_re_record" formatted="false">"重新录制"</string>
     <string name="i18n_macro_saved" formatted="true">"已保存宏 %1$s"</string>
     <string name="i18n_done" formatted="false">"完成"</string>
-    <string name="i18n_macro_detail_title" formatted="true">"宏 · %1$s · %2$s"</string>
+    <string name="i18n_macro_detail_title" formatted="true">"宏 %1$s %2$s"</string>
     <string name="i18n_macro_preview" formatted="false">"预览"</string>
     <string name="i18n_macro_page_preview" formatted="false">"预览"</string>
     <string name="i18n_macro_page_trim" formatted="false">"裁切"</string>
@@ -794,7 +794,7 @@
     <string name="i18n_left_trigger" formatted="false">"左扳机"</string>
     <string name="i18n_right_trigger" formatted="false">"右扳机"</string>
     <string name="i18n_mouse_move_short" formatted="false">"鼠标移动"</string>
-    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d 个触点 · 按键 %2$d"</string>
+    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d 个触点 按键 %2$d"</string>
     <string name="i18n_touchpad_touch" formatted="false">"触摸"</string>
     <string name="i18n_touchpad_click" formatted="false">"按下"</string>
     <string name="i18n_select_macro" formatted="false">"选择宏"</string>
@@ -809,14 +809,15 @@
     <string name="i18n_macro_loop_hint" formatted="false">"必须打开长按触发；保持按住可循环播放。"</string>
     <string name="i18n_macro_not_found" formatted="false">"映射的宏不存在。"</string>
     <string name="i18n_macro_legend_curve" formatted="false">"曲线表示模拟量：摇杆 X（亮）/ Y（灰），以及扳机力度。"</string>
-    <string name="i18n_macro_legend_point" formatted="false">"圆点表示数字量：实心按下，空心松开。"</string>
+    <string name="i18n_macro_legend_point" formatted="false">"短线表示数字量：每行一个按键，亮线按下，暗线松开。"</string>
+    <string name="i18n_macro_view_hint" formatted="false">"双指缩放查看细节，单指左右拖动平移，双击复位。"</string>
     <string name="i18n_macro_contents" formatted="false">"内容"</string>
     <string name="i18n_macro_analog_channels" formatted="false">"模拟量"</string>
     <string name="i18n_macro_digital_channels" formatted="false">"数字量"</string>
     <string name="i18n_macro_frames" formatted="true">"%1$d 帧"</string>
     <string name="i18n_macro_occurrences" formatted="true">"%1$d 次"</string>
     <string name="i18n_macro_trim_hint" formatted="false">"拖动预览两侧的把手，选择要保留的区间。"</string>
-    <string name="i18n_macro_trim_range" formatted="true">"保留 %1$s – %2$s · %3$s"</string>
+    <string name="i18n_macro_trim_range" formatted="true">"保留 %1$s – %2$s %3$s"</string>
     <string name="i18n_macro_trim_apply" formatted="false">"应用裁切"</string>
     <string name="i18n_macro_trim_reset" formatted="false">"重置"</string>
     <string name="i18n_macro_trim_applied" formatted="true">"已裁切为 %1$s"</string>
