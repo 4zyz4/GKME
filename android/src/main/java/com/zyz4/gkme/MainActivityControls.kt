@@ -1304,9 +1304,8 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
         val sDy = if (invertScrollV) -scrollDy else scrollDy
         val sDx = if (invertScrollH) scrollDx else -scrollDx
         val connMode = a.viewModel.settings.value.connectionMode
-        // 蓝牙目标在 Windows 上不会做 Resolution Multiplier 初始化（实测主机只走中断通道，
-        // 从不发 Feature 报表），因此蓝牙仍按传统“每单位 = 1 格”下发；WiFi/USB 经 GKMD
-        // 走 120 计数的高精度单位。
+        // 蓝牙目标不会处理 Resolution Multiplier Feature，因此蓝牙统一按传统“每单位 = 1 格”
+        // 下发；WiFi/USB 经 GKMD 走 120 计数的高精度单位。
         val scrollFactor = if (connMode == ConnectionMode.WIFI || connMode == ConnectionMode.USB) 33f else 1f
         wheelAccumY += sDy * scrollSens * scrollFactor
         wheelAccumX += sDx * scrollSens * scrollFactor

@@ -50,6 +50,9 @@ object GamepadStateMapper {
         report[5] = scaleAxis(input.rightStickX)
         report[6] = scaleAxis(input.rightStickY)
 
+        // Descriptor bytes 7-8 are HID simulation controls: usage 0xC4
+        // (Accelerator) becomes Linux ABS_GAS / Android AXIS_RTRIGGER, usage
+        // 0xC5 (Brake) becomes ABS_BRAKE / AXIS_LTRIGGER.
         report[7] = input.rightTrigger.coerceIn(0, 255).toByte()
         report[8] = input.leftTrigger.coerceIn(0, 255).toByte()
         return report
@@ -79,7 +82,8 @@ object GamepadStateMapper {
         report[5] = scaleAxis(input.rightStickX)
         report[6] = scaleAxis(input.rightStickY)
 
-        // Linux: Brake=RT (right trigger), Accelerator=LT (left trigger)
+        // Usage 0xC4 (Accelerator) -> ABS_GAS / AXIS_RTRIGGER for RT,
+        // 0xC5 (Brake) -> ABS_BRAKE / AXIS_LTRIGGER for LT.
         report[7] = input.rightTrigger.coerceIn(0, 255).toByte()
         report[8] = input.leftTrigger.coerceIn(0, 255).toByte()
         return report

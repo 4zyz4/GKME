@@ -280,8 +280,7 @@ magic(4) | version(2) | payloadLen(2) | crc32(4) | clientId(4)
 | Gamepad（combo） | 19 | 11 字节（Windows） | 与键鼠组合描述符 |
 | Gamepad（仅手柄） | 1 | 9 或 11 字节 | 依平台 |
 | Keyboard | 17 | 7 字节（modifier + 6 keys） | |
-| Mouse | 18 | 9 字节（buttons + 4×int16 LE） | |
-| Mouse Resolution Multiplier（Feature） | 20 | 1 字节 | 默认 `0x05` = 高分辨率 |
+| Mouse | 18 | 9 字节（buttons + 4×int16 LE） | 传统滚轮，1 单位 = 1 格 |
 
 ### 6.2 目标平台描述符
 
@@ -294,11 +293,42 @@ magic(4) | version(2) | payloadLen(2) | crc32(4) | clientId(4)
 
 平台切换 `switchTargetPlatform()` 会清空软件配对、递增 `restartToken`、重新注册描述符，无需重启 App。
 
-### 6.3 鼠标高分辨率
+#### 6.2.1 真机 uhid 验证（Android 目标）
 
-Resolution Multiplier Feature 必须在**独立 Report ID**（20）上声明，值 `0x05`（垂直/水平各置高分辨率），
-否则 PC 端会把 120 计数/格压缩为 1 格。`GamepadStateMapper` 与 `MainActivityControls` 在
-WIFI/USB 下用 33f 高精度单位，蓝牙下用 1f 传统单位。
+在 Android 16（SDK 36，Linux 6.1.138）上以 `shell` 身份直接写 `/dev/uhid`，用当前
+`COMBO_ANDROID_HID_DESCRIPTOR` / `ANDROID_GAMEPAD_ONLY_HID_DESCRIPTOR` 创建
+`BUS_BLUETOOTH(5)` 设备，再以 `UHID_INPUT2`（首字节为 Report ID）回放报告，`getevent -lt`
+与 `dumpsys input` 实测：
+
+| 报告字节 | HID usage | Linux evdev | Android |
+|---|---|---|---|
+| 0..1 | Button 1..15 | `BTN_GAMEPAD/EAST/C/NORTH/WEST`、`TL/TR/TL2/TR2`、`SELECT/START/MODE/THUMBL/THUMBR` | `BUTTON_A/B/C/X/Y`、`L1/R1/L2/R2`、`SELECT/START/MODE`、`THUMBL/THUMBR` |
+| 2..3 | X / Y | `ABS_X` / `ABS_Y`（-127..127） | `AXIS_X` / `AXIS_Y` |
+| 4 | Hat switch（1..8，0=null） | `ABS_HAT0X/0Y`（-1/0/1） | `AXIS_HAT_X/Y` |
+| 5..6 | Z / Rz | `ABS_Z` / `ABS_RZ` | `AXIS_Z` / `AXIS_RZ` |
+| 7 | 0xC4 Accelerator | `ABS_GAS` | `AXIS_RTRIGGER` + `AXIS_GAS` |
+| 8 | 0xC5 Brake | `ABS_BRAKE` | `AXIS_LTRIGGER` + `AXIS_BRAKE` |
+
+- 触摸板点击按 `TOUCHPAD_CLICK -> Button 3` 映射为 `BTN_C -> BUTTON_C`；HID Button 6 未使用。
+- Combo 描述符（手柄 Report ID 19）会创建**手柄 / 键盘 / 鼠标三个 input 设备**，
+  `InputReader` 会按相同 `uniq` 合并为一个 `KEYBOARD|GAMEPAD|MOUSE|JOYSTICK` 设备；
+  键盘 Report ID 17（7 字节）与鼠标 Report ID 18（9 字节）均验证可正常出事件。
+- 仅手柄描述符（Report ID 1）与 Combo 的 9 字节手柄报告完全一致。
+- 滚轮已移除 Resolution Multiplier Feature：`wheel=1` → `REL_WHEEL=1`（`REL_WHEEL_HI_RES=120`），
+  `wheel=120` → `REL_WHEEL=120`，`pan=1` → `REL_HWHEEL=1`；注册时 `UHID_START` flags=6，
+  不再出现 Feature Report 20 的 GET/SET 请求。
+
+### 6.3 鼠标滚轮
+
+蓝牙描述符**不再声明 Resolution Multiplier Feature**（原 Report ID 20）。实测蓝牙主机不会
+让该 Feature 生效：设备注册时虽然会收到 `SET_REPORT`，但滚轮仍按传统“1 单位 = 1 格”解释
+（Android 16 / Linux 6.1 经 `/dev/uhid` 验证）。移除后 `UHID_START` 不再带 numbered-feature
+标志，发送 `wheel=1` 得到 `REL_WHEEL=1`（`REL_WHEEL_HI_RES=120`），`wheel=120` 得到
+`REL_WHEEL=120`。
+
+因此 `GamepadStateMapper` 与 `MainActivityControls` 在蓝牙下统一使用 1f 传统单位（1 = 1 格），
+不再按目标平台区分。WiFi/USB 仍由 GKMD 侧使用 120 计数的高精度鼠标描述符，保持 33f。
+外接鼠标的 `AXIS_VSCROLL`（1 = 1 格）也直接透传，不做额外换算。
 
 ---
 

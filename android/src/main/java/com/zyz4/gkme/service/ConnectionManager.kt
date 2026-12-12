@@ -1247,6 +1247,8 @@ class ConnectionManager @Inject constructor(
                 } else {
                     _lastMouseButtonsBt = btn
                 }
+                // 蓝牙描述符不再声明 Resolution Multiplier Feature，滚轮原始单位
+                // 就是“1 = 1 格”，因此这里不做任何换算。
                 bluetoothService?.sendMouseReport(btn.toByte(), dx, dy, wheel, hWheel)
             }
             ConnectionMode.WIFI -> {
