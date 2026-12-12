@@ -23,6 +23,8 @@
 
 - 💬 软件 QQ 群：**639317971**
 - 🌐 官方网站：[gkme.databk.top](https://gkme.databk.top)
+- 💻 电脑端仓库：[4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
+- 🕸️ 网页手柄仓库：[4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
 - 📖 开发者内部架构文档见 [`docs/`](docs/README.md)（协议、传输、输入、UI、震动、被控端与原生等）
 
 ## 目录
@@ -172,6 +174,18 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 ---
 
 ## 下载与构建
+
+### 相关仓库
+
+GKME 由三个仓库组成：
+
+| 组件 | 仓库 | 说明 |
+|------|------|------|
+| **Android 应用**（本仓库） | [4zyz4/GKME](https://github.com/4zyz4/GKME) | 手机端应用：屏幕手柄、键盘鼠标、被控端、本机模式 |
+| **电脑端** | [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows) | Windows / Linux 桌面接收端：虚拟手柄模拟、USB/IP、WiFi 发现、内置网页手柄服务 |
+| **网页手柄** | [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web) | 浏览器虚拟手柄，由电脑端或处于被控端模式的手机提供 |
+
+> Android 应用内置了网页手柄的构建产物，位于 `android/src/main/assets/web`。
 
 ### 下载发行版
 

@@ -23,6 +23,8 @@ Turn your Android phone into a virtual gamepad — or a virtual keyboard and mou
 
 - 💬 QQ group: **639317971**
 - 🌐 Official website: [gkme.databk.top](https://gkme.databk.top)
+- 💻 PC client repository: [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
+- 🕸️ Web gamepad repository: [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
 - 📖 Internal developer architecture docs are in [`docs/`](docs/README.md) (protocol, transport, input, UI, haptics, controlled side, native, etc.)
 
 ## Table of Contents
@@ -172,6 +174,18 @@ Connect an Android-compatible gamepad to the phone via an OTG cable or Bluetooth
 ---
 
 ## Download & Build
+
+### Related Repositories
+
+GKME is split across three repositories:
+
+| Component | Repository | Description |
+|-----------|------------|-------------|
+| **Android app** (this repo) | [4zyz4/GKME](https://github.com/4zyz4/GKME) | Phone-side app: on-screen gamepad, keyboard/mouse, controlled device, local mode |
+| **PC client** | [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows) | Windows / Linux desktop receiver: virtual gamepad emulation, USB/IP, WiFi discovery, built-in web gamepad server |
+| **Web gamepad** | [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web) | Browser-based virtual gamepad served by the PC client or by the phone in controlled device mode |
+
+> The Android app bundles a built copy of the web gamepad under `android/src/main/assets/web`.
 
 ### Download Releases
 
