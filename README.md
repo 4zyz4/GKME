@@ -48,7 +48,7 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | **WiFi LAN** | Auto-discovery or manual IP entry, UDP + protobuf communication, automatic reconnection; can switch between "as controller" (default) and "as controlled device" | Phone and PC on the same LAN |
 | **USB (ADB)** | Direct cable connection, the PC communicates with the phone via `adb forward`, no LAN needed and lower latency; USB discovery aligns with WiFi broadcast | USB debugging enabled on the phone; adb available on the PC |
 | **Bluetooth HID** | The phone emulates a Bluetooth HID gamepad and connects directly to a PC or another phone; supports Windows / Android / Linux, with optional "gamepad only" or "generic keyboard & mouse" modes | Android 9+ |
-| **Emotion (DSU)** | Compatible with the DSU UDP protocol used by DecideX Emotion | — |
+| **Emotion (DSU)** | Compatible with the DSU UDP protocol used by [EMotion](https://github.com/DecidedX/EMotion-Desktop) | — |
 | **Local (Shizuku)** | No PC or other device needed; creates a virtual gamepad on the current device via Shizuku + uinput | Shizuku installed and running |
 
 ### Working Modes
@@ -249,6 +249,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**Moonlight**](https://github.com/moonlight-stream/moonlight-android) | Reference for DualSense touchpad recognition algorithm |
 | [**Axixi2233/moonlight-android**](https://github.com/Axixi2233/moonlight-android) | Source of physical gamepad USB driver |
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | Source of DS Bluetooth driver |
+| [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP protocol compatibility reference |
 
 ### Open-Source Libraries Used
 

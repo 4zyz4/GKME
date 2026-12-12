@@ -48,7 +48,7 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 | **WiFi 局域网** | 自动发现或手动输入 IP 连接，UDP + protobuf 通信，支持自动重连；可切换「作为控制端」（默认）或「作为被控端」 | 手机与电脑在同一局域网 |
 | **USB (ADB)** | 数据线直连，电脑端经 `adb forward` 与手机通信，无需局域网、延迟更低；USB 发现与 WiFi 广播对齐 | 手机端开启 USB 调试；电脑端具备 adb |
 | **蓝牙 HID** | 手机模拟为蓝牙 HID 手柄，直接连接电脑或另一台手机；支持 Windows / Android / Linux，可选「仅手柄」或「通用键鼠」模式 | Android 9+ |
-| **Emotion (DSU)** | 兼容 DecideX Emotion 软件的 DSU UDP 协议 | — |
+| **Emotion (DSU)** | 兼容 [EMotion](https://github.com/DecidedX/EMotion-Desktop) 软件的 DSU UDP 协议 | — |
 | **本机 (Shizuku)** | 无需任何电脑或其他设备，经 Shizuku + uinput 在当前设备创建虚拟手柄 | 安装并启动 Shizuku |
 
 ### 工作模式
@@ -249,6 +249,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**Moonlight**](https://github.com/moonlight-stream/moonlight-android) | DualSense 触摸板识别算法参考 |
 | [**Axixi2233/moonlight-android**](https://github.com/Axixi2233/moonlight-android) | 实体手柄 USB 驱动来源 |
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | DS 蓝牙驱动来源 |
+| [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP 协议兼容性参考 |
 
 ### 使用的开源库
 
