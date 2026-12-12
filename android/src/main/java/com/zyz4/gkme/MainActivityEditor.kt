@@ -513,13 +513,34 @@ private fun createKeypadPreviewView(context: android.content.Context, sizePx: In
         }
     }.apply { layoutParams = LinearLayout.LayoutParams(sizePx, sizePx) }
 
+private data class DialogGridMetrics(val dialogWidth: Int, val cols: Int, val cellWidth: Int)
+
+/**
+ * 「添加控件」与「选择输出」对话框共用同一套栅格尺寸：列数按对话框可用宽度自适应，
+ * 避免固定 6 列在竖屏 / 窄屏上超出对话框、右侧控件被裁掉。
+ */
+private fun dialogGridMetrics(context: android.content.Context): DialogGridMetrics {
+    val dm = context.resources.displayMetrics
+    val dialogWidth = minOf((dm.widthPixels * 0.85f).toInt(), (700f * dm.density).toInt())
+    val gap = (6f * dm.density).toInt()
+    // 扣除对话框根布局（24dp × 2）、内容容器（12dp × 2）与栅格自身（12dp × 2）的水平内边距。
+    val available = dialogWidth - (96f * dm.density).toInt()
+    // 单个格子至少容纳 48dp 图标 + 左右 6dp 内边距。
+    val minCell = (64f * dm.density).toInt()
+    val cols = maxOf(1, (available + gap) / (minCell + gap))
+    val cellWidth = (available - gap * (cols - 1)) / cols
+    return DialogGridMetrics(dialogWidth, cols, cellWidth)
+}
+
 internal fun MainActivity.showAddButtonDialog() {
     val a = this
     val density = a.resources.displayMetrics.density
-    val cols = 6
     val iconSize = (48f * density).toInt()
     val mode = a.viewModel.settings.value.displayMode
-    val cellW = (400f * density).toInt()
+    val gridMetrics = dialogGridMetrics(a)
+    val dialogW = gridMetrics.dialogWidth
+    val cols = gridMetrics.cols
+    val cellW = gridMetrics.cellWidth
 
 // Categorize controls
     val gamepadControls = allControls.filter {
@@ -663,7 +684,7 @@ internal fun MainActivity.showAddButtonDialog() {
                 gravity = Gravity.CENTER
             }
             rowItems.forEach { entry ->
-                row.addView(createPreviewView(entry), LinearLayout.LayoutParams(cellW / cols, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                row.addView(createPreviewView(entry), LinearLayout.LayoutParams(cellW, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     if (rowItems.indexOf(entry) < rowItems.lastIndex) rightMargin = (6f * density).toInt()
                 })
             }
@@ -738,7 +759,6 @@ internal fun MainActivity.showAddButtonDialog() {
     contentLayout.addView(pageContainer)
     content.addView(contentLayout)
 
-    val dialogW = minOf((a.resources.displayMetrics.widthPixels * 0.85f).toInt(), (700f * density).toInt())
     a.addDialog = CustomDialog.showCustomView(a, getString(R.string.i18n_add_control), content, dialogW, negativeText = getString(R.string.i18n_cancel), scrollable = true)
 }
 
@@ -1372,10 +1392,12 @@ internal fun MainActivity.showOutputValuePicker(
     val a = this
     a.outputPickerDialog?.dismiss()
     val density = a.resources.displayMetrics.density
-    val cols = 6
     val iconSize = (48f * density).toInt()
     val mode = a.viewModel.settings.value.displayMode
-    val cellW = (400f * density).toInt()
+    val gridMetrics = dialogGridMetrics(a)
+    val dialogW = gridMetrics.dialogWidth
+    val cols = gridMetrics.cols
+    val cellW = gridMetrics.cellWidth
     // 多选模式下不关闭对话框，点击只切换选中状态，确认后一次性返回整份列表。
     val workingBits = currentBits.toMutableSet()
 
@@ -1521,7 +1543,7 @@ val labelText = getString(entry.nameRes)
                 if (bit == null && kbCode == null) return@forEach
                 val effectiveBit = if (kbCode != null) -kbCode else bit!!
                 val alreadySelected = effectiveBit in selectedBits
-                row.addView(createBitView(entry, alreadySelected), LinearLayout.LayoutParams(cellW / cols, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                row.addView(createBitView(entry, alreadySelected), LinearLayout.LayoutParams(cellW, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     if (rowItems.indexOf(entry) < rowItems.lastIndex) rightMargin = (6f * density).toInt()
                 })
             }
@@ -1601,7 +1623,6 @@ val labelText = getString(entry.nameRes)
     contentLayout.addView(pageContainer)
     content.addView(contentLayout)
 
-    val dialogW = minOf((a.resources.displayMetrics.widthPixels * 0.85f).toInt(), (700f * density).toInt())
     a.outputPickerDialog = CustomDialog.showCustomView(
         a,
         title,

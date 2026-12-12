@@ -106,7 +106,7 @@ flowchart TB
   （首次冷启动时后者可能仍是竖屏值），挂载后还会按父视图尺寸再校正一次。
 - `showLayoutGlobalSettings` / `hideLayoutGlobalSettings`：全屏 `LayoutGlobalSettingsPanel`。
 - 曲线放大：`showCurveZoom` / `hideCurveZoom`。
-- `showAddButtonDialog`（4 个 Tab：手柄/鼠标/键盘/自定义）。
+- `showAddButtonDialog`（4 个 Tab：手柄/鼠标/键盘/自定义；栅格列数按对话框可用宽度自适应，窄屏不裁切）。
 - `addControl`：按 `CtrlEntry` 创建 View、寻找不重叠网格位置、addView + 绑定触摸。
 - `ensureViewsForAllPresetButtons`：**整树重建**所有按钮视图（含 settings 按钮），重算 `addCounter`。
 - `createStandardControlView`、`showOutputValuePicker`（负值 = 键盘 scan code）、`recreateViewForButton`。
