@@ -249,6 +249,23 @@ internal fun MainActivity.toggleService() {
         if (wasLocal) exitFloatingMode()
         return
     }
+    startServiceForCurrentMode()
+}
+
+/**
+ * 只启动服务、不停止：供「长按 Home 键」使用。
+ *
+ * 服务已在运行（或正在等待 Shizuku / 蓝牙权限）时直接忽略，避免同一次手势变成开关。
+ */
+internal fun MainActivity.startServiceOnly() {
+    // 设置仍在异步加载时不要按默认连接方式抢先启动（与 autoStartService 的等待一致）。
+    if (!viewModel.connectionManager.settingsLoaded.value) return
+    if (viewModel.connectionState.value.phase != ConnectionPhase.IDLE) return
+    if (localStartPending || pendingBluetoothStart) return
+    startServiceForCurrentMode()
+}
+
+private fun MainActivity.startServiceForCurrentMode() {
     val s = viewModel.settings.value
     when {
         s.connectionMode == ConnectionMode.LOCAL -> startLocalMode()

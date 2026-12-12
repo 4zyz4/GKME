@@ -385,6 +385,8 @@ class MainActivity : ComponentActivity() {
         externalMouseController.install()
         viewModel.onHapticFeedbackPress = { performHaptic(isPress = true) }
         viewModel.onHapticFeedbackRelease = { performHaptic(isPress = false) }
+        // 长按 Home 键（实体手柄 / 屏幕按键）1 秒只用于启动服务，不用于停止。
+        viewModel.onHomeLongPressStart = { startServiceOnly() }
         gamepadLayout.applyAppearance(viewModel.settings.value)
         Handler(Looper.getMainLooper()).postDelayed({
             if (isFinishing || isDestroyed) return@postDelayed

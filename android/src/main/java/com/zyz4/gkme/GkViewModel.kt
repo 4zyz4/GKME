@@ -13,6 +13,7 @@ import com.zyz4.gkme.data.MacroRepository
 import com.zyz4.gkme.i18n.AppText
 import com.zyz4.gkme.input.AccelSteeringMapper
 import com.zyz4.gkme.input.ComboSequencer
+import com.zyz4.gkme.input.HomeLongPressStartDetector
 import com.zyz4.gkme.input.MacroCapture
 import com.zyz4.gkme.input.MacroSample
 import com.zyz4.gkme.input.PhysicalStickRouting
@@ -184,7 +185,10 @@ class GkViewModel @Inject constructor(
 
     fun setPhysicalControllerConnected(connected: Boolean) {
         _physicalControllerConnected.value = connected
-        if (!connected) releasePhysicalTouchpadGestures()
+        if (!connected) {
+            homeLongPressStart.setPressed(HOME_SOURCE_PHYSICAL, false)
+            releasePhysicalTouchpadGestures()
+        }
     }
     private var _dpadBits = 0
     private var _physicalDpadBits = 0
@@ -566,6 +570,17 @@ class GkViewModel @Inject constructor(
 
     var onHapticFeedbackPress: (() -> Unit)? = null
     var onHapticFeedbackRelease: (() -> Unit)? = null
+
+    /**
+     * 长按 Home 键 1 秒启动服务（实体手柄与屏幕 Home 键都算）。
+     *
+     * 只用于启动：长按不会停止运行中的服务，是否真正启动由 Activity 结合当前连接模式判断。
+     */
+    var onHomeLongPressStart: (() -> Unit)? = null
+
+    private val homeLongPressStart = HomeLongPressStartDetector(viewModelScope) {
+        onHomeLongPressStart?.invoke()
+    }
 
     init {
         connectionManager.onMouseOutputObserved = { button, dx, dy, wheel, pan, source ->
@@ -1524,6 +1539,10 @@ class GkViewModel @Inject constructor(
         touchpadClick: Boolean = false,
         touches: List<TouchPoint> = emptyList(),
     ) {
+        homeLongPressStart.setPressed(
+            HOME_SOURCE_PHYSICAL,
+            (buttons.toInt() and GamepadState.HOME) != 0,
+        )
         if (macroExclusiveActive) return
 
         val tx = (touchpadX * 1919).toInt().coerceIn(0, 1919)
@@ -2182,6 +2201,8 @@ class GkViewModel @Inject constructor(
     override fun onCleared() {
         stopServer()
         stopSensorDisplay()
+        homeLongPressStart.reset()
+        onHomeLongPressStart = null
         onHapticFeedbackPress = null
         onHapticFeedbackRelease = null
         super.onCleared()
@@ -2572,6 +2593,7 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonDown(bit: Int) {
+        if (bit == GamepadState.HOME) homeLongPressStart.setPressed(HOME_SOURCE_VIRTUAL, true)
         if (macroExclusiveActive) return
         if (isOutputBlocked(bit)) return
         directButtons = directButtons or bit.toUInt()
@@ -2606,6 +2628,7 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonUp(bit: Int) {
+        if (bit == GamepadState.HOME) homeLongPressStart.setPressed(HOME_SOURCE_VIRTUAL, false)
         directButtons = directButtons and bit.toUInt().inv()
         applyButtonUp(bit)
     }
@@ -2959,6 +2982,10 @@ class GkViewModel @Inject constructor(
 /** Trigger value (0..255) above which a remapped LT/RT counts as pressed. */
 private const val PHYSICAL_TRIGGER_MAP_THRESHOLD = 128
 private const val PHYSICAL_COMBO_SOURCE = "physical"
+
+/** 长按 Home 键启动服务的两个输入来源；同一次按压可能同时来自实体手柄与屏幕按键。 */
+private const val HOME_SOURCE_PHYSICAL = "home:physical"
+private const val HOME_SOURCE_VIRTUAL = "home:virtual"
 
 /** 宏录制采样间隔（毫秒）。 */
 private const val MACRO_SAMPLE_INTERVAL_MS = 12L
