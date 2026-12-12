@@ -72,6 +72,7 @@ class ControlledActivity : ComponentActivity() {
     private var webAddress: String? = null
 
     /** 每台已发现控制端（按 MAC/IP）各自记忆的模拟手柄类型。 */
+    @Volatile
     private var deviceModes: Map<String, VirtualGamepadType> = emptyMap()
 
     override fun attachBaseContext(newBase: Context) {
@@ -98,6 +99,8 @@ class ControlledActivity : ComponentActivity() {
 
         GamepadInjector.init(this)
         GamepadInjector.ensureBound()
+        // 每一路控制端（含手动输入与网页手柄）按该物理设备记忆的类型创建手柄。
+        ControlledHostManager.updateDefaultGamepadType(connectionManager.settings.value.virtualGamepadType)
 
         findViewById<Button>(R.id.btnControlledBack).setOnClickListener { exitControlled() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -109,12 +112,6 @@ class ControlledActivity : ComponentActivity() {
         }
         findViewById<Button>(R.id.btnManualConnect).setOnClickListener {
             val ip = etManualIp.text.toString().trim()
-            val type = deviceModes[ip]
-            if (type != null && connectionManager.settings.value.virtualGamepadType != type) {
-                connectionManager.updateSettings(
-                    connectionManager.settings.value.copy(virtualGamepadType = type)
-                )
-            }
             ControlledHostManager.connectManual(ip)
         }
         btnShizukuAction.setOnClickListener { onShizukuAction() }
@@ -206,6 +203,7 @@ class ControlledActivity : ComponentActivity() {
     private fun loadDeviceModes() {
         lifecycleScope.launch {
             deviceModes = deviceModeRepository.getModes()
+            ControlledHostManager.updateDeviceModes(deviceModes)
             renderDevices(ControlledHostManager.devices.value)
         }
     }
@@ -214,25 +212,24 @@ class ControlledActivity : ComponentActivity() {
     private fun modeFor(groupKey: String): VirtualGamepadType =
         deviceModes[groupKey] ?: connectionManager.settings.value.virtualGamepadType
 
-    /** 连接前先把该设备记忆的手柄类型同步给虚拟手柄后端，确保按设备生效。 */
-    private fun connectDevice(device: ControlledDevice, groupKey: String) {
-        val type = modeFor(groupKey)
-        if (connectionManager.settings.value.virtualGamepadType != type) {
-            connectionManager.updateSettings(
-                connectionManager.settings.value.copy(virtualGamepadType = type)
-            )
-        }
+    /** 连接前按该设备记忆的类型创建手柄；类型由 [ControlledHostManager] 在建立会话时
+     *  按 `groupKey` 解析，不会改动全局设置，因此多路会话可以各用各的类型。 */
+    private fun connectDevice(device: ControlledDevice) {
         ControlledHostManager.connect(device)
     }
 
-    /** 绑定已连接设备卡片上的类型下拉框：切换后按设备持久化并立即重建虚拟手柄。 */
-    private fun bindDeviceModeSpinner(spinner: Spinner, groupKey: String) {
+    /** 绑定已连接设备卡片上的类型下拉框：切换后按设备持久化并立即重建该路虚拟手柄。 */
+    private fun bindDeviceModeSpinner(
+        spinner: Spinner,
+        groupKey: String,
+        current: VirtualGamepadType? = null,
+    ) {
         val names = VirtualGamepadType.entries.map { it.displayName }.toTypedArray()
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, names)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spinner.adapter = adapter
         spinner.setSelection(
-            VirtualGamepadType.entries.indexOf(modeFor(groupKey)).coerceAtLeast(0),
+            VirtualGamepadType.entries.indexOf(current ?: modeFor(groupKey)).coerceAtLeast(0),
             false,
         )
         var userSelecting = false
@@ -256,12 +253,10 @@ class ControlledActivity : ComponentActivity() {
 
     private fun onDeviceModeSelected(groupKey: String, type: VirtualGamepadType) {
         deviceModes = deviceModes + (groupKey to type)
+        ControlledHostManager.updateDeviceModes(deviceModes)
         lifecycleScope.launch { deviceModeRepository.setMode(groupKey, type) }
-        if (ControlledHostManager.session.value?.groupKey == groupKey) {
-            connectionManager.updateSettings(
-                connectionManager.settings.value.copy(virtualGamepadType = type)
-            )
-        }
+        // 只重建这一路会话的虚拟手柄，其它控制端继续运行。
+        ControlledHostManager.setGamepadType(groupKey, type)
     }
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -319,10 +314,16 @@ class ControlledActivity : ComponentActivity() {
                     ControlledHostManager.shizukuStatus.collect { updateShizukuAction() }
                 }
                 launch {
-                    ControlledHostManager.session.collect { renderDevices(ControlledHostManager.devices.value) }
+                    // 全局默认类型变化（其它页面修改设置）时，新会话按最新默认创建。
+                    connectionManager.settings.collect { s ->
+                        ControlledHostManager.updateDefaultGamepadType(s.virtualGamepadType)
+                    }
                 }
                 launch {
-                    ControlledHostManager.connectingIp.collect { renderDevices(ControlledHostManager.devices.value) }
+                    ControlledHostManager.sessions.collect { renderDevices(ControlledHostManager.devices.value) }
+                }
+                launch {
+                    ControlledHostManager.connectingIps.collect { renderDevices(ControlledHostManager.devices.value) }
                 }
                 // HTTPS 证书就绪或失败时刷新地址、二维码与提示。
                 launch {
@@ -336,10 +337,8 @@ class ControlledActivity : ComponentActivity() {
     }
 
     private fun renderDevices(cards: List<ControlledDeviceCard>) {
-        val active = ControlledHostManager.session.value
-        val connectingIp = ControlledHostManager.connectingIp.value
-        val reconnecting =
-            ControlledHostManager.state.value.phase == ControlledHostManager.Phase.RECONNECTING
+        val sessions = ControlledHostManager.sessions.value
+        val connectingIps = ControlledHostManager.connectingIps.value
         // 列表为空时展示连接引导（对齐电脑端主机端的空状态提示）。
         val empty = cards.isEmpty()
         emptyHint.visibility = if (empty) View.VISIBLE else View.GONE
@@ -348,13 +347,13 @@ class ControlledActivity : ComponentActivity() {
         if (empty) return
         val inflater = LayoutInflater.from(this)
         for (card in cards) {
-            val activeEndpoint = card.endpoints.firstOrNull { it.ip == active?.ip }
+            val session = sessions[card.groupKey]
             // 同一 MAC 有多个可用 IP 且均未连接时展开，逐条列出每个 IP。
-            val expanded = card.hasMultipleEndpoints && activeEndpoint == null
+            val expanded = card.hasMultipleEndpoints && session == null
             if (expanded) {
-                renderExpandedCard(inflater, card, connectingIp)
+                renderExpandedCard(inflater, card, connectingIps)
             } else {
-                renderCollapsedCard(inflater, card, activeEndpoint ?: card.endpoints.first(), active, connectingIp, reconnecting)
+                renderCollapsedCard(inflater, card, session, connectingIps)
             }
         }
     }
@@ -362,7 +361,7 @@ class ControlledActivity : ComponentActivity() {
     private fun renderExpandedCard(
         inflater: LayoutInflater,
         card: ControlledDeviceCard,
-        connectingIp: String?,
+        connectingIps: Set<String>,
     ) {
         val item = inflater.inflate(R.layout.item_controlled_device_group, deviceList, false)
         item.findViewById<TextView>(R.id.tvDeviceName).text = card.title
@@ -372,11 +371,11 @@ class ControlledActivity : ComponentActivity() {
             val row = inflater.inflate(R.layout.item_controlled_endpoint, endpointList, false)
             row.findViewById<TextView>(R.id.tvEndpointIp).text = endpoint.ip
             val btnConnect = row.findViewById<Button>(R.id.btnEndpointConnect)
-            if (endpoint.ip == connectingIp) {
+            if (endpoint.ip in connectingIps) {
                 btnConnect.text = getString(R.string.i18n_connecting)
                 btnConnect.isEnabled = false
             }
-            btnConnect.setOnClickListener { connectDevice(endpoint, card.groupKey) }
+            btnConnect.setOnClickListener { connectDevice(endpoint) }
             endpointList.addView(row)
         }
         deviceList.addView(item)
@@ -385,31 +384,32 @@ class ControlledActivity : ComponentActivity() {
     private fun renderCollapsedCard(
         inflater: LayoutInflater,
         card: ControlledDeviceCard,
-        device: ControlledDevice,
-        active: ControlledDevice?,
-        connectingIp: String?,
-        reconnecting: Boolean,
+        session: ControlledHostManager.SessionStatus?,
+        connectingIps: Set<String>,
     ) {
+        val device = session?.let { active ->
+            card.endpoints.firstOrNull { it.ip == active.ip }
+        } ?: card.endpoints.first()
         val item = inflater.inflate(R.layout.item_controlled_device, deviceList, false)
         item.findViewById<TextView>(R.id.tvDeviceName).text = card.name.ifBlank { device.ip }
         item.findViewById<TextView>(R.id.tvDeviceIp).text = device.subtitle
-        val isActive = active?.ip == device.ip
+        val isActive = session != null
         item.findViewById<TextView>(R.id.tvDeviceStatus).text = when {
-            isActive && reconnecting -> getString(R.string.i18n_try_to_connect)
+            isActive && session?.reconnecting == true -> getString(R.string.i18n_try_to_connect)
             isActive -> getString(R.string.i18n_connected)
-            device.ip == connectingIp -> getString(R.string.i18n_try_to_connect)
+            device.ip in connectingIps -> getString(R.string.i18n_try_to_connect)
             else -> getString(R.string.i18n_available)
         }
         val btnConnect = item.findViewById<Button>(R.id.btnDeviceConnect)
         val btnDisconnect = item.findViewById<Button>(R.id.btnDeviceDisconnect)
         btnConnect.visibility = if (isActive) View.GONE else View.VISIBLE
         btnDisconnect.visibility = if (isActive) View.VISIBLE else View.GONE
-        btnConnect.setOnClickListener { connectDevice(device, card.groupKey) }
-        btnDisconnect.setOnClickListener { ControlledHostManager.disconnect() }
+        btnConnect.setOnClickListener { connectDevice(device) }
+        btnDisconnect.setOnClickListener { ControlledHostManager.disconnect(card.groupKey) }
         val spinner = item.findViewById<Spinner>(R.id.spinnerDeviceMode)
         if (isActive) {
             spinner.visibility = View.VISIBLE
-            bindDeviceModeSpinner(spinner, card.groupKey)
+            bindDeviceModeSpinner(spinner, card.groupKey, session?.gamepadType)
         } else {
             spinner.visibility = View.GONE
         }

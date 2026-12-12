@@ -1,18 +1,22 @@
 // 被控端虚拟手柄的用户服务接口。
 // 该接口的 Stub 由 Shizuku 在 shell/root 进程中实例化，App 进程通过 Binder 调用。
+//
+// 一个用户服务进程同时持有多个虚拟手柄句柄（被控端每一路控制端一个）与唯一一套
+// 共享的虚拟键盘/鼠标/精确触摸板。原生层按 fd 维护设备表，因此多个句柄互不干扰。
 package com.zyz4.gkme.controlled;
 
 import com.zyz4.gkme.controlled.IEvdevListener;
 
 interface IGamepadService {
     /**
-     * 创建虚拟手柄，返回 0 表示成功，负数表示 -errno。
+     * 创建虚拟手柄，返回 >= 0 的句柄，负数表示 -errno。
+     *
      * backend：0 = uinput（伪装 Xbox One S），1 = uhid（真实 HID 身份）。
      * profile：backend=uhid 时选择身份，1 = DualShock 4，2 = DualSense，3 = Switch Pro。
-     * rumbleEnabled：是否允许 pumpRumble 读回虚拟手柄的震动数据。FF 能力始终暴露；
+     * rumbleEnabled：是否允许 pumpRumbleGamepad 读回该手柄的震动数据。FF 能力始终暴露；
      *   本机模式/被控端均为 true，是否真正驱动振动器由 App 侧决定。
      */
-    int create(int backend, int profile, boolean rumbleEnabled) = 1;
+    int createGamepad(int backend, int profile, boolean rumbleEnabled) = 1;
 
     /**
      * 写入一次手柄状态；buttons 使用 XInput wButtons 掩码（bit17 = 触摸板点击）。
@@ -20,20 +24,26 @@ interface IGamepadService {
      * touches 为触摸板数据：最多 2 个触点，每点 4 个 int [id, x, y, active]，
      * x/y 为 0..1919/0..942；仅 DS4/DualSense 使用，可传 null/空数组。
      */
-    void update(int buttons, int leftTrigger, int rightTrigger,
-                int leftX, int leftY, int rightX, int rightY,
-                float gyroX, float gyroY, float gyroZ,
-                float accelX, float accelY, float accelZ,
-                in int[] touches) = 2;
+    void updateGamepad(int handle, int buttons, int leftTrigger, int rightTrigger,
+                       int leftX, int leftY, int rightX, int rightY,
+                       float gyroX, float gyroY, float gyroZ,
+                       float accelX, float accelY, float accelZ,
+                       in int[] touches) = 2;
 
-    /** 读取待回传的震动，高 16 位为左马达、低 16 位为右马达（0..65535）。无震动返回 0。 */
-    long pumpRumble() = 3;
+    /** 读取指定手柄待回传的震动，高 16 位为左马达、低 16 位为右马达（0..65535）。 */
+    long pumpRumbleGamepad(int handle) = 3;
 
-    /** 销毁虚拟手柄。 */
-    void release() = 4;
+    /** 销毁指定虚拟手柄；句柄无效时静默忽略。 */
+    void releaseGamepad(int handle) = 4;
 
-    /** 创建虚拟键盘，返回 0 表示成功，负数表示 -errno。 */
-    int createKeyboard() = 5;
+    /** 销毁全部虚拟手柄（共享键鼠与精确触摸板保持不变）。 */
+    void releaseAllGamepads() = 20;
+
+    /**
+     * 创建共享虚拟键盘，返回 0 表示成功，负数表示 -errno。
+     * uhid 为 true 时走 /dev/uhid 的真实 HID 键盘，否则走 uinput。
+     */
+    int createKeyboard(boolean uhid) = 5;
 
     /**
      * 写入一次全量键盘状态。
@@ -42,8 +52,11 @@ interface IGamepadService {
      */
     void updateKeyboard(int modifiers, in int[] usages) = 6;
 
-    /** 创建虚拟鼠标，返回 0 表示成功，负数表示 -errno。 */
-    int createMouse() = 7;
+    /**
+     * 创建共享虚拟鼠标，返回 0 表示成功，负数表示 -errno。
+     * uhid 为 true 时走 /dev/uhid 的真实 HID 鼠标，否则走 uinput。
+     */
+    int createMouse(boolean uhid) = 7;
 
     /**
      * 写入一次鼠标帧。buttons 为按键掩码（bit0 左键、bit1 右键、bit2 中键、
@@ -102,6 +115,9 @@ interface IGamepadService {
 
     /** 销毁精确触摸板。 */
     void releasePrecisionTouchpad() = 16;
+
+    /** 销毁全部设备：全部虚拟手柄、共享键鼠与精确触摸板。 */
+    void releaseAll() = 17;
 
     /**
      * 用户服务退出（Shizuku 约定的事务号，见 Shizuku-API 文档：

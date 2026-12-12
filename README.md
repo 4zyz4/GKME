@@ -56,7 +56,7 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | Mode | Phone role | Description |
 |------|------------|-------------|
 | **Controller** | Input source | Sends touch, motion, and physical gamepad input to the PC (WiFi / USB / Bluetooth / DSU) |
-| **Controlled device** | Receiver | Receives input from a remote controller, creates a local virtual gamepad via Shizuku + uinput, supports injecting simulated keyboard and mouse, and runs as a foreground service |
+| **Controlled device** | Receiver | Receives input from one or more remote controllers at once — each controller gets its own virtual gamepad, while the virtual keyboard/mouse and precision touchpad are shared and merged across controllers; supports injecting simulated keyboard and mouse, and runs as a foreground service |
 | **Local mode** | Input source + receiver | Acts as both controller and controlled device, creates a local virtual gamepad, and enters floating mode |
 | **Floating mode** | Overlay | The app minimizes and the gamepad floats above other apps as an overlay window, so you can play and control at the same time |
 | **Web gamepad** | Browser as controller | The controlled device runs a built-in HTTP + WebSocket server (port 37285); open the address in a browser on the LAN or scan the QR code to control it, no PC client needed (optional HTTPS for gyroscope) |
@@ -147,7 +147,7 @@ Select "Local" as the connection method and tap "Start service"; the app will cr
 
 ### Controlled Device Mode
 
-Select "As controlled device" under the WiFi "Control type" and tap "Start service" to enter the controlled connection page (its layout and interaction mirror the PC-side host). The controlled device scans for and connects to a remote controller, receives its input, creates a local virtual gamepad via Shizuku + uinput, and can inject simulated keyboard and mouse; it runs persistently as a foreground service, and returning shows a confirmation dialog warning that the service will stop.
+Select "As controlled device" under the WiFi "Control type" and tap "Start service" to enter the controlled connection page (its layout and interaction mirror the PC-side host). The controlled device scans for and can connect to multiple remote controllers at once; each controller creates its own virtual gamepad via Shizuku + uinput, while the virtual keyboard/mouse and precision touchpad are created once and merge every controller's input on the host side (keyboard modifiers are OR-ed and keys unioned, mouse buttons are OR-ed with relative motion passed through, and touchpad contacts get per-controller identifiers). Returning shows a confirmation dialog warning that the service will stop.
 
 ### Web Gamepad (Controlled Device)
 

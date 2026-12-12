@@ -743,7 +743,7 @@ class ConnectionManager @Inject constructor(
                     udpService.stop()
                     usbService.stop()
                     stopBluetooth()
-                    if (oldMode == ConnectionMode.LOCAL) GamepadInjector.release()
+                    if (oldMode == ConnectionMode.LOCAL) GamepadInjector.releaseLocal()
                 })
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

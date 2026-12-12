@@ -16,6 +16,8 @@ flowchart TB
     subgraph APP["App 进程"]
         CA["ControlledActivity"]
         CHM["ControlledHostManager<br/>UDP 37284"]
+        CS["ControlledSession × N<br/>每路控制端一个虚拟手柄"]
+        RHH["RemoteHidHub<br/>共享键鼠 + 触摸板合并"]
         GI["GamepadInjector"]
         HI["HapticInjector"]
         RHS["RemoteHapticService<br/>进程内 RichTap"]
@@ -33,7 +35,10 @@ flowchart TB
     end
 
     CA --> CHM
-    CHM -->|awaitInjectorReady/update| GI
+    CHM --> CS
+    CS -->|updateGamepad(handle)| GI
+    CS -->|键盘 / 鼠标 / 触摸板| RHH
+    RHH -->|合并后提交| GI
     CA --> GI
     GI --> SB1 --> RGS
     HI --> RHS
@@ -73,7 +78,7 @@ flowchart TB
   1. 主线程 `Handler`；
    2. `Shizuku.UserServiceArgs(ComponentName(app.packageName, serviceClass.name))`，设置
       `daemon(...)`（构造参数，默认 `false`）、`processNameSuffix`、
-      `debuggable(false)`、`version(1)`、`tag`；
+      `debuggable(false)`、`version(7)`、`tag`；
   3. 注册 `addBinderReceivedListenerSticky`、`addBinderDeadListener`、`addRequestPermissionResultListener`。
 - `requestPermission(force)`：主线程执行；先 `ShizukuPermission.refresh(force=true)`，已授权则 `ensureBound`；
   `requestInFlight` 防重入；`autoPrompted && !force` 时不再弹窗（避免反复弹窗）；`force` 清除 `denied`。
@@ -95,7 +100,7 @@ flowchart TB
   `RemoteHapticService` 已改为普通 Kotlin 类，由 `HapticInjector` 在 app 进程内直接实例化，同样带 `Context` 构造器。
 - App 通过 `Stub.asInterface(binder)` 拿手柄用户服务代理；震动为进程内直接调用。
 - 退出事务 `exitService() = 16777114`（实际事务号 16777115）；手柄用户服务的 `exitService()` 会先
-  `release()/stop()` 再 `Process.killProcess(Process.myPid())`，因为 Shizuku 不会自动杀用户服务进程。
+  `releaseAll()/stop()` 再 `Process.killProcess(Process.myPid())`，因为 Shizuku 不会自动杀用户服务进程。
 - 接口细节见 [protocol.md §7](protocol.md#7-aidl-接口被控端--本机模式)。
 
 ### 2.3 绑定参数
@@ -113,29 +118,35 @@ flowchart TB
 
 ### 3.1 GamepadInjector
 
-`controlled/GamepadInjector.kt`。object，持有 `service: IGamepadService?`、`created`、`lastError` 及当前配置。
+`controlled/GamepadInjector.kt`。object，持有 `service: IGamepadService?`、本机句柄 `localHandle`、`lastError`
+及当前配置。设备分两类：**虚拟手柄按句柄创建**（本机模式一个、被控端每路会话各一个），
+**虚拟键盘/鼠标与精确触摸板全进程共享一套**。
 
-- `ensureReady(rumble, mouse, backendId, profileId)` 是核心状态机：
+- `ensureServiceReady()`：只确认 Shizuku 用户服务已连接（不创建设备），供被控端多路会话共用。
+- `ensureReady(rumble, mouse, backendId, profileId)` 是本机模式核心状态机：
   1. `binding==null || !binderAlive` → `lastError="Shizuku 未运行"`，false；
   2. `!permissionGranted` → 写 lastError、`requestPermission()`，false；
   3. `service==null` → `lastError="正在启动 Shizuku 用户服务…"`、`ensureBound()`，false；
-  4. 配置全一致且 `created` → true；
-  5. 配置变化 → `release()` 后按新配置重建；
-  6. `svc.create(backend, profile, rumble)`，0 视为成功。
-- `configure(backend, profile)`：设置变化时同步；若已创建则释放并立即重建。
-- `update` 转发：`svc.update(toXInputButtons, LT, RT, LSX, LSY, RSX, RSY, gyro, accel, buildTouches)`
-  + `updateKeyboard` + `updateMouse`。
-- **键盘/鼠标懒创建与一次性失败标记**：仅在有输入时创建；失败置 `keyboardFailed/mouseFailed`，
-  本会话不再重试；断连/释放时 `resetKeyboardMouse()` 清标记。
+  4. 配置全一致且 `localHandle>=0` → true；
+  5. 配置变化 → 只销毁**本机**手柄后按新配置重建；
+  6. `svc.createGamepad(backend, profile, rumble)` 返回句柄（>=0 成功）。
+- `configure(backend, profile)`：设置变化时同步；若本机手柄已创建则释放并立即重建（被控端会话不受影响）。
+- `createRemoteGamepad(backend, profile, rumble)` / `releaseRemoteGamepad(handle)`：
+  被控端每一路会话各自创建/销毁手柄；`updateGamepad(handle, input)` 只写该句柄。
+- 本机 `update` 转发：`updateGamepad(localHandle, ...)` + `submitKeyboard` + `submitMouse` + `submitTouchpad`。
+- **共享设备创建与退避**：`ensureSharedKeyboardMouse(uhid, mouse)` / `ensureSharedTouchpad()`；
+  后端在第一次创建时固定（`keyboardUhid/mouseUhid`），创建失败按 10s 退避重试（与电脑端一致）；
+  最后一个使用者释放时销毁。
 - `toXInputButtons`：GKME 位 → XInput wButtons（触摸板点击用保留位 `0x20000`，十字键写低 4 位）。
 - `buildTouches`：最多 2 点 × `[id,x,y,active]`，x 0..1919、y 0..942。
-- `pumpRumble`：返回 long（高 16 位左、低 16 位右）。
+- `pumpRumble(handle)`：返回 long（高 16 位左、低 16 位右）；无参重载用于本机模式。
 - `refreshSystemVibrateInputDevices`：虚拟手柄创建后经用户服务以 shell 身份读取
   `Settings.System.vibrate_input_devices`（1 = 系统振动器输出被重定向到输入设备，
   本机模式不能再用系统振动器转发，否则回环），供 `ConnectionManager` 判断本机震动
   是否转发（`readSystemSetting`，null = 不存在/失败，按“未重定向”处理）。
-- `setCreated`：维护 `VirtualGamepad.virtualGamepadActive` 与 `SdlNative.nativeSetVirtualGamepadExclusion`。
-- `statusText`：按 binder/授权/service/lastError/created 顺序给出用户可读状态。
+- `updateExclusion`：按活跃手柄数量维护 `VirtualGamepad.virtualGamepadActive` 与
+  `SdlNative.nativeSetVirtualGamepadExclusion`，最后一路销毁才关闭排除。
+- `statusText`：按 binder/授权/service/lastError/本机手柄顺序给出用户可读状态。
 - **降级**：Shizuku 未运行/未授权/服务未起 → false，由调用方轮询重试；原生库加载失败返回 `-19`（-ENODEV）；
   打开 `/dev/uinput` 或 `/dev/uhid` 失败返回负 errno。
 
@@ -150,10 +161,11 @@ flowchart TB
 
 ### 3.3 用户服务侧实现
 
-- `RemoteGamepadService`：`AtomicInteger fd/kbdFd/mouseFd` + 单一 `lock`；`update/updateKeyboard/updateMouse`
-  读 fd 后直接调 native。
-- 后端分派：`backend==BACKEND_UHID(1)` 走 `native*Uhid`，否则走 uinput 版本。
-- `release()` 先 `releaseKeyboardMouse()` 再销毁手柄。
+- `RemoteGamepadService`：`gamepads: HashMap<handle, GamepadHandle(fd, backend, rumble)>` +
+  `AtomicInteger kbdFd/mouseFd/touchpadFd` + 单一 `lock`。`createGamepad` 返回递增句柄，
+  `updateGamepad/pumpRumbleGamepad/releaseGamepad` 按句柄查表；`releaseAllGamepads()` 释放全部手柄。
+- 共享键盘/鼠标各自的 `kbdUhid/mouseUhid` 在创建时固定（`createKeyboard(uhid)` / `createMouse(uhid)`），
+  与任一路手柄后端无关；`releaseAll()` 一次性销毁手柄、键鼠与触摸板。
 - `RemoteHapticService`：`tryInitType2()` 失败才 `tryInitType1()`。
 
 ---
@@ -163,6 +175,7 @@ flowchart TB
 ### 4.1 ControlledHostManager
 
 `controlled/ControlledHostManager.kt`。object，被控端主机：监听 GKME 协议、发现控制端、接收输入并注入本地手柄。
+**支持多路控制端同时在线**（对齐电脑端 `NetworkService` 的会话账本 + `VirtualHidHub`）。
 
 - 常量：`PORT=37284`、广播前缀 `"GKME|"`、包类型 `0x00/0x01/0x02`、设备超时 15s、输入超时 3s、
   UDP 缓冲 4MB。
@@ -171,23 +184,55 @@ flowchart TB
 - `bindSockets`：对每个本机 IP 绑 `DatagramSocket(PORT, ip)`；全部失败回退通配地址；`BindException`
   置 `portInUse`。
 - `receiveLoop`：匹配 `"GKME|"` 前缀 → `handleBroadcast`；否则按首字节类型分派。
-- 发现/握手：`handleBroadcast` 拆出 name/mac；`handleClientToServer` 解析 `Hello`；
-  若来自 active 则 `recoverFromReconnect`。
-- `connect(device)`：取消旧任务、断开当前、`awaitInjectorReady(8s)`、设 active、`sendServerHello`、
-  `startRumblePump`、置 CONNECTED。
-- `awaitInjectorReady`：每 250ms 轮询 `GamepadInjector.ensureReady()`。
-- `handleGamepadInput`：仅接受 active IP；`reconnecting || !isReady()` 时只保活不注入；否则
-  `GamepadInjector.update(input)`。
-- `pruneLoop`：剔除 15s 无广播的非 active 设备，每秒刷新 Shizuku 状态。
-- `watchdogLoop`：active 且 >3s 未收包 → `reconnecting=true`、`release()`（避免按键卡住），
-  但保留 session/active。
-- `startRumblePump`：每 8ms `pumpRumble()`；变化立即发，否则每 500ms 保活；换算为 0..255 的
-  `CompactFrame.Vibration` 下发。
-- `ServerHello`：protocol=1、hostName=Build.MODEL、maxDownlinkRateHz=1000、recommendedUplinkIntervalUs=0。
+- **会话表**：`sessionMap: key → ControlledSession`（key = MAC，网页控制端为浏览器 UUID）、
+  `ipToKey: IP → key`（UDP 上行路由）、`connecting: key → device`（握手中的端点）。
+  `sessionMap/ipToKey/connecting/aborted` 共用 `sessionLock`。
+- `sessions: StateFlow<Map<key, SessionStatus>>` 供界面显示每一路的连接/重连状态；
+  `connectingIps: StateFlow<Set<IP>>` 供卡片显示“连接中…”。
+- `updateDeviceModes(map)` / `updateDefaultGamepadType(type)`：由界面同步按设备记忆的类型与全局默认；
+  建立会话时按 `groupKey` 解析，多路会话可以各用各的手柄类型，不再改动全局设置。
+- 发现/握手：`handleBroadcast` 拆出 name/mac，命中已有会话时更新 IP 并 `onHello()`；
+  `handleClientToServer` 解析 `Hello`，按 `sessionByIp` 或 MAC 命中会话；手动 IP 连接建立的
+  临时以 IP 为键的会话在此 `rekeySession` 到 MAC。
+- `connect(device)` / `connectWeb(device, sender)`：按 `groupKey` 去重后登记 `connecting`，
+  在 IO 协程里 `openSession`（会话先注册再握手，期间即可接收上行帧）。
+- `openSession`：`session.start()`（等服务就绪 → 创建手柄 → 预热共享键鼠 → 回 ServerHello → 启动震动泵）；
+  失败只回收这一路，并置 `ERROR`（用户主动断开/停止服务不算失败）。
+- `handleGamepadInput`：按来源 IP（网页为浏览器 device）路由到会话；`reconnecting` 或句柄未就绪时
+  只刷新保活时间；否则写该会话的手柄，并把键盘/鼠标/触摸板交给 `RemoteHidHub` 合并。
+- `pruneLoop`：剔除 15s 无广播且不在任一会话中的设备，每秒刷新 Shizuku 状态。
+- `watchdogLoop`：逐会话检查 >3s 未收包 → `onTimeout()`（释放该会话手柄与合并状态，保留会话）。
+- `disconnect(key)` / `disconnectAll()`：只结束指定会话/全部会话，并向对端发 `Disconnect(reason)`。
+- `setGamepadType(key, type)`：只重建该会话的虚拟手柄。
+- `onInjectorLost()`：Shizuku 用户服务断开时把全部会话标记为待重建（句柄随进程失效）。
+- ServerHello：protocol=1、hostName=Build.MODEL、maxDownlinkRateHz=1000、recommendedUplinkIntervalUs=0。
 - `publish`：按 `groupKey`（MAC，未知退回 IP）分组，同一物理设备多 IP 合并为一张卡。
-- `disconnectInternal`：向对端发 `Disconnect(reason)`。
+- `updateOverallState`：按在线会话数生成通知/状态栏文案（`Connected controllers: N`）。
 
-### 4.2 ControlledHostService
+### 4.2 ControlledSession
+
+`controlled/ControlledSession.kt`。一路控制端会话（对齐电脑端 `GamepadSession`）。
+
+- 独立虚拟手柄句柄 `handle` 与 `RemoteHidHub.Source`；断开/超时只释放自己的状态。
+- `start` / `onHello` / `onInput` / `onTimeout` / `onInjectorLost` / `changeGamepadType` / `close`。
+- `onHello` 在句柄被超时释放后自动重建（`recreateLock` 保证与 `start`/切换类型互斥，
+  不会重复创建手柄）。
+- 震动泵每 8ms 读取本会话句柄；震动变化立即下发，否则每 500ms 保活（0..255 的
+  `CompactFrame.Vibration`），重连中不发包以触发控制端重连。
+
+### 4.3 RemoteHidHub
+
+`controlled/RemoteHidHub.kt`。共享虚拟键盘/鼠标/精确触摸板与输入合并（对齐电脑端 `VirtualHidHub`）。
+
+- **合并规则**：键盘修饰键按位或、按键取并集；鼠标按键按位或、相对位移逐源透传；
+  触摸板按来源分配 `ContactIdStride=16` 的 Contact ID 区段（描述符 8 位 id，最多 16 个来源），
+  合并后按注册顺序截断到 5 个触点。
+- **生命周期**：第一个来源注册时创建共享设备，最后一个来源注销时销毁（本机模式占用时保留）。
+- `releaseSource`：链路超时只清空该来源贡献的按键/鼠标键/触点，其它控制端保持生效。
+- 设备创建失败按 10s 退避重试；后端由第一个注册来源决定（键盘/鼠标 uinput 或 uhid），
+  精确触摸板恒走 uhid。
+
+### 4.4 ControlledHostService
 
 `controlled/ControlledHostService.kt`。前台常驻服务，防止熄屏/后台被杀。
 
@@ -200,11 +245,12 @@ flowchart TB
 - 通知收集 `ControlledHostManager.state` 刷新常驻通知（`IMPORTANCE_LOW`），含“停止” action 与
   点击回 `ControlledActivity`。
 
-### 4.3 ControlledActivity / ControlledDevice / ControlledDeviceCard
+### 4.5 ControlledActivity / ControlledDevice / ControlledDeviceCard
 
-- `ControlledActivity`：初始化并绑定 injector、启动前台服务、虚拟手柄类型选择器、订阅 Flow；
-  退出确认框后停服务。
-- `ControlledDevice`：单 IP 端点，`groupKey=mac 否则 ip`。
+- `ControlledActivity`：初始化并绑定 injector、启动前台服务、虚拟手柄类型选择器、订阅 Flow
+  （`devices`、`sessions`、`connectingIps`、`state`）；每张卡片按 `groupKey` 判断是否已连接，
+  断开按钮只结束该路会话；退出确认框后停服务。
+- `ControlledDevice`：单 IP 端点，`groupKey=mac 否则 ip`；网页控制端 `mac` 为浏览器 UUID。
 - `ControlledDeviceCard`：同 MAC 多 IP 合并，`hasMultipleEndpoints` 决定是否展开。
 
 ---

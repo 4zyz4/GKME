@@ -341,28 +341,32 @@ magic(4) | version(2) | payloadLen(2) | crc32(4) | clientId(4)
 ### 7.1 `IGamepadService`（`aidl/.../IGamepadService.aidl`）
 
 ```aidl
-int  create(int backend, int profile, boolean rumbleEnabled);   // 0 成功，负数为 -errno
-void update(int buttons, int leftTrigger, int rightTrigger,
+int  createGamepad(int backend, int profile, boolean rumbleEnabled); // 返回句柄（>=0），负数为 -errno
+void updateGamepad(int handle, int buttons, int leftTrigger, int rightTrigger,
             int leftX, int leftY, int rightX, int rightY,
             float gyroX, float gyroY, float gyroZ,
             float accelX, float accelY, float accelZ,
             in int[] touches);
-long pumpRumble();                    // 高 16 位左、低 16 位右（注释 0..32767）
-void release();
-int  createKeyboard();
+long pumpRumbleGamepad(int handle);   // 高 16 位左、低 16 位右（注释 0..32767）
+void releaseGamepad(int handle);
+void releaseAllGamepads();            // 释放全部手柄，保留共享键鼠/触摸板
+int  createKeyboard(boolean uhid);    // 0 成功，负数为 -errno
 void updateKeyboard(int modifiers, in int[] usages);
-int  createMouse();
+int  createMouse(boolean uhid);
 void updateMouse(int dx, int dy, int wheel, int pan, int buttons);
 void releaseKeyboardMouse();
 int  createPrecisionTouchpad();       // 0 成功，负数为 -errno（uhid，045E:0B0D）
 void updatePrecisionTouchpad(int buttons, in int[] contacts); // [id,x,y] 三元组
 void releasePrecisionTouchpad();
+void releaseAll();                    // 手柄 + 键鼠 + 触摸板全部销毁
 String readSystemSetting(String key);  // 以 shell 身份读取 Settings.System，null = 不存在/失败
 void exitService();
 ```
 
 - `backend`：0 = uinput（伪装 Xbox One S），1 = uhid（真实 HID 身份）。
 - `profile`：uhid 时 1 = DualShock 4，2 = DualSense，3 = Switch Pro。
+- **每个虚拟手柄一个句柄**：被控端每一路控制端各自创建/更新/销毁自己的手柄，
+  共享键鼠与精确触摸板全进程只有一套（被控端由 `RemoteHidHub` 合并多路输入后提交）。
 - `buttons` 使用 **XInput wButtons 掩码**，bit17 = 触摸板点击。
 - `touches`：最多 2 点，每点 4 个 int `[id, x, y, active]`，x∈0..1919、y∈0..942。
 

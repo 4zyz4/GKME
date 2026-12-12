@@ -328,7 +328,7 @@ flowchart LR
   陀螺仪/加速度继续走 backend 的 `InputDevice.getSensorManager()`（传感器与窗口焦点无关）。
 - **AIDL**：`IGamepadService.listEvdevDevices/startEvdevCapture/stopEvdevCapture`
   （事务号 11/12/13），回调接口 `IEvdevListener`。接口/原生行为变化后
-  `ShizukuServiceBinding` 的 `.version()` 必须递增（当前 5）。
+  `ShizukuServiceBinding` 的 `.version()` 必须递增（当前 7）。
 
 #### 进程保活（SessionKeepAliveService）
 

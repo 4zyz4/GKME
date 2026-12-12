@@ -89,6 +89,7 @@
     <string name="i18n_connect_manually" formatted="false">"Connecter manuellement"</string>
     <string name="i18n_connected" formatted="false">"Connecté"</string>
     <string name="i18n_connected_0" formatted="true">"Connecté : %1$s"</string>
+    <string name="i18n_connected_controllers_0" formatted="true">"Contrôleurs connectés : %1$d"</string>
     <string name="i18n_connected_bluetooth" formatted="false">"Connecté (Bluetooth)"</string>
     <string name="i18n_connected_emotion_compatible" formatted="false">"Connecté (compatible Emotion)"</string>
     <string name="i18n_connected_usb" formatted="false">"Connecté (USB)"</string>

@@ -33,31 +33,42 @@ class RemoteGamepadService @JvmOverloads constructor(
         private const val EVDEV_POLL_TIMEOUT_MS = 100
     }
 
-    private val fd = AtomicInteger(-1)
+    /** 一路虚拟手柄：原生层的设备 fd、后端与震动开关。 */
+    private data class GamepadHandle(val fd: Int, val backend: Int, val rumbleEnabled: Boolean)
+
+    /**
+     * 当前进程内的全部虚拟手柄，句柄由 [nextHandle] 递增分配。
+     * 原生层按 fd 维护设备表，因此多路手柄可以共存于同一个用户服务进程。
+     */
+    private val gamepads = HashMap<Int, GamepadHandle>()
+    private val nextHandle = AtomicInteger(1)
+
     private val kbdFd = AtomicInteger(-1)
     private val mouseFd = AtomicInteger(-1)
     private val touchpadFd = AtomicInteger(-1)
     private val lock = Any()
+
+    /** 共享键盘/鼠标各自选定的后端（创建后固定，与手柄后端无关）。 */
+    @Volatile
+    private var kbdUhid = false
+
+    @Volatile
+    private var mouseUhid = false
 
     /** 后台 evdev 读取线程；每个节点一个线程。 */
     private val evdevLock = Any()
     private val evdevReaders = ArrayList<EvdevReader>()
 
     @Volatile
-    private var backend = BACKEND_UINPUT
-
-    @Volatile
     private var lastError: String? = null
 
-    override fun create(backend: Int, profile: Int, rumbleEnabled: Boolean): Int {
+    override fun createGamepad(backend: Int, profile: Int, rumbleEnabled: Boolean): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
             lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
             return -19 // -ENODEV
         }
         synchronized(lock) {
-            if (fd.get() >= 0) return 0
-            this.backend = backend
             val f = if (backend == BACKEND_UHID) {
                 RemoteGamepadDevice.nativeCreateUhid(profile, if (rumbleEnabled) 1 else 0)
             } else {
@@ -72,13 +83,15 @@ class RemoteGamepadService @JvmOverloads constructor(
                 Log.e(TAG, lastError!!)
                 return f
             }
-            fd.set(f)
-            Log.i(TAG, "虚拟手柄已创建 backend=$backend profile=$profile fd=$f")
-            return 0
+            val handle = nextHandle.getAndIncrement()
+            gamepads[handle] = GamepadHandle(f, backend, rumbleEnabled)
+            Log.i(TAG, "虚拟手柄已创建 handle=$handle backend=$backend profile=$profile fd=$f")
+            return handle
         }
     }
 
-    override fun update(
+    override fun updateGamepad(
+        handle: Int,
         buttons: Int,
         leftTrigger: Int,
         rightTrigger: Int,
@@ -94,60 +107,61 @@ class RemoteGamepadService @JvmOverloads constructor(
         accelZ: Float,
         touches: IntArray?,
     ) {
-        val f = fd.get()
-        if (f < 0 || !RemoteGamepadDevice.isLoaded()) return
+        if (!RemoteGamepadDevice.isLoaded()) return
+        val dev = synchronized(lock) { gamepads[handle] } ?: return
         try {
-            if (backend == BACKEND_UHID) {
+            if (dev.backend == BACKEND_UHID) {
                 RemoteGamepadDevice.nativeWriteUhid(
-                    f, buttons, leftTrigger, rightTrigger, leftX, leftY, rightX, rightY,
+                    dev.fd, buttons, leftTrigger, rightTrigger, leftX, leftY, rightX, rightY,
                     gyroX, gyroY, gyroZ, accelX, accelY, accelZ, touches,
                 )
             } else {
                 RemoteGamepadDevice.nativeWrite(
-                    f, buttons, leftTrigger, rightTrigger, leftX, leftY, rightX, rightY,
+                    dev.fd, buttons, leftTrigger, rightTrigger, leftX, leftY, rightX, rightY,
                 )
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeWrite 失败", t)
+            Log.e(TAG, "nativeWrite 失败 handle=$handle", t)
             lastError = t.message
         }
     }
 
-    override fun pumpRumble(): Long {
-        val f = fd.get()
-        if (f < 0 || !RemoteGamepadDevice.isLoaded()) return 0L
+    override fun pumpRumbleGamepad(handle: Int): Long {
+        if (!RemoteGamepadDevice.isLoaded()) return 0L
+        val dev = synchronized(lock) { gamepads[handle] } ?: return 0L
+        if (!dev.rumbleEnabled) return 0L
         return try {
-            if (backend == BACKEND_UHID) {
-                RemoteGamepadDevice.nativeRumbleUhid(f)
+            if (dev.backend == BACKEND_UHID) {
+                RemoteGamepadDevice.nativeRumbleUhid(dev.fd)
             } else {
-                RemoteGamepadDevice.nativeRumble(f)
+                RemoteGamepadDevice.nativeRumble(dev.fd)
             }
         } catch (_: Throwable) {
             0L
         }
     }
 
-    override fun release() {
-        releaseKeyboardMouse()
-        releasePrecisionTouchpad()
-        synchronized(lock) {
-            val f = fd.getAndSet(-1)
-            if (f >= 0 && RemoteGamepadDevice.isLoaded()) {
-                try {
-                    if (backend == BACKEND_UHID) {
-                        RemoteGamepadDevice.nativeDestroyUhid(f)
-                    } else {
-                        RemoteGamepadDevice.nativeDestroy(f)
-                    }
-                } catch (t: Throwable) {
-                    Log.e(TAG, "nativeDestroy 失败", t)
-                }
-                Log.i(TAG, "虚拟手柄已销毁 fd=$f")
+    override fun releaseGamepad(handle: Int) {
+        val dev = synchronized(lock) { gamepads.remove(handle) } ?: return
+        if (!RemoteGamepadDevice.isLoaded()) return
+        try {
+            if (dev.backend == BACKEND_UHID) {
+                RemoteGamepadDevice.nativeDestroyUhid(dev.fd)
+            } else {
+                RemoteGamepadDevice.nativeDestroy(dev.fd)
             }
+        } catch (t: Throwable) {
+            Log.e(TAG, "nativeDestroy 失败 handle=$handle", t)
         }
+        Log.i(TAG, "虚拟手柄已销毁 handle=$handle fd=${dev.fd}")
     }
 
-    override fun createKeyboard(): Int {
+    override fun releaseAllGamepads() {
+        val handles = synchronized(lock) { gamepads.keys.toList() }
+        for (handle in handles) releaseGamepad(handle)
+    }
+
+    override fun createKeyboard(uhid: Boolean): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
             lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
@@ -155,7 +169,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         }
         synchronized(lock) {
             if (kbdFd.get() >= 0) return 0
-            val f = if (backend == BACKEND_UHID) {
+            val f = if (uhid) {
                 RemoteGamepadDevice.nativeCreateKeyboardUhid()
             } else {
                 RemoteGamepadDevice.nativeCreateKeyboard()
@@ -165,8 +179,9 @@ class RemoteGamepadService @JvmOverloads constructor(
                 Log.e(TAG, lastError!!)
                 return f
             }
+            kbdUhid = uhid
             kbdFd.set(f)
-            Log.i(TAG, "虚拟键盘已创建 fd=$f")
+            Log.i(TAG, "虚拟键盘已创建 uhid=$uhid fd=$f")
             return 0
         }
     }
@@ -175,7 +190,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         val f = kbdFd.get()
         if (f < 0 || !RemoteGamepadDevice.isLoaded()) return
         try {
-            if (backend == BACKEND_UHID) {
+            if (kbdUhid) {
                 RemoteGamepadDevice.nativeWriteKeyboardUhid(f, modifiers, usages ?: IntArray(0))
             } else {
                 RemoteGamepadDevice.nativeWriteKeyboard(f, modifiers, usages ?: IntArray(0))
@@ -186,7 +201,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         }
     }
 
-    override fun createMouse(): Int {
+    override fun createMouse(uhid: Boolean): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
             lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
@@ -194,7 +209,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         }
         synchronized(lock) {
             if (mouseFd.get() >= 0) return 0
-            val f = if (backend == BACKEND_UHID) {
+            val f = if (uhid) {
                 RemoteGamepadDevice.nativeCreateMouseUhid()
             } else {
                 RemoteGamepadDevice.nativeCreateMouse()
@@ -204,8 +219,9 @@ class RemoteGamepadService @JvmOverloads constructor(
                 Log.e(TAG, lastError!!)
                 return f
             }
+            mouseUhid = uhid
             mouseFd.set(f)
-            Log.i(TAG, "虚拟鼠标已创建 fd=$f")
+            Log.i(TAG, "虚拟鼠标已创建 uhid=$uhid fd=$f")
             return 0
         }
     }
@@ -214,7 +230,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         val f = mouseFd.get()
         if (f < 0 || !RemoteGamepadDevice.isLoaded()) return
         try {
-            if (backend == BACKEND_UHID) {
+            if (mouseUhid) {
                 RemoteGamepadDevice.nativeWriteMouseUhid(f, dx, dy, wheel, pan, buttons)
             } else {
                 RemoteGamepadDevice.nativeWriteMouse(f, dx, dy, wheel, pan, buttons)
@@ -272,10 +288,11 @@ class RemoteGamepadService @JvmOverloads constructor(
 
     override fun releaseKeyboardMouse() {
         synchronized(lock) {
+            val kbdWasUhid = kbdUhid
             val k = kbdFd.getAndSet(-1)
             if (k >= 0 && RemoteGamepadDevice.isLoaded()) {
                 try {
-                    if (backend == BACKEND_UHID) {
+                    if (kbdWasUhid) {
                         RemoteGamepadDevice.nativeDestroyUhidInput(k)
                     } else {
                         RemoteGamepadDevice.nativeDestroyInput(k)
@@ -285,10 +302,11 @@ class RemoteGamepadService @JvmOverloads constructor(
                 }
                 Log.i(TAG, "虚拟键盘已销毁 fd=$k")
             }
+            val mouseWasUhid = mouseUhid
             val m = mouseFd.getAndSet(-1)
             if (m >= 0 && RemoteGamepadDevice.isLoaded()) {
                 try {
-                    if (backend == BACKEND_UHID) {
+                    if (mouseWasUhid) {
                         RemoteGamepadDevice.nativeDestroyUhidInput(m)
                     } else {
                         RemoteGamepadDevice.nativeDestroyInput(m)
@@ -299,6 +317,12 @@ class RemoteGamepadService @JvmOverloads constructor(
                 Log.i(TAG, "虚拟鼠标已销毁 fd=$m")
             }
         }
+    }
+
+    override fun releaseAll() {
+        releaseAllGamepads()
+        releaseKeyboardMouse()
+        releasePrecisionTouchpad()
     }
 
     /**
@@ -448,7 +472,7 @@ class RemoteGamepadService @JvmOverloads constructor(
 
     override fun exitService() {
         stopEvdevCapture()
-        release()
+        releaseAll()
         // Shizuku 约定：用户服务进程不会被自动杀死，需要自行退出。
         Process.killProcess(Process.myPid())
     }
