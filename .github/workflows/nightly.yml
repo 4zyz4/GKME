@@ -205,7 +205,23 @@ jobs:
           set -euo pipefail
           TAG=nightly
           TITLE="Nightly $(date -u +'%Y-%m-%d')"
+          # 说明固定输出中英双语：英文在前，中文在后，与正式版 Release 的双语排版保持一致。
           {
+            echo "> ⚠️ **Test build (Nightly): built automatically from master. It may contain bugs, unfinished features, or behavior that is incompatible with stable releases.**"
+            echo "> Do not use it as your daily driver. Back up app data before upgrading, and include the version info below when reporting issues."
+            echo
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Version | \`${VERSION_NAME}\` (versionCode ${VERSION_CODE}) |"
+            echo "| Type | Nightly test build (pre-release, overwritten in place) |"
+            echo "| Signature | Same key as stable releases, can be installed over them |"
+            echo "| Build time (UTC) | $(date -u +'%Y-%m-%d %H:%M') |"
+            echo "| master HEAD | \`$(git rev-parse --short=7 HEAD)\` $(git log -1 --pretty=%s | sed 's/|/\\|/g') |"
+            echo "| Commits in the last 24 hours | ${COMMIT_COUNT} |"
+            echo "| Download | \`gkme-nightly.apk\` (R8 mapping: \`mapping-nightly.txt\`) |"
+            echo
+            echo "---"
+            echo
             echo "> ⚠️ **测试版（Nightly）：这是自动构建的测试版本，可能包含 bug、未完成的功能或与正式版不兼容的行为。**"
             echo "> 请勿作为日常主力版本使用；升级前建议先备份应用数据，反馈问题时请附上下面的版本号。"
             echo
