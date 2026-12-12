@@ -721,7 +721,6 @@
     <string name="i18n_fast_response_hint" formatted="false">"When enabled, response is faster but less smooth."</string>
     <string name="i18n_linear_trigger_hint" formatted="false">"Enables pressure-sensitive triggers, but the trigger is pulled by sliding instead of tapping. Suitable for racing games."</string>
     <string name="i18n_voice_coil_hint" formatted="false">"Joy-Con motors are LRA linear motors, but they are treated as voice-coil motors here."</string>
-    <string name="i18n_xbox_no_gyro_note" formatted="false">"Note: motion control is not supported when emulating an Xbox controller."</string>
     <string name="i18n_settings_button_wheel_hint" formatted="false">"Slide the settings button to perform quick actions."</string>
     <string name="i18n_floating_mode_hint" formatted="false">"The app will float above other apps, suitable for streaming. To create a virtual gamepad on this phone, use Connect - This device mode."</string>
     <string name="i18n_control_type_hint" formatted="false">"Controller role sends input to the remote device; controlled role receives remote input and creates a local virtual gamepad."</string>

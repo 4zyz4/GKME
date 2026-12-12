@@ -718,7 +718,6 @@
     <string name="i18n_fast_response_hint" formatted="false">"Lorsque cette option est activée, la réponse est plus rapide mais moins fluide."</string>
     <string name="i18n_linear_trigger_hint" formatted="false">"Active la pression progressive des gâchettes, mais la gâchette se déclenche en glissant au lieu d'appuyer. Adapté aux jeux de course."</string>
     <string name="i18n_voice_coil_hint" formatted="false">"Les moteurs des Joy-Con sont des moteurs linéaires LRA, mais ils sont considérés ici comme des moteurs à bobine mobile."</string>
-    <string name="i18n_xbox_no_gyro_note" formatted="false">"Remarque : le contrôle par mouvements n'est pas pris en charge lors de l'émulation d'une manette Xbox."</string>
     <string name="i18n_settings_button_wheel_hint" formatted="false">"Faites glisser le bouton de réglages pour exécuter des actions rapides."</string>
     <string name="i18n_floating_mode_hint" formatted="false">"L'application flottera au-dessus des autres applications, idéal pour le streaming. Pour créer une manette virtuelle sur ce téléphone, utilisez Connexion - Cet appareil."</string>
     <string name="i18n_control_type_hint" formatted="false">"Le rôle contrôleur envoie les entrées à l'appareil distant ; le rôle contrôlé reçoit les entrées distantes et crée une manette virtuelle locale."</string>

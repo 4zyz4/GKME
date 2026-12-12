@@ -731,7 +731,6 @@
     <string name="i18n_fast_response_hint" formatted="false">"开启后，响应速度会变快，但是会牺牲平滑度。"</string>
     <string name="i18n_linear_trigger_hint" formatted="false">"这会使扳机支持压感，但是触发方法从点击变为滑动。适合于赛车游戏。"</string>
     <string name="i18n_voice_coil_hint" formatted="false">"Joy-Con的马达属于LRA线性马达，但这里也看作音圈马达。"</string>
-    <string name="i18n_xbox_no_gyro_note" formatted="false">"注意：模拟为Xbox手柄时，不支持体感。"</string>
     <string name="i18n_settings_button_wheel_hint" formatted="false">"滑动设置按钮，即可执行快捷操作。"</string>
     <string name="i18n_floating_mode_hint" formatted="false">"应用将会悬浮在其他应用上方，适合串流场景。如果需要在这台手机创建虚拟手柄，请使用连接-本机模式。"</string>
     <string name="i18n_control_type_hint" formatted="false">"作为控制端：本机发送输入到远端；作为被控端：本机接收远端输入并创建虚拟手柄。"</string>

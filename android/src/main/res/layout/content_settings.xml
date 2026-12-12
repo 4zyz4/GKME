@@ -1806,12 +1806,6 @@
                             style="@style/GamepadChip"
                             android:text="Switch Pro" />
                     </LinearLayout>
-
-                    <TextView
-                        style="@style/GamepadHint"
-                        android:text="@string/i18n_xbox_no_gyro_note"
-                        android:textColor="#FF9800"
-                        android:layout_marginBottom="16dp" />
                 </LinearLayout>
 
                 <!-- 自动进入悬浮模式（仅本机模式显示） -->
