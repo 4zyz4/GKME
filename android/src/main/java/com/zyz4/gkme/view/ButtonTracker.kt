@@ -27,7 +27,7 @@ internal class ButtonTracker(
     ): Boolean {
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                view.isPressed = true
+                view.setControlPressed(true)
                 view.performClick()
                 if (holdEnabled) {
                     val oldHeld = holdState[viewId] == true
@@ -42,7 +42,7 @@ internal class ButtonTracker(
                         holdState[viewId] = true
                         autoHold.hold(viewId, tokens) {
                             // 输出已被同键值的普通控件松开：只同步锁存状态，不重复上报。
-                            view.isPressed = false
+                            view.setControlPressed(false)
                             holdState[viewId] = false
                             handler.onAutoHoldCancel(viewId)
                             handler.onGyroActivateUp(viewId)
@@ -57,10 +57,10 @@ internal class ButtonTracker(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (holdEnabled && holdState[viewId] == true) {
-                    view.isPressed = true
+                    view.setControlPressed(true)
                 } else {
                     val wasHeld = holdState[viewId] == true
-                    view.isPressed = false
+                    view.setControlPressed(false)
                     holdState[viewId] = false
                     autoHold.release(viewId)
                     if (!wasHeld && !holdEnabled) {

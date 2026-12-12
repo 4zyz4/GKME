@@ -32,6 +32,7 @@ import com.zyz4.gkme.view.FlowLayout
 import com.zyz4.gkme.view.GamepadLayout
 import com.zyz4.gkme.view.MacroPreviewView
 import com.zyz4.gkme.view.SidebarItemDrawable
+import com.zyz4.gkme.view.setControlPressed
 import java.util.Locale
 
 internal const val MACRO_SETTINGS_INDEX = 2
@@ -1043,7 +1044,7 @@ internal fun MainActivity.setupMacroTouchHandler(view: View) {
         val sourceKey = "macro:$id"
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                v.isPressed = true
+                v.setControlPressed(true)
                 held = false
                 if (macroId.isNullOrBlank() || a.viewModel.macroById(macroId) == null) {
                     a.showToast(a.getString(R.string.i18n_macro_not_found))
@@ -1062,7 +1063,7 @@ internal fun MainActivity.setupMacroTouchHandler(view: View) {
                 true
             }
             MotionEvent.ACTION_UP -> {
-                v.isPressed = false
+                v.setControlPressed(false)
                 a.viewModel.triggerHapticRelease()
                 if (held) {
                     held = false
@@ -1078,7 +1079,7 @@ internal fun MainActivity.setupMacroTouchHandler(view: View) {
                 true
             }
             MotionEvent.ACTION_CANCEL -> {
-                v.isPressed = false
+                v.setControlPressed(false)
                 if (held) {
                     held = false
                     a.viewModel.triggerHapticRelease()

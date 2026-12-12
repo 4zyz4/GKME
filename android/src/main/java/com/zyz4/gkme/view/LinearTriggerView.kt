@@ -48,8 +48,12 @@ class LinearTriggerView @JvmOverloads constructor(
     var onTriggerBottomVibrate: () -> Unit = {}
     var onButtonDown: (() -> Unit)? = null
     var onButtonUp: (() -> Unit)? = null
+    // 行程视觉变化（0..1 与是否处于激活态），用于同步同键值的另一枚线性扳机。
+    var onVisualChanged: ((fraction: Float, active: Boolean) -> Unit)? = null
 
     private var travelPx = 0f
+    // 由同键值的另一枚扳机镜像而来的激活态（只影响不透明度/位置）。
+    private var mirroredActive = false
 
     private var isDragging = false
     private var initialTouchX = 0f
@@ -85,13 +89,44 @@ class LinearTriggerView @JvmOverloads constructor(
 
     override fun onDraw(canvas: android.graphics.Canvas) {
         // Apply opacity for idle/active states
-        val targetAlpha = (if (isDragging || latched) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
+        val active = isDragging || latched || mirroredActive
+        val targetAlpha = (if (active) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
         if (alpha != targetAlpha) {
             alpha = targetAlpha
         }
 
         super.onDraw(canvas)
     }
+
+    /** 当前滑杆偏移占行程的比例 (0..1)。 */
+    private fun travelFraction(): Float {
+        if (travelPx <= 0f) return 0f
+        return ((abs(translationX) + abs(translationY)) / travelPx).coerceIn(0f, 1f)
+    }
+
+    /** 通知外部（同一按键的其他线性扳机）同步行程与激活态。 */
+    private fun notifyVisual() {
+        onVisualChanged?.invoke(travelFraction(), isDragging || latched)
+    }
+
+    /** 同步同键值另一枚扳机的行程：只更新视觉，不上报输入。 */
+    fun mirrorVisual(fraction: Float, active: Boolean) {
+        val offset = fraction.coerceIn(0f, 1f) * travelPx
+        when (slideDirection) {
+            SlideDirection.DOWN -> { setTranslationX(0f); setTranslationY(offset) }
+            SlideDirection.UP -> { setTranslationX(0f); setTranslationY(-offset) }
+            SlideDirection.LEFT -> { setTranslationY(0f); setTranslationX(-offset) }
+            SlideDirection.RIGHT -> { setTranslationY(0f); setTranslationX(offset) }
+        }
+        mirroredActive = active
+        // 背景是 StateListDrawable（state_pressed 高亮），同时驱动 drawable 按下态。
+        isPressed = active
+        invalidate()
+    }
+
+    /** 手指正拖动本扳机或它处于自动保持锁存态（此时行程由触摸直接驱动）。 */
+    val isUserHolding: Boolean
+        get() = isDragging || latched
 
     private fun isGamepadEditMode(): Boolean {
         val p = parent
@@ -172,6 +207,7 @@ class LinearTriggerView @JvmOverloads constructor(
                 velocity.start(baseOffset, 0f, event.eventTime)
                 isPressed = true
                 invalidate()
+                notifyVisual()
                 onValueChange?.invoke(currentValue)
                 return true
             }
@@ -187,6 +223,7 @@ class LinearTriggerView @JvmOverloads constructor(
                     SlideDirection.LEFT, SlideDirection.RIGHT ->
                         setTranslationX(offset)
                 }
+                notifyVisual()
 
                 val effectiveOffset = if (prediction) {
                     // history + EMA 速度：遍历批处理历史样本估计速度，外推下一帧行程。
@@ -230,6 +267,7 @@ class LinearTriggerView @JvmOverloads constructor(
                         latched = true
                         isPressed = true
                         invalidate()
+                        notifyVisual()
                         return true
                     }
                     isPressed = false
@@ -241,6 +279,7 @@ class LinearTriggerView @JvmOverloads constructor(
                     }
                     currentValue = 0
                     invalidate()
+                    notifyVisual()
                     onValueChange?.invoke(0)
                     onTriggerBottomVibrate()
                     return true

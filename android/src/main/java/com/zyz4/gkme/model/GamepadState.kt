@@ -88,6 +88,18 @@ data class TouchPoint(
     val active: Boolean = false,
 )
 
+/**
+ * Combined stick output (phone touch + physical controller + macro + gyro), in HID
+ * 16-bit units. Published by [com.zyz4.gkme.GkViewModel] so every on-screen joystick
+ * can mirror the same position regardless of which source is driving it.
+ */
+data class StickOutputSnapshot(
+    val leftX: Int = 0,
+    val leftY: Int = 0,
+    val rightX: Int = 0,
+    val rightY: Int = 0,
+)
+
 /** One finger on a precision touchpad; [x]/[y] are 0..[PRECISION_TOUCHPAD_MAX]. */
 data class PrecisionTouchpadContact(
     val id: Int = 0,

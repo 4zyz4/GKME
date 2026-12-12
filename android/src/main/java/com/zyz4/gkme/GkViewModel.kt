@@ -61,6 +61,7 @@ import com.zyz4.gkme.model.PrecisionTouchpadContact
 import com.zyz4.gkme.model.PrecisionTouchpadState
 import com.zyz4.gkme.model.SettingsButtonAction
 import com.zyz4.gkme.model.SettingsButtonDirection
+import com.zyz4.gkme.model.StickOutputSnapshot
 import com.zyz4.gkme.model.TargetPlatform
 import com.zyz4.gkme.model.VirtualGamepadType
 import com.zyz4.gkme.model.VibrationDevice
@@ -102,6 +103,12 @@ class GkViewModel @Inject constructor(
 
     internal val _gamepadState = MutableStateFlow(GamepadState())
     internal val gamepadState: StateFlow<GamepadState> = _gamepadState
+
+    /** Combined stick output for on-screen visual sync (see [StickOutputSnapshot]). */
+    internal val stickOutput = MutableStateFlow(StickOutputSnapshot())
+
+    /** Keyboard usages currently held (modifiers included, blocked keys excluded), for UI highlight. */
+    internal val heldKeys = MutableStateFlow<Set<Int>>(emptySet())
 
     private val _displayMode = MutableStateFlow(DisplayMode.XBOX)
     val displayMode: StateFlow<DisplayMode> = _displayMode.asStateFlow()
@@ -2113,6 +2120,9 @@ class GkViewModel @Inject constructor(
                 val combinedLy = (phoneStickY.toInt() + physicalStickY.toInt() + macroLeftStickY.toInt()).coerceIn(-32768, 32767).toShort()
                 val combinedRx = (phoneRStickX.toInt() + physicalRStickX.toInt() + macroRightStickX.toInt()).coerceIn(-32768, 32767).toShort()
                 val combinedRy = (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort()
+                stickOutput.value = StickOutputSnapshot(
+                    combinedLx.toInt(), combinedLy.toInt(), combinedRx.toInt(), combinedRy.toInt(),
+                )
                 val currentState = _gamepadState.value
                 val input = currentState.copy(
                     leftStickX = combinedLx,
@@ -2478,6 +2488,9 @@ class GkViewModel @Inject constructor(
                     }
                     else -> (phoneRStickY.toInt() + physicalRStickY.toInt() + macroRightStickY.toInt()).coerceIn(-32768, 32767).toShort()
                 }
+                stickOutput.value = StickOutputSnapshot(
+                    combinedLx.toInt(), combinedLy.toInt(), combinedRx.toInt(), combinedRy.toInt(),
+                )
                 applyPhysicalStickMouse()
                 val currentState = _gamepadState.value
                 val input = currentState.copy(
@@ -2858,6 +2871,7 @@ class GkViewModel @Inject constructor(
     }
 
     private fun sendKeyboardReport() {
+        heldKeys.value = keyboardState.heldKeys()
         // WiFi/USB drain the queued snapshots in sendInputWithExternalDevices. A keyboard-only
         // GamepadInput would overwrite the host's gamepad/mouse fields with zeroes.
         if (settings.value.connectionMode != ConnectionMode.BLUETOOTH) {

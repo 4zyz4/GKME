@@ -22,11 +22,13 @@ import com.zyz4.gkme.easeOutQuint
 import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.model.ButtonPosition
 import com.zyz4.gkme.model.ComboTiming
+import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.GyroOrientation
 import com.zyz4.gkme.model.LayoutPreset
 import com.zyz4.gkme.model.PhysicalInputMapping
 import com.zyz4.gkme.model.PhysicalStickSettings
 import com.zyz4.gkme.model.PhysicalTouchpadSettings
+import com.zyz4.gkme.model.StickOutputSnapshot
 import com.zyz4.gkme.view.JoystickView
 import com.zyz4.gkme.view.CustomKeypadView
 import com.zyz4.gkme.view.inputdispatcher.GamepadInputDispatcher
@@ -219,13 +221,57 @@ class GamepadLayout @JvmOverloads constructor(
             if (field == value) return
             field = value
             refreshButtonOpacity()
+            refreshStatePressed()
+            refreshLinearTriggerOutputs()
         }
     var ctrlEntryBitMap: Map<String, Int> = emptyMap()
         set(value) {
             if (field == value) return
             field = value
             refreshButtonOpacity()
+            refreshStatePressed()
         }
+
+    // Remaining host state needed to mirror mapped outputs (physical controller, gyro,
+    // macro, volume keys) onto the on-screen controls, not only touch presses.
+    var _gamepadDpad: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshStatePressed()
+        }
+    var _gamepadKeys: Set<Int> = emptySet()
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshStatePressed()
+        }
+    var _gamepadStickOutput: StickOutputSnapshot = StickOutputSnapshot()
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshJoystickOutputs()
+        }
+    var _gamepadLeftTrigger: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshLinearTriggerOutputs()
+        }
+    var _gamepadRightTrigger: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshLinearTriggerOutputs()
+        }
+
+    /** Applies the host gamepad snapshot's button/dpad/trigger state in one call. */
+    fun applyGamepadState(state: com.zyz4.gkme.model.GamepadState) {
+        _gamepadButtons = state.buttons
+        _gamepadDpad = state.dpad
+        _gamepadLeftTrigger = state.leftTrigger
+        _gamepadRightTrigger = state.rightTrigger
+    }
 
     var isAdjustingFollowArea = false
         private set
@@ -1671,6 +1717,165 @@ class GamepadLayout @JvmOverloads constructor(
     private fun isAdaptiveContentButton(id: String, child: View) =
         AppearanceApplier.isAdaptiveContentButton(id, child)
 
+    // ── Duplicate-control visual sync ────────────────────────
+    // Multiple on-screen controls can drive the same output (two "A" buttons, a
+    // custom button mapped to A, ...). Press highlight, linear-trigger travel and
+    // the joystick cap must stay identical on every copy.
+
+    /** Output tokens of a control: `bit:<mask>` / `key:<usage>` / `macro:<id>`. */
+    private fun outputTokensOf(child: View): Set<String> {
+        val id = getButtonId(child) ?: return emptySet()
+        val baseId = id.substringBefore("_")
+        val pos = currentButtons.find { it.id == id }
+        if (pos != null) {
+            if (pos.isMacro) {
+                return pos.macroId?.takeIf { it.isNotBlank() }?.let { setOf("macro:$it") } ?: emptySet()
+            }
+            if (pos.isCustom) {
+                return pos.customBits.orEmpty().mapNotNull { value ->
+                    when {
+                        value > 0 -> "bit:$value"
+                        value < 0 -> "key:${-value}"
+                        else -> null
+                    }
+                }.toSet()
+            }
+            if (pos.isKeyboard) {
+                val code = com.zyz4.gkme.allControls
+                    .find { it.baseId == baseId }?.keyboardKeyCode ?: 0
+                return if (code != 0) setOf("key:$code") else emptySet()
+            }
+        }
+        val bit = ctrlEntryBitMap[baseId] ?: 0
+        return if (bit != 0) setOf("bit:$bit") else emptySet()
+    }
+
+    private fun sharesOutput(child: View, tokens: Set<String>): Boolean =
+        outputTokensOf(child).any { it in tokens }
+
+    // Highlight contributions are tracked per source: a finger touch and the host's
+    // output state (physical controller / gyro / macro / volume key) can both keep a
+    // control pressed, so a mapped press never fights the touch path.
+    private val touchPressedViews: MutableSet<View> =
+        java.util.Collections.newSetFromMap(java.util.WeakHashMap<View, Boolean>())
+    private val statePressedViews: MutableSet<View> =
+        java.util.Collections.newSetFromMap(java.util.WeakHashMap<View, Boolean>())
+
+    private fun applyPressedVisual(child: View) {
+        val pressed = child in touchPressedViews || child in statePressedViews
+        if (child.isPressed != pressed) child.isPressed = pressed
+    }
+
+    /** Touch press/release of [source]; highlights every control driving the same output. */
+    fun markTouchPressed(source: View, pressed: Boolean) {
+        val tokens = outputTokensOf(source)
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child !== source && (tokens.isEmpty() || !sharesOutput(child, tokens))) continue
+            if (pressed) touchPressedViews.add(child) else touchPressedViews.remove(child)
+            applyPressedVisual(child)
+        }
+    }
+
+    private fun bitDown(mask: Int): Boolean {
+        if (mask == 0) return false
+        if ((_gamepadButtons and mask.toUInt()) != 0u) return true
+        // Touch/mapped D-pad directions live in the hat field, not in `buttons`.
+        return when (mask) {
+            GamepadState.DPAD_BIT_UP -> (_gamepadDpad and GamepadState.DPAD_UP) != 0
+            GamepadState.DPAD_BIT_DOWN -> (_gamepadDpad and GamepadState.DPAD_DOWN) != 0
+            GamepadState.DPAD_BIT_LEFT -> (_gamepadDpad and GamepadState.DPAD_LEFT) != 0
+            GamepadState.DPAD_BIT_RIGHT -> (_gamepadDpad and GamepadState.DPAD_RIGHT) != 0
+            else -> false
+        }
+    }
+
+    private fun tokenDown(token: String): Boolean = when {
+        token.startsWith("bit:") -> bitDown(token.substring(4).toIntOrNull() ?: 0)
+        token.startsWith("key:") -> token.substring(4).toIntOrNull()?.let { it in _gamepadKeys } == true
+        else -> false
+    }
+
+    /** Applies the host's output state to every control that mirrors a bit/key output. */
+    private fun refreshStatePressed() {
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            // Linear triggers own their press/alpha visual (touch travel + analog state).
+            if (child is LinearTriggerView) continue
+            val tokens = outputTokensOf(child)
+            var managed = false
+            var down = false
+            for (token in tokens) {
+                if (!token.startsWith("bit:") && !token.startsWith("key:")) continue
+                managed = true
+                if (tokenDown(token)) {
+                    down = true
+                    break
+                }
+            }
+            // Macro-only controls have no resolvable host output: leave them to the touch path.
+            if (!managed) continue
+            if (down) statePressedViews.add(child) else statePressedViews.remove(child)
+            applyPressedVisual(child)
+        }
+    }
+
+    /** Mirrors the combined stick output (phone + physical + macro + gyro) onto joysticks. */
+    private fun refreshJoystickOutputs() {
+        val s = _gamepadStickOutput
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child !is JoystickView || child.isUserTouching) continue
+            when ((child.tag as? String)?.substringBefore("_")) {
+                "leftJoystick" -> child.applyStickOutput(s.leftX / 32767f, s.leftY / 32767f)
+                "rightJoystick" -> child.applyStickOutput(s.rightX / 32767f, s.rightY / 32767f)
+            }
+        }
+    }
+
+    /** Mirrors combined analog triggers (phone + physical + macro) onto linear triggers. */
+    private fun refreshLinearTriggerOutputs() {
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child !is LinearTriggerView || child.isUserHolding) continue
+            val (value, bit) = when ((child.tag as? String)?.substringBefore("_")) {
+                "btnLT" -> _gamepadLeftTrigger to GamepadState.LT
+                "btnRT" -> _gamepadRightTrigger to GamepadState.RT
+                else -> continue
+            }
+            // A mapped digital press (custom button / macro / volume key) without an
+            // analog level still represents a fully pressed trigger.
+            val level = if (value <= 0 && bitDown(bit)) 255 else value
+            child.mirrorVisual(level.coerceIn(0, 255) / 255f, level > 0)
+        }
+    }
+
+    /** Mirrors a linear trigger's travel position/active look to other triggers of the same key. */
+    fun mirrorLinearTriggerVisual(source: LinearTriggerView, fraction: Float, active: Boolean) {
+        val baseId = (source.tag as? String)?.substringBefore("_") ?: return
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child is LinearTriggerView && child !== source &&
+                (child.tag as? String)?.substringBefore("_") == baseId
+            ) {
+                child.mirrorVisual(fraction, active)
+            }
+        }
+    }
+
+    /** Mirrors a joystick cap offset to every other joystick of the same stick. */
+    fun mirrorJoystickVisual(source: JoystickView, nx: Float, ny: Float) {
+        val baseId = (source.tag as? String)?.substringBefore("_") ?: return
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child is JoystickView && child !== source &&
+                (child.tag as? String)?.substringBefore("_") == baseId
+            ) {
+                child.mirrorVisual(nx, ny)
+            }
+        }
+    }
+
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val w = r - l
         val h = b - t
@@ -1778,6 +1983,12 @@ class GamepadLayout @JvmOverloads constructor(
                 child.textMaxSizePx = AppearanceApplier.contentCapPx(child, appearanceSettings)?.toFloat()
             }
         }
+
+        // Newly (re)created controls must pick up the current host output immediately,
+        // even when no further input event arrives.
+        refreshStatePressed()
+        refreshJoystickOutputs()
+        refreshLinearTriggerOutputs()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -2105,4 +2316,18 @@ class GamepadLayout @JvmOverloads constructor(
 
     private val density: Float
         get() = context.resources.displayMetrics.density
+}
+
+/**
+ * Sets the drawable pressed state of an on-screen control and mirrors it to every
+ * other control that drives the same output (two "A" buttons, a custom button
+ * mapped to A, ...), so identical controls stay highlighted together.
+ */
+internal fun View.setControlPressed(pressed: Boolean) {
+    val layout = parent as? GamepadLayout
+    if (layout != null) {
+        layout.markTouchPressed(this, pressed)
+    } else {
+        isPressed = pressed
+    }
 }

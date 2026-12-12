@@ -34,6 +34,7 @@ import com.zyz4.gkme.view.JoystickView
 import com.zyz4.gkme.view.RotatableButton
 import com.zyz4.gkme.view.CustomKeypadView
 import com.zyz4.gkme.view.AutoHoldTokens
+import com.zyz4.gkme.view.setControlPressed
 import kotlin.math.roundToInt
 
 private fun lastIndexOfUnderscore(s: String): Int = s.lastIndexOf('_')
@@ -760,6 +761,7 @@ internal fun MainActivity.addControl(entry: CtrlEntry) {
             onStickClickDown = { a.viewModel.onButtonDown(clickBit); a.viewModel.triggerHapticPress() }
             onStickClickUp = { a.viewModel.onButtonUp(clickBit); a.viewModel.triggerHapticRelease() }
             onStickMoved = { sx, sy -> if (isLeft) a.viewModel.onLeftStick(sx, sy) else a.viewModel.onRightStick(sx, sy) }
+            onVisualChanged = { nx, ny -> a.gamepadLayout.mirrorJoystickVisual(this, nx, ny) }
             doubleClickEnable = true
         }
         entry.isTouchpad -> {
@@ -1022,7 +1024,7 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
         val masked = event.action and android.view.MotionEvent.ACTION_MASK
         when (masked) {
             android.view.MotionEvent.ACTION_DOWN -> {
-                v.isPressed = true
+                v.setControlPressed(true)
                 if (pos.swipeTrigger) {
                     swipeActive[pos.id] = true
                     doKeyDown()
@@ -1034,7 +1036,7 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                     } else {
                         autoHold.hold(pos.id, tokens) {
                             // 输出已被同键值的普通按键松开：只同步锁存状态，不重复上报。
-                            v.isPressed = false
+                            v.setControlPressed(false)
                         }
                         doKeyDown()
                     }
@@ -1054,12 +1056,12 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                         if (shouldPress && !wasActive) {
                             swipeActive[pos.id] = true
                             doKeyDown()
-                            v.isPressed = true
+                            v.setControlPressed(true)
                         } else if (!shouldPress && wasActive) {
                             swipeActive[pos.id] = false
                             doKeyUp()
                             autoHold.releaseOutputs(tokens)
-                            v.isPressed = false
+                            v.setControlPressed(false)
                         }
                     }
                     true
@@ -1068,7 +1070,7 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                 }
             }
             android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                v.isPressed = false
+                v.setControlPressed(false)
                 if (pos.swipeTrigger) {
                     swipeActive.remove(pos.id)?.let { wasActive ->
                         if (wasActive) {
@@ -1078,9 +1080,9 @@ internal fun MainActivity.setupKeyboardTouchHandler(view: View, keyCode: Int, po
                     }
                 } else if (pos.autoHold) {
                     if (autoHold.isHeld(pos.id)) {
-                        v.isPressed = true
+                        v.setControlPressed(true)
                     } else {
-                        v.isPressed = false
+                        v.setControlPressed(false)
                         autoHold.release(pos.id)
                     }
                 } else {
@@ -1185,6 +1187,9 @@ internal fun MainActivity.createStandardControlView(pos: ButtonPosition) {
                 this.idleOpacity = pos.idleOpacity
                 this.activeOpacity = pos.activeOpacity
                 this.prediction = pos.prediction
+                onVisualChanged = { fraction, active ->
+                    a.gamepadLayout.mirrorLinearTriggerVisual(this, fraction, active)
+                }
                 onValueChange = { value ->
                     if (baseId == "btnLT") {
                         viewModel.onLeftTrigger(value)
@@ -1225,6 +1230,7 @@ internal fun MainActivity.createStandardControlView(pos: ButtonPosition) {
             onStickClickDown = { a.viewModel.onButtonDown(clickBit); a.viewModel.triggerHapticPress() }
             onStickClickUp = { a.viewModel.onButtonUp(clickBit); a.viewModel.triggerHapticRelease() }
             onStickMoved = { sx, sy -> if (isLeft) a.viewModel.onLeftStick(sx, sy) else a.viewModel.onRightStick(sx, sy) }
+            onVisualChanged = { nx, ny -> a.gamepadLayout.mirrorJoystickVisual(this, nx, ny) }
             val joystickGyroActivate = pos.gyroActivate
             if (joystickGyroActivate) {
                 onGyroActivateDown = { a.viewModel.onGyroActivateButtonDown() }
@@ -1650,6 +1656,9 @@ internal fun MainActivity.recreateViewForButton(buttonId: String, pos: ButtonPos
             idleOpacity = pos.idleOpacity
             activeOpacity = pos.activeOpacity
             prediction = pos.prediction
+            onVisualChanged = { fraction, active ->
+                a.gamepadLayout.mirrorLinearTriggerVisual(this, fraction, active)
+            }
             onValueChange = { value ->
                 if (baseId == "btnLT") {
                     viewModel.onLeftTrigger(value)

@@ -33,6 +33,7 @@ import com.zyz4.gkme.view.PrecisionTouchpad
 import com.zyz4.gkme.view.ButtonEventHandler
 import com.zyz4.gkme.view.ButtonTracker
 import com.zyz4.gkme.view.AutoHoldTokens
+import com.zyz4.gkme.view.setControlPressed
 
 private val _mainHandler = Handler(Looper.getMainLooper())
 
@@ -638,9 +639,9 @@ internal fun MainActivity.setupTouchHandler(
         isDpad -> view.setOnTouchListener { v, e ->
             when (e.action) {
                 // onDpad 内部已经触发按下/松开振动，这里不能再调用一次，否则会重复振动。
-                MotionEvent.ACTION_DOWN -> { v.isPressed = true; v.performClick(); a.viewModel.onDpad(bit, true); true }
+                MotionEvent.ACTION_DOWN -> { v.setControlPressed(true); v.performClick(); a.viewModel.onDpad(bit, true); true }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.isPressed = false
+                    v.setControlPressed(false)
                     a.viewModel.onDpad(bit, false)
                     a.autoHoldController.releaseOutputs(listOf(AutoHoldTokens.bit(bit)))
                     true
@@ -663,7 +664,7 @@ internal fun MainActivity.setupTouchHandler(
                             latched = false
                             a.autoHoldController.release(viewId)
                             releasedOnDown = true
-                            v.isPressed = false
+                            v.setControlPressed(false)
                             a.viewModel.onButtonUp(bit)
                             a.viewModel.triggerHapticRelease()
                             analogFn(0)
@@ -671,12 +672,12 @@ internal fun MainActivity.setupTouchHandler(
                         } else {
                             releasedOnDown = false
                             latched = holdEnabled
-                            v.isPressed = true
+                            v.setControlPressed(true)
                             if (latched) {
                                 a.autoHoldController.hold(viewId, tokens) {
                                     // 同键值的普通控件已松开该输出：只同步锁存/行程，不重复上报。
                                     latched = false
-                                    v.isPressed = false
+                                    v.setControlPressed(false)
                                     analogFn(0)
                                 }
                             }
@@ -690,7 +691,7 @@ internal fun MainActivity.setupTouchHandler(
                         if (releasedOnDown) {
                             releasedOnDown = false
                         } else if (!latched) {
-                            v.isPressed = false
+                            v.setControlPressed(false)
                             a.viewModel.onButtonUp(bit)
                             a.viewModel.triggerHapticRelease()
                             analogFn(0)

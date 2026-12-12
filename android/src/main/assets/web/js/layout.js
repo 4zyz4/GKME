@@ -378,6 +378,8 @@ export class GamepadLayout {
     this._pinch = null;
     this._clarify = null;
     this.pressedBits = 0;
+    this.pressedKeys = new Set();
+    this.triggerValues = { left: 0, right: 0 };
     this.stickVisual = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
     this.controlActive = new Map();
     this.autoHoldState = new Map();
@@ -565,12 +567,72 @@ export class GamepadLayout {
     bits >>>= 0;
     if (bits === this.pressedBits) return;
     this.pressedBits = bits;
+    // Bit-only trigger presses (custom button / macro mapped to LT/RT) still slide
+    // the shared linear-trigger visual to full travel.
+    this._applyTriggerStateVisuals();
+    this.render();
+  }
+
+  // Keyboard usages currently down (mirrors the host's combined key set). Lets
+  // duplicate on-screen keys and custom buttons mapped to a key highlight together.
+  setPressedKeys(keys) {
+    const next = keys instanceof Set ? keys : new Set(keys || []);
+    if (this.pressedKeys && this.pressedKeys.size === next.size &&
+        [...next].every((code) => this.pressedKeys.has(code))) {
+      return;
+    }
+    this.pressedKeys = next;
     this.render();
   }
 
   setStickVisual(axis, x, y) {
     this.stickVisual[axis] = { x, y };
     this.render();
+  }
+
+  // Combined stick output (phone touch + physical pad + macro + gyro), 16-bit units.
+  // Writing it here keeps every copy of a stick on the same position regardless of
+  // which source (on-screen touch, gyro, physical controller or macro) drives it.
+  setStickValues(lx, ly, rx, ry) {
+    const v = this.stickVisual;
+    if (v.left.x === lx && v.left.y === ly && v.right.x === rx && v.right.y === ry) return;
+    this.stickVisual = { left: { x: lx, y: ly }, right: { x: rx, y: ry } };
+    this.render();
+  }
+
+  // Combined analog trigger levels (0..255) from every source; slides linear
+  // triggers that are not currently being dragged to the shared level.
+  setTriggerValues(left, right) {
+    if (this.triggerValues.left === left && this.triggerValues.right === right) return;
+    this.triggerValues = { left, right };
+    this._applyTriggerStateVisuals();
+    this.render();
+  }
+
+  _applyTriggerStateVisuals() {
+    const cell = this._layout.cell || 1;
+    for (const b of this.buttons) {
+      if (!b.isTrigger || !b.linearTriggerEnabled) continue;
+      const base = baseId(b.id);
+      const value = Math.max(0, Math.min(255,
+        base === "btnLT" ? this.triggerValues.left : this.triggerValues.right));
+      // A mapped digital press (custom button / macro) without an analog level still
+      // represents a fully pressed trigger.
+      const level = value <= 0 && (this.pressedBits & (base === "btnLT" ? BIT.LT : BIT.RT)) !== 0
+        ? 255 : value;
+      // A finger dragging this trigger owns its visual; the touch path mirrors it.
+      let dragging = false;
+      for (const info of this._pointers.values()) {
+        if (info.kind === "trigger" && info.b === b) { dragging = true; break; }
+      }
+      if (dragging) continue;
+      const travel = Math.max(1, (b.travelDistance || 10) * cell);
+      const magnitude = (level / 255) * travel;
+      b._triggerOffset =
+        b.slideDirection === "UP" || b.slideDirection === "LEFT" ? -magnitude : magnitude;
+      b._triggerValue = level;
+      b._triggerMirrorActive = level > 0;
+    }
   }
 
   serialize() {
@@ -1112,8 +1174,24 @@ export class GamepadLayout {
   _active(b) {
     if (this.controlActive.get(b.id)) return true;
     if (b._doubleClick) return true;
+    if (b._triggerMirrorActive) return true;
     const c = getControl(b.id);
     if (c && c.bit) return (this.pressedBits & c.bit) !== 0;
+    // Duplicate keyboard keys share the pressed usage set.
+    if (c && c.isKeyboard) return this.pressedKeys.has(c.keyCode);
+    // Custom / macro buttons light up while any of their outputs is held, so
+    // copies mapped to the same bit/key highlight together.
+    if (b.isCustom) {
+      for (const token of this._outputTokens(b)) {
+        if (token.startsWith("bit:") && (this.pressedBits & Number(token.slice(4))) !== 0) return true;
+        if (token.startsWith("key:") && this.pressedKeys.has(Number(token.slice(4)))) return true;
+      }
+    }
+    // Identical sticks share the per-axis visual offset, so they highlight together.
+    if (b.isJoystick) {
+      const vis = this.stickVisual[b.axis];
+      if (vis && (vis.x !== 0 || vis.y !== 0)) return true;
+    }
     return false;
   }
 
@@ -2193,7 +2271,7 @@ export class GamepadLayout {
 
     if (b.isMacro) {
       this._pointers.set(e.pointerId, { id: b.id, kind: "macro", b });
-      this.controlActive.set(b.id, true);
+      this._setMacroActive(b, true);
       this.cb.onMacroDown && this.cb.onMacroDown(b);
       this.render();
       return;
@@ -2247,6 +2325,8 @@ export class GamepadLayout {
         b._triggerDown = false;
         this.cb.onTrigger && this.cb.onTrigger(which, 0);
       }
+      b._triggerMirrorActive = true;
+      this._syncTriggerVisuals(b, b._triggerOffset || 0, b._triggerValue || 0, true);
       this._pointers.set(e.pointerId, {
         id: b.id, kind: "trigger", b, startX: px, startY: py, baseOffset,
         ema: {
@@ -2346,7 +2426,7 @@ export class GamepadLayout {
       return;
     }
     if (info.kind === "macro") {
-      this.controlActive.set(info.b.id, false);
+      this._setMacroActive(info.b, false);
       this.cb.onMacroUp && this.cb.onMacroUp(info.b, e.type === "pointercancel");
       this.render();
       return;
@@ -2411,6 +2491,8 @@ export class GamepadLayout {
       // LinearTriggerView ACTION_UP: reset travel + value, release the digital bit.
       b._triggerOffset = 0;
       b._triggerValue = 0;
+      b._triggerMirrorActive = false;
+      this._syncTriggerVisuals(b, 0, 0, false);
       this.cb.onTrigger && this.cb.onTrigger(b._which, 0);
       if (b._triggerDown) {
         this._releaseControl(b);
@@ -2520,6 +2602,8 @@ export class GamepadLayout {
         other._triggerOffset = 0;
         other._triggerValue = 0;
         other._triggerDown = false;
+        other._triggerMirrorActive = false;
+        this._syncTriggerVisuals(other, 0, 0, false);
         this.cb.onTrigger && this.cb.onTrigger(other._which, 0);
       }
       this._releaseControl(other);
@@ -2935,6 +3019,30 @@ export class GamepadLayout {
     store.lt = t;
   }
 
+  // Macro buttons bound to the same macro highlight together.
+  _setMacroActive(b, active) {
+    if (!b.macroId) {
+      this.controlActive.set(b.id, active);
+      return;
+    }
+    for (const other of this.buttons) {
+      if (other.isMacro && other.macroId === b.macroId) this.controlActive.set(other.id, active);
+    }
+  }
+
+  // Linear triggers driving the same axis (e.g. two LT buttons) share one travel
+  // position and active look, so pressing either one slides/highlights both.
+  _syncTriggerVisuals(b, offset, value, active) {
+    const base = baseId(b.id);
+    for (const other of this.buttons) {
+      if (other === b || !other.isTrigger || !other.linearTriggerEnabled) continue;
+      if (baseId(other.id) !== base) continue;
+      other._triggerOffset = offset;
+      other._triggerValue = value;
+      other._triggerMirrorActive = active;
+    }
+  }
+
   _updateTrigger(pointerId, px, py, e) {
     const info = this._pointers.get(pointerId);
     if (!info) return;
@@ -2959,6 +3067,8 @@ export class GamepadLayout {
     const value = normalized < 0.004 ? 0 : Math.round(normalized * 255);
     const prev = b._triggerValue || 0;
     b._triggerValue = value;
+    b._triggerMirrorActive = true;
+    this._syncTriggerVisuals(b, offset, value, true);
 
     // Publish the analog value first so the frame sent on a bit transition
     // already carries the matching analog level.

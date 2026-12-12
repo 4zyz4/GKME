@@ -568,8 +568,18 @@ internal class FloatingModeController(private val activity: MainActivity) {
         observerJob = activity.lifecycleScope.launch {
             launch {
                 activity.viewModel._gamepadState.collect { state ->
-                    activity.gamepadLayout._gamepadButtons = state.buttons
+                    activity.gamepadLayout.applyGamepadState(state)
                     activity.gamepadLayout.ctrlEntryBitMap = ctrlEntryBitMap
+                }
+            }
+            launch {
+                activity.viewModel.heldKeys.collect { keys ->
+                    activity.gamepadLayout._gamepadKeys = keys
+                }
+            }
+            launch {
+                activity.viewModel.stickOutput.collect { sticks ->
+                    activity.gamepadLayout._gamepadStickOutput = sticks
                 }
             }
             launch {

@@ -748,7 +748,26 @@ class App {
       this._applyPhysicalStickMouse();
       this._refreshGyroTouchActivation();
       this._updateGyro(dt);
-      this.layout.setPressedBits(this._recomputeEffective().buttons);
+      const eff = this._recomputeEffective();
+      this.layout.setPressedBits(eff.buttons);
+      // Keyboard highlights include modifier usages (they are tracked as a separate
+      // bitfield on the wire, not in the six-key scan-code list).
+      const pressedKeys = new Set(eff.keys);
+      for (let i = 0; i < 8; i++) {
+        if ((eff.modifiers >>> i) & 1) pressedKeys.add(0xe0 + i);
+      }
+      this.layout.setPressedKeys(pressedKeys);
+      // Mirror the combined host state (including gyro stick) onto the on-screen
+      // controls, so gyro / physical-controller / macro mappings stay in sync too.
+      const gyroOut = this._macroExclusive ? null : this._gyroOutput;
+      const gs = gyroOut && gyroOut.active ? gyroOut.stick : null;
+      this.layout.setStickValues(
+        clampS16(eff.leftStickX + (gs ? gs.lx : 0)),
+        clampS16(eff.leftStickY + (gs ? gs.ly : 0)),
+        clampS16(eff.rightStickX + (gs ? gs.rx : 0)),
+        clampS16(eff.rightStickY + (gs ? gs.ry : 0)),
+      );
+      this.layout.setTriggerValues(eff.leftTrigger, eff.rightTrigger);
       // Only repaints when input / visuals actually changed (see render()).
       this.layout.paint();
       this._raf = requestAnimationFrame(loop);

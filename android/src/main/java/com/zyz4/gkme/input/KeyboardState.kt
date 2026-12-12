@@ -80,6 +80,10 @@ internal class KeyboardState {
     @Synchronized
     fun snapshot(): KeyboardReport = report
 
+    /** Every held usage (modifiers included) minus temporarily blocked keys, for UI highlight. */
+    @Synchronized
+    fun heldKeys(): Set<Int> = owners.keys.filter { it !in blocked }.toSet()
+
     @Synchronized
     fun discardPendingReports() = pending.clear()
 

@@ -146,10 +146,16 @@ internal fun MainActivity.observeState() {
             }
             launch {
                 a.viewModel._gamepadState.collect { state ->
-                    a.gamepadLayout._gamepadButtons = state.buttons
+                    a.gamepadLayout.applyGamepadState(state)
                     a.gamepadLayout.ctrlEntryBitMap = com.zyz4.gkme.ctrlEntryBitMap
                     a.adaptiveTriggerHandler.onTriggerPositions(state.leftTrigger, state.rightTrigger)
                 }
+            }
+            launch {
+                a.viewModel.heldKeys.collect { keys -> a.gamepadLayout._gamepadKeys = keys }
+            }
+            launch {
+                a.viewModel.stickOutput.collect { sticks -> a.gamepadLayout._gamepadStickOutput = sticks }
             }
             launch {
                 a.viewModel.ledState.collect { led ->

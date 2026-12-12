@@ -30,6 +30,8 @@ class JoystickView @JvmOverloads constructor(
     var onStickClickDown: (() -> Unit)? = null
     var onStickClickUp: (() -> Unit)? = null
     var onStickReleased: (() -> Unit)? = null
+    // 摇杆帽视觉位置变化（归一化 -1..1），用于同步同轴的另一根摇杆。
+    var onVisualChanged: ((nx: Float, ny: Float) -> Unit)? = null
     var onGyroActivateDown: (() -> Unit)? = null
     var onGyroActivateUp: (() -> Unit)? = null
     var doubleClickEnable: Boolean = true
@@ -116,6 +118,34 @@ class JoystickView @JvmOverloads constructor(
         knobRadius = baseRadius * 0.32f
         knobX = effectiveCenterX
         knobY = effectiveCenterY
+    }
+
+    /** 同步同轴另一根摇杆的摇杆帽位置：只更新视觉，不上报输入。 */
+    fun mirrorVisual(nx: Float, ny: Float) {
+        val maxD = baseRadius - knobRadius
+        if (maxD <= 0f) return
+        knobX = effectiveCenterX + nx.coerceIn(-1f, 1f) * maxD
+        knobY = effectiveCenterY + ny.coerceIn(-1f, 1f) * maxD
+        invalidate()
+    }
+
+    /** 手指正按在本摇杆上（此时摇杆帽由触摸直接驱动，不再被输出状态覆盖）。 */
+    val isUserTouching: Boolean
+        get() = isTouching
+
+    /**
+     * 由统一摇杆输出（已含旋转映射）同步摇杆帽位置：先按 [axisRotation] 反旋转
+     * 回控件本地坐标，再更新视觉，不上报输入。
+     */
+    fun applyStickOutput(nx: Float, ny: Float) {
+        var lx = nx
+        var ly = ny
+        when (axisRotation % 360) {
+            90 -> { lx = -ny; ly = nx }
+            180 -> { lx = -nx; ly = -ny }
+            270 -> { lx = ny; ly = -nx }
+        }
+        mirrorVisual(lx, ly)
     }
 
     // 整个摇杆绘制都依赖旋转画布，拆成 withRotation 需要重排大段绘制代码，保持现状。
@@ -254,6 +284,7 @@ class JoystickView @JvmOverloads constructor(
                 knobX = effectiveCenterX
                 knobY = effectiveCenterY
                 invalidate()
+                onVisualChanged?.invoke(0f, 0f)
                 if (isDoubleClick) {
                     onStickClickUp?.invoke()
                 }
@@ -292,6 +323,12 @@ class JoystickView @JvmOverloads constructor(
         knobX = effectiveCenterX + cdx * scale
         knobY = effectiveCenterY + cdy * scale
         invalidate()
+        if (maxD > 0f) {
+            onVisualChanged?.invoke(
+                (knobX - effectiveCenterX) / maxD,
+                (knobY - effectiveCenterY) / maxD,
+            )
+        }
 
         if (maxD > 0f) emitStick(dx, dy, dist, afterCurve) else onStickMoved?.invoke(0, 0)
     }
@@ -328,6 +365,10 @@ class JoystickView @JvmOverloads constructor(
         knobX = effectiveCenterX + cvx * scale
         knobY = effectiveCenterY + cvy * scale
         invalidate()
+        onVisualChanged?.invoke(
+            (knobX - effectiveCenterX) / maxD,
+            (knobY - effectiveCenterY) / maxD,
+        )
 
         emitStick(vx, vy, speed, afterCurve)
     }
