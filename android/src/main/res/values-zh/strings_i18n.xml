@@ -470,9 +470,11 @@
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"虚拟手柄驱动框架"</string>
     <string name="i18n_about_project_usbip_desc" formatted="false">"电脑端虚拟 HID 设备桥接驱动"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"DualSense 触摸板识别算法参考"</string>
-    <string name="i18n_about_project_axixi_desc" formatted="false">"实体手柄 USB 驱动来源"</string>
+    <string name="i18n_about_project_axixi_desc" formatted="false">"GKME-USB 驱动的早期来源（已大幅改写）"</string>
+    <string name="i18n_about_project_apexsense_desc" formatted="false">"Flydigi APEX 6 音圈与扳机协议参考"</string>
+    <string name="i18n_about_project_openflydigi_desc" formatted="false">"Flydigi GPA6 协议文档参考"</string>
     <string name="i18n_about_project_vplus_desc" formatted="false">"DS 蓝牙驱动来源"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"实体手柄输入与 HID 访问"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"实体手柄输入与 HID 访问；Steam Triton / SInput 协议参考"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"依赖注入框架"</string>
     <string name="i18n_about_project_shizuku_desc" formatted="false">"本机 / 被控端虚拟手柄创建授权"</string>
     <string name="i18n_about_project_bouncycastle_desc" formatted="false">"网页手柄 HTTPS 的运行时自签名证书"</string>
@@ -641,7 +643,7 @@
     <string name="i18n_up_00d5a2" formatted="false">"向上"</string>
     <string name="i18n_up_3f99c7" formatted="false">"上方向"</string>
     <string name="i18n_usb_device_access_is_blocked_by_system_p" formatted="false">"USB 设备被系统策略禁止访问"</string>
-    <string name="i18n_usb_driver_axixi" formatted="false">"USB驱动·阿西西"</string>
+    <string name="i18n_usb_driver_gkme_usb" formatted="false">"GKME-USB"</string>
     <string name="i18n_use_controller_led_color" formatted="false">"使用控制LED颜色"</string>
     <string name="i18n_used_to_activate_the_gyro" formatted="false">"用于激活陀螺仪"</string>
     <string name="i18n_used_to_activate_the_gyro_hint" formatted="false">"开启后，当「陀螺仪激活方式」为按住按钮时，按住此控件即可启用体感。"</string>

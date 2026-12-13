@@ -460,9 +460,11 @@
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"Virtual gamepad driver framework"</string>
     <string name="i18n_about_project_usbip_desc" formatted="false">"PC-side virtual HID device bridging driver"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"Reference for the DualSense touchpad recognition algorithm"</string>
-    <string name="i18n_about_project_axixi_desc" formatted="false">"Source of the physical gamepad USB driver"</string>
+    <string name="i18n_about_project_axixi_desc" formatted="false">"Early origin of the GKME-USB driver (heavily rewritten)"</string>
+    <string name="i18n_about_project_apexsense_desc" formatted="false">"Flydigi APEX 6 haptics and trigger protocol reference"</string>
+    <string name="i18n_about_project_openflydigi_desc" formatted="false">"Flydigi GPA6 protocol documentation reference"</string>
     <string name="i18n_about_project_vplus_desc" formatted="false">"Source of the DS Bluetooth driver"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"Physical gamepad input and HID access"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"Physical gamepad input and HID access; Steam Triton / SInput protocol reference"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"Dependency injection framework"</string>
     <string name="i18n_about_project_shizuku_desc" formatted="false">"Authorization for creating virtual gamepads in local / controlled modes"</string>
     <string name="i18n_about_project_bouncycastle_desc" formatted="false">"Runtime self-signed certificate for the web gamepad's HTTPS"</string>
@@ -631,7 +633,7 @@
     <string name="i18n_up_00d5a2" formatted="false">"Up"</string>
     <string name="i18n_up_3f99c7" formatted="false">"Up"</string>
     <string name="i18n_usb_device_access_is_blocked_by_system_p" formatted="false">"USB device access is blocked by system policy"</string>
-    <string name="i18n_usb_driver_axixi" formatted="false">"USB driver (Axixi)"</string>
+    <string name="i18n_usb_driver_gkme_usb" formatted="false">"GKME-USB"</string>
     <string name="i18n_use_controller_led_color" formatted="false">"Use controller LED color"</string>
     <string name="i18n_used_to_activate_the_gyro" formatted="false">"Used to activate the gyro"</string>
     <string name="i18n_used_to_activate_the_gyro_hint" formatted="false">"When enabled, holding this control enables motion while gyro activation is set to \"hold a button\"."</string>

@@ -457,9 +457,11 @@
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"Фреймворк драйвера виртуального геймпада"</string>
     <string name="i18n_about_project_usbip_desc" formatted="false">"Мост-драйвер виртуального HID-устройства для ПК"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"Референс алгоритма распознавания тачпада DualSense"</string>
-    <string name="i18n_about_project_axixi_desc" formatted="false">"Источник USB-драйвера физического геймпада"</string>
+    <string name="i18n_about_project_axixi_desc" formatted="false">"Ранний источник драйвера GKME-USB (сильно переработан)"</string>
+    <string name="i18n_about_project_apexsense_desc" formatted="false">"Референс протокола звуковых катушек и триггеров Flydigi APEX 6"</string>
+    <string name="i18n_about_project_openflydigi_desc" formatted="false">"Референс документации протокола Flydigi GPA6"</string>
     <string name="i18n_about_project_vplus_desc" formatted="false">"Источник Bluetooth-драйвера DS"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"Ввод с физического геймпада и доступ к HID"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"Ввод с физического геймпада и доступ к HID; референс протоколов Steam Triton / SInput"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"Фреймворк внедрения зависимостей"</string>
     <string name="i18n_about_project_shizuku_desc" formatted="false">"Авторизация создания виртуального геймпада в локальном / управляемом режиме"</string>
     <string name="i18n_about_project_bouncycastle_desc" formatted="false">"Самоподписанный сертификат для HTTPS веб-геймпада"</string>
@@ -628,7 +630,7 @@
     <string name="i18n_up_00d5a2" formatted="false">"Вверх"</string>
     <string name="i18n_up_3f99c7" formatted="false">"Вверх"</string>
     <string name="i18n_usb_device_access_is_blocked_by_system_p" formatted="false">"Доступ к USB-устройству блокируется системной политикой"</string>
-    <string name="i18n_usb_driver_axixi" formatted="false">"Драйвер USB (Axixi)"</string>
+    <string name="i18n_usb_driver_gkme_usb" formatted="false">"GKME-USB"</string>
     <string name="i18n_use_controller_led_color" formatted="false">"Использовать цвет LED контроллера"</string>
     <string name="i18n_used_to_activate_the_gyro" formatted="false">"Используется для активации гироскопа"</string>
     <string name="i18n_used_to_activate_the_gyro_hint" formatted="false">"Если включено, удержание этого элемента включает движение, когда активация гироскопа задана как «удержание кнопки»."</string>

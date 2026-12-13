@@ -50,6 +50,16 @@ private val referencedProjects = listOf(
         "https://github.com/Axixi2233/moonlight-android",
     ),
     AboutProject(
+        "ApexSenseBridge",
+        R.string.i18n_about_project_apexsense_desc,
+        "https://github.com/ReynArts/ApexSenseBridge",
+    ),
+    AboutProject(
+        "openflydigi",
+        R.string.i18n_about_project_openflydigi_desc,
+        "https://github.com/mkaliaha/openflydigi",
+    ),
+    AboutProject(
         "qiin2333/moonlight-vplus",
         R.string.i18n_about_project_vplus_desc,
         "https://github.com/qiin2333/moonlight-vplus",

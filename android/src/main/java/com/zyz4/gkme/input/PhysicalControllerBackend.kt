@@ -38,7 +38,7 @@ data class ControllerInfo(
 )
 
 /**
- * Common surface shared by the SDL3 and Axixi2233 USB physical-controller backends.
+ * Common surface shared by the SDL3 and GKME-USB physical-controller backends.
  * [PhysicalControllerHandler] delegates to whichever backend is selected in settings.
  */
 interface PhysicalControllerBackend {

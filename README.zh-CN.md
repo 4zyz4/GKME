@@ -79,7 +79,7 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 | **组合键时序** | 映射组合键支持同时按下（默认）、分帧按下或 1–100 ms 自定义按下间隔，让 Ctrl+C 等组合键更稳定 |
 | **体感操控** | 支持手机/外接手柄的陀螺仪与加速度计，可映射为鼠标/摇杆/手柄输入，支持死区/反死区与加速度计转向 |
 | **灵敏度曲线** | 陀螺仪/加速度计转摇杆与陀螺仪转鼠标共用灵敏度曲线，支持多点编辑与全屏放大编辑 |
-| **外接手柄转发** | OTG 或蓝牙接入实体手柄（基于 SDL3 + HIDAPI），支持多手柄同时接入，全部按键均可自定义映射，与触屏操作一起转发 |
+| **外接手柄转发** | OTG 或蓝牙接入实体手柄（SDL3 + HIDAPI，另有自研 GKME-USB 驱动），支持多手柄同时接入，全部按键均可自定义映射，与触屏操作一起转发 |
 | **息屏模式** | 进入息屏模式后屏幕关闭，服务继续运行以省电 |
 
 ### 🎨 自定义与外观
@@ -167,6 +167,7 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 
 - 支持 Xbox 360 / Xbox One / PlayStation (DS4/DS5) / Nintendo Switch Pro 等主流手柄
 - 基于 SDL3 + HIDAPI，支持多手柄同时接入，可查看驱动、震动、体感、触摸板、扳机能力并重新检测
+- 自研 GKME-USB 驱动可在 OTG 下接管 Flydigi APEX 6 Pro（音圈马达 + 自适应扳机渲染）、SInput（双频段震动与触摸板）与 Steam Controller 2026（Triton 8 kHz mu-law PCM 音圈）
 - 支持 DualSense 自适应扳机透传、手柄 LED/玩家灯透传，以及手柄扬声器音频与音圈马达震动
 - 实体手柄全部按键均可自定义映射
 - 支持自定义振动反馈：强震动和弱震动可自由映射到手机马达或手柄马达，并可交换左右马达
@@ -261,7 +262,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**HIDMaestro**](https://github.com/hifihedgehog/HIDMaestro) | 虚拟手柄驱动框架 |
 | [**usbip-win2**](https://github.com/vadimgrn/usbip-win2) | 电脑端虚拟 HID 设备桥接驱动 |
 | [**Moonlight**](https://github.com/moonlight-stream/moonlight-android) | DualSense 触摸板识别算法参考 |
-| [**Axixi2233/moonlight-android**](https://github.com/Axixi2233/moonlight-android) | 实体手柄 USB 驱动来源 |
+| [**Axixi2233/moonlight-android**](https://github.com/Axixi2233/moonlight-android) | GKME-USB 驱动的早期来源（已大幅改写） |
+| [**ApexSenseBridge**](https://github.com/ReynArts/ApexSenseBridge) | Flydigi APEX 6 GPA6 音圈与扳机协议参考 |
+| [**openflydigi**](https://github.com/mkaliaha/openflydigi) | Flydigi GPA6 协议文档参考 |
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | DS 蓝牙驱动来源 |
 | [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP 协议兼容性参考 |
 
@@ -269,7 +272,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 | 库 | 用途 |
 |----|------|
-| [SDL3 / HIDAPI](https://libsdl.org/) | 实体手柄输入与 HID 访问 |
+| [SDL3 / HIDAPI](https://libsdl.org/) | 实体手柄输入与 HID 访问；Steam Controller（Triton）与 SInput 的 HID 协议参考 |
 | [Dagger Hilt](https://dagger.dev/hilt/) | 依赖注入框架 |
 | [Shizuku](https://shizuku.rikka.app/) | 本机模式 / 被控端模式的虚拟手柄创建授权 |
 | [BouncyCastle](https://www.bouncycastle.org/) | 网页手柄 HTTPS 的运行时自签名证书 |

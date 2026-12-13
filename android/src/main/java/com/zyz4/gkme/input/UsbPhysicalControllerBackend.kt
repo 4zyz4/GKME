@@ -30,7 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Physical-controller backend built on the ported "Axixi2233的USB驱动".
+ * Physical-controller backend built on GKME-USB, this project's own USB HID driver
+ * (originally forked from Axixi2233's driver and since heavily rewritten).
  *
  * It binds to [UsbDriverService], decodes raw USB HID reports for DualSense /
  * DualShock 4 / Xbox / Switch Pro controllers, and exposes the same state surface

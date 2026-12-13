@@ -1,8 +1,10 @@
 # USB 手柄驱动（input/usb）
 
-> 覆盖 `android/src/main/java/com/zyz4/gkme/input/usb/*.java`（19 个文件）。
+> 覆盖 `android/src/main/java/com/zyz4/gkme/input/usb/*`（27 个文件，Java + Kotlin）。
 >
-> 这一层是从 “Axixi2233 的 USB 驱动” 移植而来的手写 USB HID 驱动（`LimeLog` TAG = `Axixi2233Usb`），
+> 这一层是 **GKME-USB**：本项目维护的手写 USB HID 驱动（`LimeLog` TAG = `GkmeUsb`）。
+> 它早期 fork 自 Axixi2233 的 USB 驱动，此后经过大量改写（新增 DualSense/APEX/SInput/Triton 通路），
+> 已不再是原来的驱动，因此更名 GKME-USB。
 > 按钮位布局对齐 Sunshine/Limelight。它是物理手柄接入栈之一（另有 SDL3 / InputManager / DualSense 蓝牙，见 [input.md](input.md)）。
 > Kotlin 侧对应 `input/UsbPhysicalControllerBackend.kt`。
 
@@ -20,7 +22,10 @@ AbstractController                      (抽象基类)
 │   └── Dualshock4Controller            (PS4 DS4)
 ├── Xbox360WirelessDongle               (直接继承 AbstractController，仅发 LED)
 ├── ProConController                    (Switch Pro，0x057e:0x2009)
-└── ProCon2Controller                   (Switch 2 Pro，0x057e:0x2069)
+├── ProCon2Controller                   (Switch 2 Pro，0x057e:0x2069)
+├── Apex6Controller                     (Flydigi APEX 6 / 6 Pro，0x37d7:0x2502)
+├── SInputController                    (SInput / HOJA，0x2e8a:*、0x38d2:0x1014)
+└── SteamTritonController               (Steam Controller 2026，0x28de:0x1302/0x1304/0x1305)
 
 辅助/契约类：
 ControllerPacket (按钮位常量)   GkmeBridge (类型/能力/动作常量)
@@ -35,6 +40,8 @@ HapticNative  LimeLog
   `false`，让内核 xpad 保留设备。
 - `Dualshock4Controller` 继承 `AbstractDualSenseController`，复用触摸板手指跟踪框架，但 DS4 无音频触觉端点，
   `hasAdvancedAudioHapticsSupport()` 恒为 false。
+- `Apex6Controller`、`SInputController`、`SteamTritonController` 的协议与音圈细节见
+  [haptic.md](haptic.md) §5.2–5.4。
 
 ---
 
@@ -66,7 +73,7 @@ sequenceDiagram
 4. **权限**：无权限则 `requestPermission`；Android S+ 用 `FLAG_MUTABLE`；Android 14+ 用 `setPackage(...)`
    的显式 intent；捕获 Samsung Knox 的 `SecurityException`。
 5. **打开并分派**：固定优先级
-   `XboxOne → Xbox360 → Xbox360WirelessDongle → ProCon2 → ProCon → DualSense → Dualshock4`。
+   `XboxOne → APEX6 → SInput → SteamTriton → Xbox360 → Xbox360WirelessDongle → ProCon2 → ProCon → DualSense → Dualshock4`。
 6. `controller.start()` 成功则加入 `controllers`；失败则关闭连接。
 
 `canClaimDevice` 判据：
@@ -80,6 +87,9 @@ sequenceDiagram
 | DualSense | `0x054C`, `0x1532` | `0x0CE6`, `0x0DF2`, `0x100b`, `0x100c`, `0x0CF2` | interfaceCount≥1 |
 | Switch Pro | `0x057e` | `0x2009` | 精确匹配 |
 | Switch2 Pro | `0x057e` | `0x2069` | 精确匹配 |
+| APEX 6 / 6 Pro | `0x37D7` | `0x2502` | interfaceCount≥1 |
+| SInput (HOJA) | `0x2E8A`, `0x38D2` | `0x10C6`, `0x10DF`, `0x10DD`, `0x10E0`, `0x10E5`, `0x1014` | interfaceCount≥1 |
+| Steam Controller 2026 | `0x28DE` | `0x1302`, `0x1304`, `0x1305` | interfaceCount≥1 |
 
 ### 2.2 读取与解析骨架
 

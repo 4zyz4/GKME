@@ -1,6 +1,6 @@
 package com.zyz4.gkme.input.usb;
 
-/** Controller type/capability/motion constants used by the Axixi2233 USB driver. */
+/** Controller type/capability/motion constants used by the GKME-USB driver. */
 public class GkmeBridge {
     public static final byte LI_TOUCH_EVENT_HOVER = 0x00;
     public static final byte LI_TOUCH_EVENT_DOWN = 0x01;

@@ -422,6 +422,8 @@ export const PAGES = {
         { name: "usbip-win2", descriptionKey: "about.project.usbip", url: "https://github.com/vadimgrn/usbip-win2" },
         { name: "Moonlight", descriptionKey: "about.project.moonlight", url: "https://github.com/moonlight-stream/moonlight-android" },
         { name: "Axixi2233/moonlight-android", descriptionKey: "about.project.axixi", url: "https://github.com/Axixi2233/moonlight-android" },
+        { name: "ApexSenseBridge", descriptionKey: "about.project.apexsense", url: "https://github.com/ReynArts/ApexSenseBridge" },
+        { name: "openflydigi", descriptionKey: "about.project.openflydigi", url: "https://github.com/mkaliaha/openflydigi" },
         { name: "qiin2333/moonlight-vplus", descriptionKey: "about.project.vplus", url: "https://github.com/qiin2333/moonlight-vplus" },
       ])
     );

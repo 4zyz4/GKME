@@ -79,7 +79,7 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | **Chord timing** | Mapped combinations can be sent simultaneously (default), frame by frame, or with a custom 1–100 ms press interval, making shortcuts such as Ctrl+C more reliable |
 | **Motion control** | Uses the gyroscope and accelerometer of the phone or an external gamepad, mappable to mouse/stick/gamepad input, with deadzone/anti-deadzone and accelerometer steering |
 | **Sensitivity curves** | The gyro/accelerometer-to-stick and gyro-to-mouse curves share the same sensitivity curve, with multi-point and full-screen magnified editing |
-| **External gamepad forwarding** | Connect physical gamepads via OTG or Bluetooth (based on SDL3 + HIDAPI), with multiple gamepads supported at once; every button can be remapped and forwarded together with touch input |
+| **External gamepad forwarding** | Connect physical gamepads via OTG or Bluetooth (SDL3 + HIDAPI, plus the in-house GKME-USB driver), with multiple gamepads supported at once; every button can be remapped and forwarded together with touch input |
 | **Screen-off mode** | Turns the screen off while the service keeps running to save power |
 
 ### 🎨 Customization & Appearance
@@ -167,6 +167,7 @@ Connect an Android-compatible gamepad to the phone via an OTG cable or Bluetooth
 
 - Supports mainstream gamepads such as Xbox 360 / Xbox One / PlayStation (DS4/DS5) / Nintendo Switch Pro
 - Based on SDL3 + HIDAPI, with multiple gamepads supported at once; view driver, rumble, motion, touchpad, and trigger capabilities and re-detect at any time
+- The in-house GKME-USB driver takes over Flydigi APEX 6 Pro (voice-coil haptics + adaptive-trigger rendering), SInput (dual-band rumble and touchpads) and Steam Controller 2026 (Triton 8 kHz mu-law PCM haptics) over USB
 - Supports DualSense adaptive trigger passthrough, gamepad LED/player indicator passthrough, and gamepad speaker audio with voice coil actuator haptics
 - Every button on physical gamepads can be remapped
 - Customizable vibration feedback: strong and weak vibration can be freely mapped to the phone or gamepad motors, with left/right motor swapping
@@ -261,7 +262,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**HIDMaestro**](https://github.com/hifihedgehog/HIDMaestro) | Virtual gamepad driver framework |
 | [**usbip-win2**](https://github.com/vadimgrn/usbip-win2) | PC-side virtual HID device bridging driver |
 | [**Moonlight**](https://github.com/moonlight-stream/moonlight-android) | Reference for DualSense touchpad recognition algorithm |
-| [**Axixi2233/moonlight-android**](https://github.com/Axixi2233/moonlight-android) | Source of physical gamepad USB driver |
+| [**Axixi2233/moonlight-android**](https://github.com/Axixi2233/moonlight-android) | Early origin of the GKME-USB driver (since heavily rewritten) |
+| [**ApexSenseBridge**](https://github.com/ReynArts/ApexSenseBridge) | Flydigi APEX 6 GPA6 haptics and trigger protocol reference |
+| [**openflydigi**](https://github.com/mkaliaha/openflydigi) | Flydigi GPA6 protocol documentation reference |
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | Source of DS Bluetooth driver |
 | [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP protocol compatibility reference |
 
@@ -269,7 +272,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 | Library | Purpose |
 |---------|---------|
-| [SDL3 / HIDAPI](https://libsdl.org/) | Physical gamepad input and HID access |
+| [SDL3 / HIDAPI](https://libsdl.org/) | Physical gamepad input and HID access; Steam Controller (Triton) and SInput HID protocol reference |
 | [Dagger Hilt](https://dagger.dev/hilt/) | Dependency injection framework |
 | [Shizuku](https://shizuku.rikka.app/) | Authorization for creating virtual gamepads in local / controlled device modes |
 | [BouncyCastle](https://www.bouncycastle.org/) | Runtime self-signed certificate for the web gamepad's HTTPS |

@@ -48,7 +48,7 @@ flowchart LR
 
 - **状态容器**：`model/GamepadState.kt`。
 - **触屏路径**：`view/GamepadLayout` → `GkViewModel.on*` → `_gamepadState`。
-- **物理手柄路径**：`PhysicalControllerHandler` facade，四选一 backend（SDL3 / Axixi2233 USB / InputManager / DualSense 蓝牙），默认 `AUTO`。Activity 失焦时由 `EvdevInputSource`（Shizuku + evdev）接管输入，见 §4.6。
+- **物理手柄路径**：`PhysicalControllerHandler` facade，四选一 backend（SDL3 / GKME-USB / InputManager / DualSense 蓝牙），默认 `AUTO`。Activity 失焦时由 `EvdevInputSource`（Shizuku + evdev）接管输入，见 §4.6。
 - **体感路径**：`SensorHandler`（手机）+ `AccelSteeringMapper`（加速度计转向）+ `SensitivityCurve`。
 - **反馈路径**：`AdaptiveTriggerHandler` 解析 PC 自适应扳机并路由到各执行器。
 - **去回环**：`VirtualGamepad` 排除 GKME 自建的虚拟手柄。
@@ -172,7 +172,7 @@ protobuf `GamepadInput`。要点：
 
 ### 4.1 PhysicalControllerBackend（接口）
 
-`input/PhysicalControllerBackend.kt`。SDL3、Axixi2233 USB、InputManager 与 DualSense 蓝牙四个 backend 的公共契约。
+`input/PhysicalControllerBackend.kt`。SDL3、GKME-USB、InputManager 与 DualSense 蓝牙四个 backend 的公共契约。
 
 - `data class ControllerInfo(id, name, motorCount, hasTriggerRumble, hasAdaptiveTrigger, hasGyro,
   hasAnalogTrigger, hasTouchpad, supportedButtons)`。
@@ -189,7 +189,7 @@ protobuf `GamepadInput`。要点：
 `input/PhysicalControllerHandler.kt`。按用户设置选择/切换 backend，透明 fallback，并把 backend Flows
 镜像成自己的 Flows，保证切换时收集者不失效。
 
-- `driver`（`ControllerDriver`：`AUTO` / `SDL3` / `AXIXI2233_USB` / `INPUT_MANAGER` / `DUALSENSE_BLUETOOTH`）+ `fallbackToSdl`。
+- `driver`（`ControllerDriver`：`AUTO` / `SDL3` / `GKME_USB` / `INPUT_MANAGER` / `DUALSENSE_BLUETOOTH`）+ `fallbackToSdl`。
 - `AUTO`（默认）按当前接入设备解析具体 backend：USB 驱动 → DualSense 蓝牙 → InputManager → SDL3 兜底；
   若手柄带背键（`supportedButtons & PADDLE_MASK`），SDL3 与 InputManager 顺序对调，因为只有 SDL3 上报背键。
   背键能力通过一次临时 SDL3 会话读取（`probeSdlPaddles`，结果按设备集合缓存），USB/蓝牙 DualSense 检查都是轻量的系统查询。
@@ -232,7 +232,7 @@ protobuf `GamepadInput`。要点：
 
 ### 4.4 UsbPhysicalControllerBackend
 
-`input/UsbPhysicalControllerBackend.kt`（约 770 行）。Axixi2233 USB 驱动后端。
+`input/UsbPhysicalControllerBackend.kt`（约 770 行）。GKME-USB 驱动后端。
 
 - 实现 `UsbDriverListener`，bind `UsbDriverService`；收到 `deviceAdded/Removed`、
   `reportControllerState/Motion/TouchpadEvent`。
@@ -309,7 +309,7 @@ flowchart LR
 - **权限**：用户服务以 shell（uid 2000）运行，`Groups` 含 `1004(input)`，与
   `adb shell getevent` 相同；App 进程本身无权读 evdev。
 - **不抢焦点**：evdev 支持多读者，系统 InputFlinger 仍然把同一份事件投递给前台游戏。
-- **接管范围**：`INPUT_MANAGER`、`DUALSENSE_BLUETOOTH` 总是启用；`AXIXI2233_USB` 仅在
+- **接管范围**：`INPUT_MANAGER`、`DUALSENSE_BLUETOOTH` 总是启用；`GKME_USB` 仅在
   驱动没有拿到设备（USB 权限被拒/驱动异常）时兜底——驱动成功 claim 时会 detach 内核
   HID，evdev 节点本身也会消失；`SDL3` P1 暂不接管（`ControllerInfo.id` 是 SDL instance
   id，HIDAPI 的 USB 路径已由轮询推送覆盖）。

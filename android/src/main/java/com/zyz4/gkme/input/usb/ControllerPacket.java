@@ -1,6 +1,6 @@
 package com.zyz4.gkme.input.usb;
 
-/** Button flags used by the Axixi2233 USB driver, matching the Sunshine/Limelight layout. */
+/** Button flags used by the GKME-USB driver, matching the Sunshine/Limelight layout. */
 public class ControllerPacket {
     public static final int A_FLAG = 0x1000;
     public static final int B_FLAG = 0x2000;

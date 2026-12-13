@@ -37,7 +37,8 @@ enum class DisplayMode { XBOX, PLAYSTATION, SWITCH }
 /** Which low-level stack drives the physical gamepads. */
 enum class ControllerDriver(@StringRes val displayNameRes: Int) {
     SDL3(R.string.i18n_sdl3),
-    AXIXI2233_USB(R.string.i18n_usb_driver_axixi),
+    /** 本项目维护的 USB 驱动（早期源自 Axixi2233，已大幅改写，现名 GKME-USB）。 */
+    GKME_USB(R.string.i18n_usb_driver_gkme_usb),
     /** 直接使用 Android 系统 InputManager 读取手柄，VibratorManager 驱动震动。 */
     INPUT_MANAGER(R.string.i18n_input_manager),
     /** 仅处理系统蓝牙连接的 PS5 DualSense：InputManager 读取输入，隐藏 HID Host 直写震动/扳机/LED。 */
@@ -45,7 +46,7 @@ enum class ControllerDriver(@StringRes val displayNameRes: Int) {
 
     /**
      * 按当前接入设备的实际能力自动选择驱动：
-     * USB 驱动 → DualSense 蓝牙 → InputManager → SDL3 兜底。
+     * GKME-USB → DualSense 蓝牙 → InputManager → SDL3 兜底。
      * 手柄带背键时，SDL3 与 InputManager 的顺序对调（只有 SDL3 能上报背键）。
      *
      * 注意：持久化按 ordinal 写入，因此 已有条目的位置必须保持，避免旧存档被重新解释。

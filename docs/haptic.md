@@ -356,7 +356,7 @@ APEX 6 Pro 的四个音圈（左右握把 + 左右扳机）走厂商 HID 集合�
   （SDL `SDL_hidapi_flydigi.c` 的布局：摇杆、扳机、M1–M4、LM/RM、陀螺仪、加速度计），
   同时发送 `0x1C` acquire（15 s 心跳）、`0x01` info、`0x10` status。
 - 因为设备先被 USB 后端拿走，SDL 的 HIDAPI 不会占用厂商集合；`AUTO` 选驱会优先命中
-  `AXIXI2233_USB`（`isUsbDriverCompatible` 已加入 APEX）。
+  `GKME_USB`（`isUsbDriverCompatible` 已加入 APEX）。
 - **PC 音频**沿用 `AudioPlaybackService` 的 4ch/48k 帧：ch2/ch3 取出后经 4 阶 Butterworth 低通
   （`ButterworthDecimator`）降到 1 kHz，再按 8 样本/8 ms 打包成 `0x57` 实时报文。
 - **游戏 rumble** 在无 PCM 时用 65 Hz（左）/150 Hz（右）载波补齐；有 PCM 时以 PCM 为准。
@@ -368,14 +368,13 @@ APEX 6 Pro 的四个音圈（左右握把 + 左右扳机）走厂商 HID 集合�
 
 **限制（必须真机复核）**：
 
-- 只有驱动为 `AUTO` 或 `AXIXI2233_USB` 时才走这条路；强制选 SDL3 会退回 SDL 的 Flydigi 驱动，
+- 只有驱动为 `AUTO` 或 `GKME_USB` 时才走这条路；强制选 SDL3 会退回 SDL 的 Flydigi 驱动，
   音圈流不工作（输入仍可用）。
 - 目前只实现 1 kHz；ApexSenseBridge 的 2 kHz 模式（每 8 ms 两个 8 样本报文）尚未接入。
   设备自带的 1 kHz 测试音会被 400 Hz 低通衰减，验证请用 200–400 Hz 或直接播放游戏 PCM。
 - 扳机效果是“按语义近似”的振动渲染，不是 PadForge/ApexSenseBridge 的完整波形合成；左右扳机在
   固件里共用一路信号，两个不同效果会混合。
-- Steam Controller 2026（Triton）与 SInput 手柄的音圈协议本身可移植，但 GKME 当前的 SDL AAR
-  没有对应的设备识别/传输路径，暂未接入；DualSense 与 Switch 已有通路不变。
+- Steam Controller 2026（Triton）与 SInput 已由 GKME-USB 接管，见 §5.2–5.4；DualSense 与 Switch 通路不变。
 - 协议事实与节奏来自 ApexSenseBridge（MIT）与 openflydigi（MIT/CC0）；未使用 PadForge
   （CC BY-NC-SA 4.0）的代码。JVM 单测里有一条按 PadForge `Apex6Command`/`Apex6Stream`
   布局生成的 golden 报文，用来交叉确认帧头、长度、采样编码与校验和。

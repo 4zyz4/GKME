@@ -4,7 +4,7 @@ import android.util.Log;
 
 /** Minimal logging shim so the ported driver code keeps its original call sites. */
 public final class LimeLog {
-    private static final String TAG = "Axixi2233Usb";
+    private static final String TAG = "GkmeUsb";
 
     private LimeLog() {
     }

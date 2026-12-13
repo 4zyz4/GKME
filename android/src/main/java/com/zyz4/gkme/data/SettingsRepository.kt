@@ -291,7 +291,7 @@ class SettingsRepository @Inject constructor(
                 null -> ControllerDriver.AUTO
                 // 旧默认值：迁移到新的 AUTO 默认项。
                 ControllerDriver.SDL3.ordinal -> ControllerDriver.AUTO
-                ControllerDriver.AXIXI2233_USB.ordinal -> ControllerDriver.AXIXI2233_USB
+                ControllerDriver.GKME_USB.ordinal -> ControllerDriver.GKME_USB
                 ControllerDriver.INPUT_MANAGER.ordinal -> ControllerDriver.INPUT_MANAGER
                 ControllerDriver.DUALSENSE_BLUETOOTH.ordinal -> ControllerDriver.DUALSENSE_BLUETOOTH
                 else -> ControllerDriver.AUTO

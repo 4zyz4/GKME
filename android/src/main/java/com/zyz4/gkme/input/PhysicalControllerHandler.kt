@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
 /**
  * Front-end for the physical gamepad stack.
  *
- * The user can pick between the built-in SDL3 backend and the "Axixi2233的USB驱动"
- * backend in the physical-controller settings. Switching tears the active backend
+ * The user can pick between the built-in SDL3 backend and the "GKME-USB" backend
+ * (this project's own USB HID driver) in the physical-controller settings. Switching tears the active backend
  * down and immediately brings the other one up, re-applying the stored settings so
  * the selected gamepad reconnects right away.
  */
@@ -211,7 +211,7 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
         val effectiveDriver = resolveEffectiveDriver()
         val newBackend: PhysicalControllerBackend = when (effectiveDriver) {
             ControllerDriver.SDL3 -> SdlPhysicalControllerBackend(context)
-            ControllerDriver.AXIXI2233_USB -> UsbPhysicalControllerBackend(context)
+            ControllerDriver.GKME_USB -> UsbPhysicalControllerBackend(context)
             ControllerDriver.INPUT_MANAGER -> InputManagerPhysicalControllerBackend(context)
             ControllerDriver.DUALSENSE_BLUETOOTH -> DualSenseBluetoothPhysicalControllerBackend(context)
             // AUTO is resolved above; the default keeps the exhaustive when well-formed.
@@ -246,7 +246,7 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
 
     /**
      * Automatic driver order:
-     * 1. Axixi2233 USB driver (when an attached USB device matches it);
+     * 1. GKME-USB driver (when an attached USB device matches it);
      * 2. Direct DualSense Bluetooth output (system-Bluetooth PS5 pad);
      * 3. InputManager for any other system gamepad;
      * 4. SDL3 as the final fallback (also covers HIDAPI-only pads).
@@ -255,7 +255,7 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
      * InputManager's extra compatibility is not worth losing them.
      */
     private fun resolveAutoDriver(): ControllerDriver {
-        if (isUsbDriverCompatible()) return ControllerDriver.AXIXI2233_USB
+        if (isUsbDriverCompatible()) return ControllerDriver.GKME_USB
         val gamepads = systemGamepads()
         if (gamepads.any { DirectDualSenseBluetoothManager.isDualSenseBluetooth(context, it) }) {
             return ControllerDriver.DUALSENSE_BLUETOOTH
@@ -334,7 +334,7 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
                     }
                     continue
                 }
-                if (driver != ControllerDriver.AXIXI2233_USB) continue
+                if (driver != ControllerDriver.GKME_USB) continue
                 val shouldFallback = hasSystemGamepad() && !isUsbDriverCompatible()
                 if (shouldFallback == fallbackToSdl) continue
                 fallbackToSdl = shouldFallback
@@ -428,7 +428,7 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
     private fun supportsBackgroundEvdev(): Boolean = when (_activeDriver.value) {
         // USB 驱动从 UsbDriverService 收事件，轮询状态由 backgroundSyncJob 推给 ViewModel；
         // 只有驱动没有拿到设备（USB 权限被拒/驱动异常）时才用 evdev 兜底。
-        ControllerDriver.AXIXI2233_USB ->
+        ControllerDriver.GKME_USB ->
             backend?.connectedControllers?.value?.getOrNull(inputControllerIndex) == null
         // SDL3 的 ControllerInfo.id 是 SDL instance id，且 HIDAPI 的 USB 路径后台可用；
         // P1 先不接管，避免背键/陀螺仪能力回退。
