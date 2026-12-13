@@ -29,6 +29,7 @@
 
 ## 目录
 
+- [应用截图](#应用截图)
 - [核心概念](#核心概念)
 - [功能特性](#功能特性)
 - [快速上手](#快速上手)
@@ -36,6 +37,24 @@
 - [系统要求](#系统要求)
 - [开源协议](#开源协议)
 - [鸣谢](#鸣谢)
+
+---
+
+## 应用截图
+
+<p align="center">
+  <img src="screenshots/gamepad-zh.png" alt="完整控制器布局的屏幕手柄" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="screenshots/connection-zh.png" alt="连接方式与工作模式" width="49%"/>
+  <img src="screenshots/layouts-zh.png" alt="带图形预览的布局预设" width="49%"/>
+</p>
+
+<p align="center">
+  <img src="screenshots/appearance-zh.png" alt="实时预览的外观自定义" width="49%"/>
+  <img src="screenshots/vibration-zh.png" alt="高清震动与按钮触感" width="49%"/>
+</p>
 
 ---
 

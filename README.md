@@ -29,6 +29,7 @@ Turn your Android phone into a virtual gamepad — or a virtual keyboard and mou
 
 ## Table of Contents
 
+- [Screenshots](#screenshots)
 - [Core Concepts](#core-concepts)
 - [Features](#features)
 - [Quick Start](#quick-start)
@@ -36,6 +37,24 @@ Turn your Android phone into a virtual gamepad — or a virtual keyboard and mou
 - [System Requirements](#system-requirements)
 - [License](#license)
 - [Acknowledgements](#acknowledgements)
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/gamepad-en.png" alt="On-screen gamepad with the full controller layout" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="screenshots/connection-en.png" alt="Connection methods and working modes" width="49%"/>
+  <img src="screenshots/layouts-en.png" alt="Layout presets with graphical previews" width="49%"/>
+</p>
+
+<p align="center">
+  <img src="screenshots/appearance-en.png" alt="Appearance customization with live preview" width="49%"/>
+  <img src="screenshots/vibration-en.png" alt="HD vibration and button haptics" width="49%"/>
+</p>
 
 ---
 
