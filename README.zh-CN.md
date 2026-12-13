@@ -10,8 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/4zyz4/GKME/stargazers"><img src="https://img.shields.io/github/stars/4zyz4/GKME?logo=github&label=星标&color=yellow" alt="GitHub 星标数"/></a>
+  <a href="https://github.com/4zyz4/GKME/releases"><img src="https://img.shields.io/github/downloads/4zyz4/GKME/total?logo=github&label=下载量&color=brightgreen" alt="总下载量"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"/></a>
-  <a href="https://github.com/4zyz4/GKME/releases"><img src="https://img.shields.io/badge/download-Releases-blue?logo=github" alt="Download Releases"/></a>
   <a href="https://gkme.databk.top"><img src="https://img.shields.io/badge/website-gkme.databk.top-blue?logo=googlechrome&logoColor=white" alt="官方网站"/></a>
 </p>
 
