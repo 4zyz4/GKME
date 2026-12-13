@@ -344,6 +344,92 @@ native 模式下空闲补 10ms 静音帧（见 [usb-drivers.md §4](usb-drivers.
 > `PhysicalControllerBackend.setAdaptiveVoiceCoilActive(index, true)`，`sendCombinedReport` 据此在音圈生效期间
 > 强制省略马达 flag（只保留扳机/LED），避免游戏 rumble/LED 报文与合成 PCM 争抢而把音圈音调打断。
 
+### 5.2 第三方音圈：Flydigi APEX 6 Pro（实验）
+
+> 代码：`input/usb/Apex6Controller.kt`、`input/apex/Apex6Protocol.kt`、`Apex6VoiceEngine.kt`、
+> `Apex6TriggerRenderer.kt`、`ButterworthDecimator.kt`；由 `UsbDriverService` 的 USB 后端驱动。
+
+APEX 6 Pro 的四个音圈（左右握把 + 左右扳机）走厂商 HID 集合（usage page `0xFFA0`）的 GPA6
+实时流。GKME 让 **USB 驱动接管整只设备**，而不是让 SDL/InputManager 读输入、另开一个 USB sink：
+
+- `Apex6Controller` 在 `UsbDriverService` 里 claim 全部接口，解析同一接口上的 `0xEF` 输入报文
+  （SDL `SDL_hidapi_flydigi.c` 的布局：摇杆、扳机、M1–M4、LM/RM、陀螺仪、加速度计），
+  同时发送 `0x1C` acquire（15 s 心跳）、`0x01` info、`0x10` status。
+- 因为设备先被 USB 后端拿走，SDL 的 HIDAPI 不会占用厂商集合；`AUTO` 选驱会优先命中
+  `AXIXI2233_USB`（`isUsbDriverCompatible` 已加入 APEX）。
+- **PC 音频**沿用 `AudioPlaybackService` 的 4ch/48k 帧：ch2/ch3 取出后经 4 阶 Butterworth 低通
+  （`ButterworthDecimator`）降到 1 kHz，再按 8 样本/8 ms 打包成 `0x57` 实时报文。
+- **游戏 rumble** 在无 PCM 时用 65 Hz（左）/150 Hz（右）载波补齐；有 PCM 时以 PCM 为准。
+- **自适应扳机**：`setAdaptiveTriggerEffects` 把 11 字节 DualSense 效果交给 `Apex6TriggerRenderer`。
+  APEX 6 Pro 的扳机只能振动，不能产生阻力，所以按“位置 → 幅度”渲染；阻力类效果只在按压加深时
+  产生一个短促的棘轮，弓类效果随行程渐强。
+- **生命周期**：首次写入前发 `0x53` 使能（等待 94 ms），静音 3 s 后交还固件；PCM 队列保留最新
+  64 个 1 kHz 样本，避免网络抖动导致长时间断流。
+
+**限制（必须真机复核）**：
+
+- 只有驱动为 `AUTO` 或 `AXIXI2233_USB` 时才走这条路；强制选 SDL3 会退回 SDL 的 Flydigi 驱动，
+  音圈流不工作（输入仍可用）。
+- 目前只实现 1 kHz；ApexSenseBridge 的 2 kHz 模式（每 8 ms 两个 8 样本报文）尚未接入。
+  设备自带的 1 kHz 测试音会被 400 Hz 低通衰减，验证请用 200–400 Hz 或直接播放游戏 PCM。
+- 扳机效果是“按语义近似”的振动渲染，不是 PadForge/ApexSenseBridge 的完整波形合成；左右扳机在
+  固件里共用一路信号，两个不同效果会混合。
+- Steam Controller 2026（Triton）与 SInput 手柄的音圈协议本身可移植，但 GKME 当前的 SDL AAR
+  没有对应的设备识别/传输路径，暂未接入；DualSense 与 Switch 已有通路不变。
+- 协议事实与节奏来自 ApexSenseBridge（MIT）与 openflydigi（MIT/CC0）；未使用 PadForge
+  （CC BY-NC-SA 4.0）的代码。JVM 单测里有一条按 PadForge `Apex6Command`/`Apex6Stream`
+  布局生成的 golden 报文，用来交叉确认帧头、长度、采样编码与校验和。
+
+### 5.3 SInput 手柄（USB 驱动）
+
+> 代码：`input/usb/SInputController.kt`、`input/usb/SInputProtocol.kt`。
+
+SInput 是 Hand Held Legend / HOJA 一系开源手柄的 HID 协议，识别 ID 与 SDL 的
+`SDL_hidapi_sinput.c` 一致（`2E8A:10C6/10DF/10DD/10E0/10E5`、`38D2:1014`）。USB 驱动接管后：
+
+- 启动时发 `0x03 0x02` features 查询，读回协议版本、轮询间隔、IMU 量程、按键/触摸板能力；
+- 输入报文 `0x01`（64 字节）：按键 3–6、摇杆 7–14、扳机 15–18、IMU 23–34；
+- 音圈/马达：type 1 帧（48 字节，`0x03 0x01 0x01`）带左右各两组 `(频率, 幅度)`，
+  由 `setHdRumble` 从 PC 音频分析出的双频段驱动，50 ms 刷新；
+- 普通 rumble 走 type 2 帧；玩家灯 / RGB 走 `0x03` 命令。
+
+限制：
+
+- type 1 是“单音 + 包络”，不是 PCM；复杂音效只能近似。
+- 触摸板 1/2 已映射为 GKME 的触摸事件（pointer 0/1，DOWN/MOVE/UP），点击走触摸板按键位；
+  双触摸板与单触摸板双指都按两个 pointer 处理。
+- 只在 USB 有线模式验证；无线/蓝牙路径不在 USB 驱动范围。
+
+### 5.4 Steam Controller 2026（Triton，实验）
+
+> 代码：`input/usb/SteamTritonController.kt`、`input/usb/SteamTritonProtocol.kt`。
+
+已按 USB 驱动接入，`AUTO` 会命中 `28DE:1302/1304/1305`：
+
+- 启动时发 feature report `0x87`（`SETTING_LIZARD_MODE=9`，值 0）关掉 lizard mode，
+  每 3 s 重发一次；
+- 输入 `0x42`：`TritonMTUNoQuat_t` 布局（按钮 u32、扳机、摇杆、触摸板、压力、IMU），
+  双触摸板映射为 pointer 0/1 的 DOWN/MOVE/UP；
+- 音圈 PCM：`0x86` 配置 + `0x88` 立体声包，**mu-law 模式**每包 31 帧，
+  每 31/8000 s = **3.875 ms** 一包，即 **258 包/秒**；48 kHz 输入先经 3.5 kHz Butterworth
+  低通再 6 倍抽取到 8 kHz；
+- 普通 rumble 用 `0x80`（PCM 运行时让位给音圈流）。
+
+**为什么用 mu-law 而不是 16-bit**：16-bit 模式每包 15 帧，需要 1.875 ms 一包（533 包/秒），
+Android 的同步 `bulkTransfer` 在这个频率上没有余量；mu-law 把周期拉到 3.875 ms，
+同样的 64 字节包能稳定下来，代价是 8-bit 动态范围。后续要做 16-bit，需要先实现 URB/异步写队列。
+
+限制：
+
+- **没有真机验证**。协议与偏移来自 SDL 的 `SDL_hidapi_steam_triton.c` 和 Valve 的
+  `controller_structs.h`；接口选择（尤其 Puck 的多控制器接口）需要实测。
+- 只解析 `0x42` 有线状态；`0x47` 时间戳变体与 `0x45` BLE 状态尚未接入。
+- 一个 Puck 只接管一个控制器接口；多控制器同屏需要按接口逐一枚举。
+- 触摸板的压力/点击已进协议层，手势仍走 GKME 现有的触摸板手势。
+
+
+
+
 ---
 
 ## 6. 线程模型

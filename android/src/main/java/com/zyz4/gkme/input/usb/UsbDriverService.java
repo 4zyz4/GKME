@@ -218,6 +218,15 @@ public class UsbDriverService extends Service implements UsbDriverListener {
             if (XboxOneController.canClaimDevice(device)) {
                 controller = new XboxOneController(device, connection, nextDeviceId++, this);
             }
+            else if (Apex6Controller.Companion.canClaimDevice(device)) {
+                controller = new Apex6Controller(device, connection, nextDeviceId++, this);
+            }
+            else if (SInputController.Companion.canClaimDevice(device)) {
+                controller = new SInputController(device, connection, nextDeviceId++, this);
+            }
+            else if (SteamTritonController.Companion.canClaimDevice(device)) {
+                controller = new SteamTritonController(device, connection, nextDeviceId++, this);
+            }
             else if (Xbox360Controller.canClaimDevice(device)) {
                 controller = new Xbox360Controller(device, connection, nextDeviceId++, this);
             }
@@ -328,6 +337,9 @@ public class UsbDriverService extends Service implements UsbDriverListener {
     public static boolean shouldClaimDevice(UsbDevice device, boolean claimAllAvailable) {
         LimeLog.info("UsbDevice info: "+device.toString());
         return ((!kernelSupportsXboxOne() || !isRecognizedInputDevice(device) || claimAllAvailable) && XboxOneController.canClaimDevice(device)) ||
+                Apex6Controller.Companion.canClaimDevice(device) ||
+                SInputController.Companion.canClaimDevice(device) ||
+                SteamTritonController.Companion.canClaimDevice(device) ||
                 ((!isRecognizedInputDevice(device) || claimAllAvailable) && Xbox360Controller.canClaimDevice(device)) ||
                 // We must not call isRecognizedInputDevice() because wireless controllers don't share the same product ID as the dongle
                 ((!kernelSupportsXbox360W() || claimAllAvailable) && Xbox360WirelessDongle.canClaimDevice(device)) ||

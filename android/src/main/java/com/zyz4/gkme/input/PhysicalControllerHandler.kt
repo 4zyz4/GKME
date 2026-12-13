@@ -11,6 +11,9 @@ import android.view.MotionEvent
 import android.util.Log
 import com.zyz4.gkme.controlled.GamepadInjector
 import com.zyz4.gkme.input.usb.DualSenseController
+import com.zyz4.gkme.input.usb.Apex6Controller
+import com.zyz4.gkme.input.usb.SInputController
+import com.zyz4.gkme.input.usb.SteamTritonController
 import com.zyz4.gkme.input.usb.Dualshock4Controller
 import com.zyz4.gkme.input.usb.ProCon2Controller
 import com.zyz4.gkme.input.usb.ProConController
@@ -349,6 +352,9 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
         return try {
             manager.deviceList.values.any { device ->
                 XboxOneController.canClaimDevice(device) ||
+                    Apex6Controller.Companion.canClaimDevice(device) ||
+                    SInputController.Companion.canClaimDevice(device) ||
+                    SteamTritonController.Companion.canClaimDevice(device) ||
                     Xbox360Controller.canClaimDevice(device) ||
                     Xbox360WirelessDongle.canClaimDevice(device) ||
                     ProCon2Controller.canClaimDevice(device) ||
