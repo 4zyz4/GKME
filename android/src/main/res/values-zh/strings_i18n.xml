@@ -838,4 +838,9 @@
     <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
     <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
     <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
+
+    <string name="i18n_usb_transport" formatted="false">"USB 传输方式"</string>
+    <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
+    <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA：不需要 USB 调试；电脑端显示 AOA 卡片，但首次使用可能需要在电脑端安装 WinUSB 驱动。使用后拔插一次数据线即可回到 MTP/ADB。\nADB：需要在手机上开启 USB 调试；电脑端显示 USB（ADB）卡片，兼容性最好。"</string>
 </resources>

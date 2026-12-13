@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Must match the identification the desktop sends in AOA SEND_STRING:
+     manufacturer "GKME", model "GKME Controller", version "1.0". -->
+<resources>
+    <usb-accessory manufacturer="GKME" model="GKME Controller" version="1.0" />
+</resources>

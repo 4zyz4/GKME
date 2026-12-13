@@ -22,6 +22,7 @@ import com.zyz4.gkme.model.GyroActivateMode
 import com.zyz4.gkme.model.HapticEffect
 import com.zyz4.gkme.model.LedAppearance
 import com.zyz4.gkme.model.TargetPlatform
+import com.zyz4.gkme.model.UsbTransport
 import com.zyz4.gkme.model.VirtualGamepadType
 import com.zyz4.gkme.model.AudioDevice
 import com.zyz4.gkme.model.AudioDeviceType
@@ -47,6 +48,10 @@ class SettingsRepository @Inject constructor(
     private object Keys {
         val DISPLAY_MODE = intPreferencesKey("display_mode")
         val CONNECTION_MODE = intPreferencesKey("connection_mode")
+        // v2: AOA is the new default. A new key makes existing installs that
+        // stored the old default (ADB) pick up AOA once, without a migration
+        // write in the settings flow.
+        val USB_TRANSPORT = intPreferencesKey("usb_transport_v2")
         val CONTROL_TYPE = intPreferencesKey("control_type")
         val TARGET_PLATFORM = intPreferencesKey("target_platform")
         val VIRTUAL_GAMEPAD_TYPE = intPreferencesKey("virtual_gamepad_type")
@@ -185,6 +190,9 @@ class SettingsRepository @Inject constructor(
             connectionMode = ConnectionMode.entries.getOrElse(
                 prefs[Keys.CONNECTION_MODE] ?: 0
             ) { ConnectionMode.WIFI },
+            usbTransport = UsbTransport.entries.getOrElse(
+                prefs[Keys.USB_TRANSPORT] ?: UsbTransport.AOA.ordinal
+            ) { UsbTransport.AOA },
             controlType = ControlType.entries.getOrElse(
                 prefs[Keys.CONTROL_TYPE] ?: ControlType.CONTROLLER.ordinal
             ) { ControlType.CONTROLLER },
@@ -375,6 +383,7 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.DISPLAY_MODE] = settings.displayMode.ordinal
             prefs[Keys.CONNECTION_MODE] = settings.connectionMode.ordinal
+            prefs[Keys.USB_TRANSPORT] = settings.usbTransport.ordinal
             prefs[Keys.CONTROL_TYPE] = settings.controlType.ordinal
             prefs[Keys.TARGET_PLATFORM] = settings.targetPlatform.ordinal
             prefs[Keys.VIRTUAL_GAMEPAD_TYPE] = settings.virtualGamepadType.ordinal

@@ -69,7 +69,8 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 | 连接方式 | 说明 | 依赖条件 |
 |----------|------|----------|
 | **WiFi 局域网** | 自动发现或手动输入 IP 连接，UDP + protobuf 通信，支持自动重连；可切换「作为控制端」（默认）或「作为被控端」 | 手机与电脑在同一局域网 |
-| **USB (ADB)** | 数据线直连，电脑端经 `adb forward` 与手机通信，无需局域网、延迟更低；USB 发现与 WiFi 广播对齐 | 手机端开启 USB 调试；电脑端具备 adb |
+| **USB (ADB)** | 数据线直连，电脑端经 `adb forward` 与手机通信，无需局域网、延迟更低；USB 发现与 WiFi 广播对齐。在 USB 模式下选择 **ADB** chip | 手机端开启 USB 调试；电脑端具备 adb |
+| **USB (AOA)** | 同一根数据线，无需 adb、无需 USB 调试：电脑把手机切换为 Android Open Accessory，通过配件端点传输。在 USB 模式下选择 **AOA** chip（默认） | 手机 USB 模式为「文件传输（MTP）」；首次使用可能需要在电脑端安装 WinUSB 驱动 |
 | **蓝牙 HID** | 手机模拟为蓝牙 HID 手柄，直接连接电脑或另一台手机；支持 Windows / Android / Linux，可选「仅手柄」或「通用键鼠」模式 | Android 9+ |
 | **Emotion (DSU)** | 兼容 [EMotion](https://github.com/DecidedX/EMotion-Desktop) 软件的 DSU UDP 协议 | — |
 | **本机 (Shizuku)** | 无需任何电脑或其他设备，经 Shizuku + uinput 在当前设备创建虚拟手柄 | 安装并启动 Shizuku |
@@ -158,6 +159,10 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 3. 用数据线连接电脑，在手机上允许该电脑进行 USB 调试。
 
 电脑端会优先使用正在运行的 adb，其次使用 PATH / Android SDK 中的 adb，最后使用程序目录 `platform-tools` 下的内置 adb（内置 `platform-tools` 已精简为仅含 adb）。电脑端 USB 发现与 WiFi 广播对齐，检测到 USB 设备后点击「连接」即可。
+
+USB 模式下有两个 chip 选择传输：**AOA**（默认）或 **ADB**。ADB 需要 USB 调试，电脑端通过 `adb forward` 接入。**AOA（Android Open Accessory）** 不需要 adb，也不需要 USB 调试：关闭 USB 调试是最简单的用法（保持开启时手机会以「配件 + ADB」枚举，可能需要多安装一次 WinUSB 驱动），把手机 USB 模式保持为「文件传输（MTP）」、选择 AOA 并启动服务后，电脑端会出现 AOA 卡片。电脑发送标准 AOA 握手，并通过配件的批量端点传输同样的 protobuf 帧；即使 GKME 不在前台，Android 也会通过清单里的配件过滤器拉起应用。首次连接时电脑端可能提示为该手机安装 WinUSB 驱动。使用 AOA 后拔插一次数据线即可回到 MTP/ADB。
+
+请先在 GKME 中启动 USB 服务，再从电脑端连接。MIUI / HyperOS 等后台限制较强的系统还需要允许 GKME 自启动和后台运行，否则配件接入时服务无法拉起，电脑端会提示没有收到数据。
 
 ### 本机模式 (Shizuku)
 
@@ -317,6 +322,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**openflydigi**](https://github.com/mkaliaha/openflydigi) | Flydigi GPA6 协议文档参考 |
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | DS 蓝牙驱动来源 |
 | [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP 协议兼容性参考 |
+| [**NEXPAD**](https://github.com/parmarsanket/NEXPAD) | AOA 2.0 配件模式与冷启动 attach 流程参考 |
 
 ### 使用的开源库
 

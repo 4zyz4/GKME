@@ -2,7 +2,7 @@
 
 > 覆盖 `android/src/main/java/com/zyz4/gkme/service/` 与 `di/AppModule.kt`、`GkmeApp.kt`。
 >
-> 本层是连接中枢：编排 WiFi/UDP、USB/ADB、经典蓝牙 HID、DSU 四条传输，以及音频、振动/扳机、LED
+> 本层是连接中枢：编排 WiFi/UDP、USB/ADB、USB/AOA、经典蓝牙 HID、DSU 五条传输，以及音频、振动/扳机、LED
 > 三类下行通道，并维护连接状态机与重连。协议细节见 [protocol.md](protocol.md)。
 
 ---
@@ -14,7 +14,7 @@
 | 模式 | 传输 | 由谁启动 | 说明 |
 |------|------|----------|------|
 | `WIFI` | `UdpService` 与 `DsuService` **竞速** | `startWifiServer` / `startDsuServer` | 谁先握手谁成为 `activeProtocol` |
-| `USB` | `UsbService`（loopback TCP） | `startUsbServer` | 经 `adb forward` |
+| `USB` | `UsbService`（loopback TCP）或 `AoaService`（配件流），由设置里的 `usbTransport` 二选一 | `startUsbServer` → `startUsbTcpServer` / `startAoaServer` | ADB 经 `adb forward`；AOA 免调试 |
 | `BLUETOOTH` | `ClassicHidTransport` | `startBluetooth` | Android 9+ |
 | `LOCAL` | 无网络传输 | `GamepadInjector` | 直接置 `CONNECTED`，Shizuku 本地注入 |
 
@@ -24,6 +24,7 @@ flowchart TB
     CM -->|activeProtocol=WIFI| UDP["UdpService"]
     CM -->|activeProtocol=EMOTION| DSU["DsuService"]
     CM -->|activeProtocol=USB| USB["UsbService"]
+    CM -->|activeProtocol=AOA| AOA["AoaService"]
     CM -->|BLUETOOTH| BT["ClassicHidTransport"]
     CM -->|LOCAL| GI["GamepadInjector"]
 
@@ -153,6 +154,17 @@ Shizuku 读取 `Settings.System.vibrate_input_devices`，关闭/不存在时按 
 - **线程**：accept/read 在 `Dispatchers.IO`；`send` 用 `synchronized(sendLock)` 串行化。
 - **关闭检测**：`readLoop` 的 `finally` 在 `peerConnected` 为 true 时回调 `onPeerClosed`。
 - **无自动重连**：仅被动等待 PC 重发 `Hello`；`onPeerClosed` 把状态置 `LISTENING`。
+
+### 4.1 AOA 传输（与 ADB 二选一）
+
+`service/AoaService.kt` + `service/FramedStreamConnection.kt`。USB 模式下由设置页新增的 `usbTransport`（`AOA` / `ADB` 两个 chip，默认 AOA）决定启动哪一条传输；`ConnectionManager.startUsbServer` 只调用对应的 `startUsbTcpServer` 或 `startAoaServer`，不再同时监听。设置变更要求服务处于 `IDLE`，与连接方式 chip 的规则一致。
+
+- **AOA 角色**：PC 是 USB host，发送 `GET_PROTOCOL(51) → SEND_STRING(52) → START(53)` 后手机重新枚举为配件；`AoaService` 通过 `UsbManager.accessoryList` / `ACTION_USB_ACCESSORY_ATTACHED` 拿到 `UsbAccessory`，`openAccessory` 后把文件描述符交给 `FramedStreamConnection`。
+- **权限**：首次连接用 `requestPermission(accessory, PendingIntent)` 弹出系统对话框；`FLAG_MUTABLE`（Android 12+）让系统能回填授权结果。
+- **帧**：与 `UsbService` 完全一致，`FramedStreamConnection` 是两者共用的唯一实现。
+- **冷启动**：`AndroidManifest.xml` 注册 `USB_ACCESSORY_ATTACHED` 与 `@xml/accessory_filter`（manufacturer `GKME` / model `GKME Controller` / version `1.0`），PC 的 `SEND_STRING` 必须与之一致；Activity 在 `onCreate` / `onNewIntent` 把配件转给 `ConnectionManager`。
+- **握手**：配件打开后手机主动循环发送 `ClientToServer.Hello`（最多 30 次），直到收到 PC 的 `ServerToClient` 并进入 `AOA`；这样无论 PC 先连还是手机先开都能建立会话。PC 端会先等 1.5 秒接收这个主动 `Hello`，再决定是否补发 `ServerHello`，避免在手机应用尚未 `openAccessory` 时写入 OUT 端点导致 `LIBUSB_ERROR_TIMEOUT`。
+- **退出**：AOA 是 USB 链路模式，断开后通常需要拔插数据线才能回到 MTP/ADB。
 
 ---
 

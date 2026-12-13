@@ -1,6 +1,7 @@
 package com.zyz4.gkme
 
 import com.zyz4.gkme.R
+import com.zyz4.gkme.model.UsbTransport
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.provider.Settings
@@ -20,14 +21,21 @@ internal fun MainActivity.isUsbDebuggingEnabled(): Boolean {
     }
 }
 
-/** Entry point for USB mode: if adb is enabled start the TCP server, otherwise
- *  show the setup guide. */
+/** Entry point for USB mode. Both USB transports start together: ADB (the
+ *  loopback TCP listener) and AOA (the accessory listener). USB debugging is
+ *  therefore optional — AOA needs no developer options at all — so the old
+ *  hard gate on `adb_enabled` is gone. The guide remains available to users
+ *  who want the ADB path and cannot find Developer options. */
 internal fun MainActivity.checkUsbAdbAndStart() {
-    if (isUsbDebuggingEnabled()) {
-        viewModel.startServer()
-    } else {
+    // ADB still needs USB debugging; AOA does not. Keep the setup guide for
+    // the ADB chip without blocking AOA users.
+    if (viewModel.settings.value.usbTransport == UsbTransport.ADB &&
+        !isUsbDebuggingEnabled()
+    ) {
         showUsbAdbGuideDialog()
+        return
     }
+    viewModel.startServer()
 }
 
 // 这里拼接的都是已本地化的字符串资源，不是硬编码文案。

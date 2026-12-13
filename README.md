@@ -69,7 +69,8 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | Connection | Description | Requirements |
 |------------|-------------|--------------|
 | **WiFi LAN** | Auto-discovery or manual IP entry, UDP + protobuf communication, automatic reconnection; can switch between "as controller" (default) and "as controlled device" | Phone and PC on the same LAN |
-| **USB (ADB)** | Direct cable connection, the PC communicates with the phone via `adb forward`, no LAN needed and lower latency; USB discovery aligns with WiFi broadcast | USB debugging enabled on the phone; adb available on the PC |
+| **USB (ADB)** | Direct cable connection, the PC communicates with the phone via `adb forward`, no LAN needed and lower latency; USB discovery aligns with WiFi broadcast. Selected with the **ADB** chip under USB mode | USB debugging enabled on the phone; adb available on the PC |
+| **USB (AOA)** | Same cable without adb or USB debugging: the PC switches the phone into Android Open Accessory and streams over the accessory endpoints. Selected with the **AOA** chip under USB mode (default) | Phone USB mode on File transfer (MTP); first use may install a WinUSB driver on the PC |
 | **Bluetooth HID** | The phone emulates a Bluetooth HID gamepad and connects directly to a PC or another phone; supports Windows / Android / Linux, with optional "gamepad only" or "generic keyboard & mouse" modes | Android 9+ |
 | **Emotion (DSU)** | Compatible with the DSU UDP protocol used by [EMotion](https://github.com/DecidedX/EMotion-Desktop) | — |
 | **Local (Shizuku)** | No PC or other device needed; creates a virtual gamepad on the current device via Shizuku + uinput | Shizuku installed and running |
@@ -158,6 +159,10 @@ Connect the phone to the PC with a cable and select USB mode in the app. On firs
 3. Connect the phone to the PC with a cable and allow USB debugging for that PC on the phone.
 
 The PC side prefers an already-running adb, then adb from PATH / Android SDK, and finally the bundled adb in the program directory under `platform-tools` (the bundled `platform-tools` has been trimmed to contain only adb). PC-side USB discovery aligns with WiFi broadcast; once a USB device is detected, just click "Connect".
+
+In USB mode, two chips select the transport: **AOA** (default) or **ADB**. ADB requires USB debugging and reaches the PC through `adb forward`. **AOA (Android Open Accessory)** needs neither adb nor USB debugging: turn USB debugging off (simplest; with it on the phone enumerates as accessory + ADB and may need an extra WinUSB binding), keep the phone's USB mode on File transfer (MTP), select AOA, start the service, and the desktop app offers an AOA card. The desktop sends the standard AOA handshake and streams the same protobuf frames over the accessory's bulk endpoints; Android launches GKME through the manifest accessory filter even if the app was not in the foreground. The first connect may install a WinUSB driver for the phone on the PC (prompted). After using AOA, unplug and replug the cable to return to MTP/ADB.
+
+Start the USB service in GKME before connecting from the PC. On MIUI / HyperOS and other aggressive battery managers, also allow GKME to auto-start and run in the background; otherwise the accessory attach cannot bring the service up and the desktop will report no data.
 
 ### Local Mode (Shizuku)
 
@@ -317,6 +322,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**openflydigi**](https://github.com/mkaliaha/openflydigi) | Flydigi GPA6 protocol documentation reference |
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | Source of DS Bluetooth driver |
 | [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP protocol compatibility reference |
+| [**NEXPAD**](https://github.com/parmarsanket/NEXPAD) | Reference for the AOA 2.0 accessory mode and cold-start attach flow |
 
 ### Open-Source Libraries Used
 

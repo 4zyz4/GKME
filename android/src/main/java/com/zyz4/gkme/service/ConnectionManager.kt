@@ -23,6 +23,7 @@ import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.input.MouseReportSource
 import com.zyz4.gkme.input.InputSession
 import com.zyz4.gkme.model.ConnectionMode
+import com.zyz4.gkme.model.UsbTransport
 import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.TargetPlatform
 import com.zyz4.gkme.model.VibrationDeviceType
@@ -60,7 +61,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private enum class ActiveProtocol { NONE, WIFI, EMOTION, USB }
+private enum class ActiveProtocol { NONE, WIFI, EMOTION, USB, AOA }
 
 data class ConnectionState(
     val connected: Boolean = false,
@@ -104,6 +105,11 @@ class ConnectionManager @Inject constructor(
         .stateIn(scope, SharingStarted.Eagerly, null)
     private val udpService = UdpService()
     private val usbService = UsbService()
+    private val aoaService = AoaService(context)
+    // An attach intent can arrive before startServer() has finished bringing
+    // the AOA listener up; hold it here and let startAoaServer consume it.
+    @Volatile private var pendingAoaAccessory: android.hardware.usb.UsbAccessory? = null
+    private var aoaHelloJob: Job? = null
     private var bluetoothService: BluetoothHidService? = null
     val isBluetoothRunning: Boolean get() = bluetoothService != null
     private var dsuService: DsuService? = null
@@ -149,7 +155,9 @@ class ConnectionManager @Inject constructor(
             _settings.value.controlType == com.zyz4.gkme.model.ControlType.CONTROLLER &&
             when (_settings.value.connectionMode) {
                 ConnectionMode.WIFI -> activeProtocol == ActiveProtocol.WIFI && udpService.pcAddress != null
-                ConnectionMode.USB -> activeProtocol == ActiveProtocol.USB && usbService.peerConnected
+                ConnectionMode.USB ->
+                    (activeProtocol == ActiveProtocol.USB && usbService.peerConnected) ||
+                        (activeProtocol == ActiveProtocol.AOA && aoaService.peerConnected)
                 else -> false
             }
 
@@ -526,6 +534,16 @@ class ConnectionManager @Inject constructor(
                         )
                     }
                 }
+                ActiveProtocol.AOA -> {
+                    if (aoaService.peerConnected && aoaService.lastReceiveTime != 0L &&
+                        System.currentTimeMillis() - aoaService.lastReceiveTime > CONNECTION_TIMEOUT_MS) {
+                        activeProtocol = ActiveProtocol.NONE
+                        _connectionState.value = _connectionState.value.copy(
+                            connected = false, phase = ConnectionPhase.LISTENING,
+                            status = AppText.Res(R.string.i18n_disconnected_8439c1)
+                        )
+                    }
+                }
                 else -> {}
             }
         }
@@ -604,7 +622,20 @@ class ConnectionManager @Inject constructor(
         }
     }
 
+    /**
+     * USB mode runs exactly one of the two parallel transports, selected by
+     * [AppSettings.usbTransport]: the ADB loopback TCP listener or the AOA
+     * accessory listener. Keeping them exclusive matches the phone-side chip
+     * and avoids both links fighting for the same cable.
+     */
     private suspend fun startUsbServer(generation: Long) {
+        when (_settings.value.usbTransport) {
+            UsbTransport.ADB -> startUsbTcpServer(generation)
+            UsbTransport.AOA -> startAoaServer(generation)
+        }
+    }
+
+    private suspend fun startUsbTcpServer(generation: Long) {
         val ok = usbService.start(
             onMessage = { msg -> if (generation == transportGeneration) handleUsbServerToClient(msg) },
             onPeerClosed = {
@@ -629,6 +660,66 @@ class ConnectionManager @Inject constructor(
                 phase = ConnectionPhase.LISTENING,
                 status = AppText.Res(R.string.i18n_service_started_waiting_for_connection)
             )
+        }
+    }
+
+    private fun startAoaServer(generation: Long) {
+        val ok = aoaService.start(
+            onMessage = { msg -> if (generation == transportGeneration) handleAoaServerToClient(msg) },
+            onPeerClosed = {
+                aoaHelloJob?.cancel()
+                aoaHelloJob = null
+                if (generation == transportGeneration && activeProtocol == ActiveProtocol.AOA) {
+                    activeProtocol = ActiveProtocol.NONE
+                    _connectionState.value = _connectionState.value.copy(
+                        connected = false, phase = ConnectionPhase.LISTENING,
+                        status = AppText.Res(R.string.i18n_disconnected_8439c1)
+                    )
+                }
+            },
+            onPeerOpened = {
+                // The phone may already have an accessory open from a previous
+                // PC link, so neither side starts talking until one announces
+                // itself. Repeat the Hello until the PC's ServerToClient
+                // arrives (which flips activeProtocol to AOA). A slow USB
+                // permission prompt is covered by the same loop.
+                if (generation == transportGeneration) {
+                    aoaHelloJob?.cancel()
+                    aoaHelloJob = scope.launch(Dispatchers.IO) {
+                        repeat(30) {
+                            if (generation != transportGeneration ||
+                                activeProtocol == ActiveProtocol.AOA
+                            ) return@launch
+                            try { aoaService.sendClientToServer(buildDeviceHello()) } catch (_: Exception) {}
+                            delay(1000)
+                        }
+                    }
+                }
+            },
+        )
+        if (!ok) {
+            android.util.Log.w("ConnectionManager", "AOA accessory listener unavailable")
+            _connectionState.value = _connectionState.value.copy(
+                connected = false, phase = ConnectionPhase.ERROR,
+                status = AppText.Res(R.string.i18n_usb_device_access_is_blocked_by_system_p)
+            )
+            return
+        }
+        // The activity may have forwarded the attach intent before the
+        // listener existed.
+        pendingAoaAccessory?.let {
+            pendingAoaAccessory = null
+            aoaService.attachAccessory(it)
+        }
+    }
+
+    /** Called by the activity when Android delivers a USB accessory attach
+     *  intent (including the cold-start intent that launched the app). */
+    fun onAoaAccessoryAttached(accessory: android.hardware.usb.UsbAccessory) {
+        if (aoaService.isActive) {
+            aoaService.attachAccessory(accessory)
+        } else {
+            pendingAoaAccessory = accessory
         }
     }
 
@@ -706,6 +797,8 @@ class ConnectionManager @Inject constructor(
         _ledState.value = LedState()
         serverJob?.cancel()
         serverJob = null
+        aoaHelloJob?.cancel()
+        aoaHelloJob = null
         watchdogJob?.cancel()
         watchdogJob = null
         btPhaseJob?.cancel()
@@ -731,7 +824,11 @@ class ConnectionManager @Inject constructor(
                             oldProtocol == ActiveProtocol.WIFI ||
                                 (oldProtocol == ActiveProtocol.NONE && oldMode == ConnectionMode.WIFI) ->
                                 udpService.sendGamepadInput(neutral)
-                            oldMode == ConnectionMode.USB -> usbService.sendGamepadInput(neutral)
+                            oldProtocol == ActiveProtocol.AOA -> aoaService.sendGamepadInput(neutral)
+                            oldMode == ConnectionMode.USB -> {
+                                usbService.sendGamepadInput(neutral)
+                                aoaService.sendGamepadInput(neutral)
+                            }
                             oldMode == ConnectionMode.BLUETOOTH -> {
                                 bluetoothService?.sendKeyboardReport(0, ByteArray(6))
                                 bluetoothService?.sendMouseReport(0, 0, 0, 0, 0)
@@ -742,6 +839,7 @@ class ConnectionManager @Inject constructor(
                 }, close = {
                     udpService.stop()
                     usbService.stop()
+                    aoaService.stop()
                     stopBluetooth()
                     if (oldMode == ConnectionMode.LOCAL) GamepadInjector.releaseLocal()
                 })
@@ -869,6 +967,35 @@ class ConnectionManager @Inject constructor(
             activeProtocol != ActiveProtocol.USB
         ) {
             doUsbConnect()
+        }
+        if (msg.payloadCase == ServerToClient.PayloadCase.DISCONNECT) {
+            activeProtocol = ActiveProtocol.NONE
+            _connectionState.value = _connectionState.value.copy(
+                connected = false, phase = ConnectionPhase.LISTENING,
+                status = AppText.Res(R.string.i18n_disconnected_8439c1)
+            )
+            clearTriggerEffects()
+            return
+        }
+        processServerToClientPayload(msg)
+    }
+
+    private fun handleAoaServerToClient(msg: ServerToClient) {
+        if (msg.payloadCase == ServerToClient.PayloadCase.DISCONNECT || activeProtocol != ActiveProtocol.AOA) {
+            val generation = transportGeneration
+            scope.launch {
+                if (generation == transportGeneration) handleAoaControlMessage(msg)
+            }
+        } else {
+            processServerToClientPayload(msg)
+        }
+    }
+
+    private fun handleAoaControlMessage(msg: ServerToClient) {
+        if (msg.payloadCase != ServerToClient.PayloadCase.DISCONNECT &&
+            activeProtocol != ActiveProtocol.AOA
+        ) {
+            doAoaConnect()
         }
         if (msg.payloadCase == ServerToClient.PayloadCase.DISCONNECT) {
             activeProtocol = ActiveProtocol.NONE
@@ -1045,6 +1172,17 @@ class ConnectionManager @Inject constructor(
         sendDeviceHelloUsb()
     }
 
+    private fun doAoaConnect() {
+        onInputSessionReset?.invoke()
+        inputSession.invalidate(primeWithNeutral = true)
+        activeProtocol = ActiveProtocol.AOA
+        _connectionState.value = _connectionState.value.copy(
+            connected = true, phase = ConnectionPhase.CONNECTED,
+            status = AppText.Res(R.string.i18n_connected_usb)
+        )
+        sendDeviceHelloAoa()
+    }
+
     /** Sends the ClientToServer Hello carrying the device name and MAC. Sent when
      *  the PC's Hello establishes the connection (handshake) and on auto-reconnect,
      *  so the PC can learn the phone identity even for manual IP connections. */
@@ -1059,6 +1197,13 @@ class ConnectionManager @Inject constructor(
         val generation = transportGeneration
         scope.launch(Dispatchers.IO) {
             if (generation == transportGeneration) usbService.sendClientToServer(buildDeviceHello())
+        }
+    }
+
+    private fun sendDeviceHelloAoa() {
+        val generation = transportGeneration
+        scope.launch(Dispatchers.IO) {
+            if (generation == transportGeneration) aoaService.sendClientToServer(buildDeviceHello())
         }
     }
 
@@ -1170,9 +1315,11 @@ class ConnectionManager @Inject constructor(
                 }
             }
             ConnectionMode.USB -> {
-                if (activeProtocol != ActiveProtocol.USB) return
-                if (!usbService.peerConnected) return
-                usbService.sendGamepadInput(state)
+                when (activeProtocol) {
+                    ActiveProtocol.USB -> if (usbService.peerConnected) usbService.sendGamepadInput(state)
+                    ActiveProtocol.AOA -> if (aoaService.peerConnected) aoaService.sendGamepadInput(state)
+                    else -> return
+                }
             }
             ConnectionMode.LOCAL -> {
                 if (GamepadInjector.isReady()) GamepadInjector.update(state)
@@ -1187,7 +1334,9 @@ class ConnectionManager @Inject constructor(
      */
     private fun isMicrophoneLinkActive(settings: AppSettings): Boolean = when (settings.connectionMode) {
         ConnectionMode.WIFI -> activeProtocol == ActiveProtocol.WIFI && udpService.pcAddress != null
-        ConnectionMode.USB -> activeProtocol == ActiveProtocol.USB && usbService.peerConnected
+        ConnectionMode.USB ->
+            (activeProtocol == ActiveProtocol.USB && usbService.peerConnected) ||
+                (activeProtocol == ActiveProtocol.AOA && aoaService.peerConnected)
         else -> false
     }
 
@@ -1220,8 +1369,10 @@ class ConnectionManager @Inject constructor(
                     }
                 }
                 ConnectionMode.USB -> {
-                    if (activeProtocol == ActiveProtocol.USB && usbService.peerConnected) {
-                        usbService.sendClientToServer(message)
+                    when (activeProtocol) {
+                        ActiveProtocol.USB -> if (usbService.peerConnected) usbService.sendClientToServer(message)
+                        ActiveProtocol.AOA -> if (aoaService.peerConnected) aoaService.sendClientToServer(message)
+                        else -> {}
                     }
                 }
                 else -> {}
@@ -1260,7 +1411,7 @@ class ConnectionManager @Inject constructor(
                 )
             }
             ConnectionMode.USB -> {
-                if (activeProtocol != ActiveProtocol.USB) return
+                if (activeProtocol != ActiveProtocol.USB && activeProtocol != ActiveProtocol.AOA) return
                 onMouseReport?.invoke(
                     button.toInt(), dx.toInt(), dy.toInt(), wheel.toInt(), hWheel.toInt(), source
                 )

@@ -761,4 +761,9 @@
     <string name="i18n_block_keys_hint" formatted="false">"Tant que cette touche est maintenue, les touches de la liste sont verrouillées et ne peuvent pas être pressées ; celles déjà maintenues sont relâchées."</string>
     <string name="i18n_block_restore_on_release" formatted="false">"Restaurer les touches interrompues après relâchement"</string>
     <string name="i18n_block_restore_on_release_hint" formatted="false">"Activé : en relâchant cette touche, les touches interrompues encore maintenues sont pressées à nouveau. Désactivé : elles restent relâchées jusqu'à une nouvelle pression."</string>
+
+    <string name="i18n_usb_transport" formatted="false">"Transport USB"</string>
+    <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
+    <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA : pas de débogage USB ; le PC affiche une carte AOA, mais la première utilisation peut nécessiter l'installation d'un pilote WinUSB sur le PC. Débranchez et rebranchez le câble ensuite pour revenir en MTP/ADB.\nADB : nécessite le débogage USB ; le PC affiche une carte USB (ADB), compatibilité maximale."</string>
 </resources>

@@ -761,4 +761,9 @@
     <string name="i18n_block_keys_hint" formatted="false">"Пока эта клавиша удерживается, клавиши из списка заблокированы и не нажимаются; уже нажатые клавиши отпускаются."</string>
     <string name="i18n_block_restore_on_release" formatted="false">"Восстанавливать прерванные клавиши после отпускания"</string>
     <string name="i18n_block_restore_on_release_hint" formatted="false">"Если включено, после отпускания этой клавиши прерванные клавиши нажимаются снова, пока удерживаются. Если выключено, они остаются отпущенными до нового нажатия."</string>
+
+    <string name="i18n_usb_transport" formatted="false">"Транспорт USB"</string>
+    <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
+    <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA: отладка по USB не нужна; на ПК отображается карточка AOA, но при первом подключении может потребоваться установить драйвер WinUSB. После использования выньте и снова вставьте кабель, чтобы вернуться в MTP/ADB.\nADB: требуется отладка по USB; на ПК отображается карточка USB (ADB), совместимость максимальная."</string>
 </resources>

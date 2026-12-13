@@ -34,6 +34,7 @@ import com.zyz4.gkme.model.AudioDevice
 import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.model.ComboTiming
 import com.zyz4.gkme.model.ConnectionMode
+import com.zyz4.gkme.model.UsbTransport
 import com.zyz4.gkme.model.ControllerDriver
 import com.zyz4.gkme.model.DisplayMode
 import com.zyz4.gkme.model.FillType
@@ -69,6 +70,7 @@ import com.zyz4.gkme.model.VibrationDevice
 import com.zyz4.gkme.model.TouchPoint
 import com.zyz4.gkme.model.VibrationType
 import com.zyz4.gkme.service.ConnectionManager
+import com.zyz4.gkme.service.ConnectionPhase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1221,6 +1223,43 @@ class GkViewModel @Inject constructor(
         keyboardState.discardPendingReports()
         inputReports.reset(keyboardState.snapshot())
         connectionManager.updateSettings(settings.value.copy(connectionMode = mode))
+    }
+
+    /**
+     * Handles the AOA attach intent. If the phone is idle (or already in USB
+     * mode) the service is brought up and the accessory is handed to
+     * [ConnectionManager]. The PC only sends the AOA START handshake when the
+     * user chose the AOA card, so switching an idle phone into USB mode here is
+     * the expected plug-and-play behaviour; a running WiFi/Bluetooth/Local
+     * session is left alone.
+     */
+    fun onAoaAccessoryAttached(accessory: android.hardware.usb.UsbAccessory) {
+        val phase = connectionState.value.phase
+        if (phase != ConnectionPhase.IDLE) {
+            // A running ADB or WiFi/Bluetooth/Local service owns the session;
+            // only hand the accessory to an already-running USB/AOA service.
+            if (settings.value.connectionMode == ConnectionMode.USB &&
+                settings.value.usbTransport == UsbTransport.AOA
+            ) {
+                connectionManager.onAoaAccessoryAttached(accessory)
+            }
+            return
+        }
+
+        // The PC explicitly started AOA, so switch an idle phone to the AOA
+        // transport and bring the service up.
+        if (settings.value.connectionMode != ConnectionMode.USB) {
+            updateConnectionMode(ConnectionMode.USB)
+        }
+        if (settings.value.usbTransport != UsbTransport.AOA) {
+            updateUsbTransport(UsbTransport.AOA)
+        }
+        startServer()
+        connectionManager.onAoaAccessoryAttached(accessory)
+    }
+
+    fun updateUsbTransport(transport: UsbTransport) {
+        connectionManager.updateSettings(settings.value.copy(usbTransport = transport))
     }
 
     fun updateControlType(type: com.zyz4.gkme.model.ControlType) {

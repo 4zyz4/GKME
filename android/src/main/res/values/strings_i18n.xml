@@ -838,4 +838,9 @@
     <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
     <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
     <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
+
+    <string name="i18n_usb_transport" formatted="false">"USB transport"</string>
+    <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
+    <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA needs no USB debugging; the PC shows an AOA card, but the first use may install a WinUSB driver on the PC. After using AOA, unplug and replug the cable to return to MTP/ADB.\nADB requires USB debugging; the PC shows a USB (ADB) card and compatibility is best."</string>
 </resources>

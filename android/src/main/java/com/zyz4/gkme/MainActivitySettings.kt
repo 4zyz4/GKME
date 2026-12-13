@@ -59,6 +59,7 @@ import com.zyz4.gkme.model.AdaptiveTriggerDevice
 import com.zyz4.gkme.model.AdaptiveTriggerTargetType
 import com.zyz4.gkme.model.ConnectionMode
 import com.zyz4.gkme.model.ControlType
+import com.zyz4.gkme.model.UsbTransport
 import com.zyz4.gkme.model.SettingsButtonAction
 import com.zyz4.gkme.model.SettingsButtonDirection
 import com.zyz4.gkme.model.VirtualGamepadType
@@ -609,6 +610,17 @@ internal fun MainActivity.setupSettings() {
             val mode = ConnectionMode.entries[idx]
             a.viewModel.updateConnectionMode(mode)
             a.updateSettingsVisibility(mode)
+        }
+    }
+
+    usbTransportChipIds.forEachIndexed { idx, id ->
+        a.findViewById<Button>(id).setOnClickListener {
+            if (a.viewModel.connectionState.value.phase != ConnectionPhase.IDLE) {
+                a.showToast(getString(R.string.i18n_stop_the_service_first))
+                return@setOnClickListener
+            }
+            a.selectChipGroup(usbTransportChipIds, idx)
+            a.viewModel.updateUsbTransport(usbTransportUiOrder[idx])
         }
     }
 
@@ -2063,6 +2075,12 @@ internal fun MainActivity.autoStartService() {
     // （autoStartEnabled=false），同步读取会误判为未开启，故必须等待加载完成。
     a.lifecycleScope.launch {
         a.viewModel.connectionManager.settingsLoaded.first { it }
+        // An AOA attach intent owns this launch: let its handler switch to USB
+        // and start the service, instead of auto-starting the saved mode.
+        if (a.pendingAoaIntent) return@launch
+        // An AOA attach intent may already have brought the service up while
+        // settings were still loading; do not restart it underneath that link.
+        if (a.viewModel.connectionState.value.phase != ConnectionPhase.IDLE) return@launch
         val s = a.viewModel.settings.value
         if (!s.autoStartEnabled) return@launch
         // 被控端需要用户显式进入连接页面（并完成 Shizuku 授权），不自动启动。
@@ -2302,6 +2320,11 @@ internal class PresetGridAdapter(
     }
 }
 
+// USB transport chips are shown in this UI order (AOA first, matching the
+// default); the enum ordinals stay ADB=0/AOA=1 for persisted compatibility.
+private val usbTransportUiOrder = listOf(UsbTransport.AOA, UsbTransport.ADB)
+private val usbTransportChipIds = listOf(R.id.btnUsbAoa, R.id.btnUsbAdb)
+
 internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val a = this
     if (!a.settingsInflated) return
@@ -2321,6 +2344,8 @@ internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     } else {
         connectionHint.visibility = View.GONE
     }
+    a.findViewById<View>(R.id.sectionUsbTransport).visibility =
+        if (mode == ConnectionMode.USB) View.VISIBLE else View.GONE
     a.findViewById<View>(R.id.sectionControlType).visibility = if (isWifi) View.VISIBLE else View.GONE
     a.findViewById<View>(R.id.tvServerIp).visibility = if (isWifi) View.VISIBLE else View.GONE
     a.findViewById<View>(R.id.sectionShizuku).visibility = if (isLocal) View.VISIBLE else View.GONE
@@ -2388,6 +2413,8 @@ internal fun MainActivity.syncSettingsUI() {
         DisplayMode.entries.indexOf(s.displayMode).coerceAtLeast(0))
     a.selectChipGroup(listOf(R.id.btnConnWifi, R.id.btnConnBluetooth, R.id.btnConnUsb, R.id.btnConnLocal),
         ConnectionMode.entries.indexOf(s.connectionMode).coerceAtLeast(0))
+    a.selectChipGroup(usbTransportChipIds,
+        usbTransportUiOrder.indexOf(s.usbTransport).coerceAtLeast(0))
     a.selectChipGroup(listOf(R.id.btnControlTypeController, R.id.btnControlTypeControlled),
         ControlType.entries.indexOf(s.controlType).coerceAtLeast(0))
     a.selectChipGroup(listOf(

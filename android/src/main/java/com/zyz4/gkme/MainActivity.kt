@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.hardware.input.InputManager
+import android.hardware.usb.UsbAccessory
+import android.hardware.usb.UsbManager
 import android.view.Display
 import android.media.session.MediaSession
 import android.os.Build
@@ -41,6 +43,7 @@ import androidx.core.net.toUri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import com.zyz4.gkme.controlled.GamepadInjector
 import com.zyz4.gkme.controlled.HapticInjector
 import com.zyz4.gkme.haptic.HapticSource
@@ -71,6 +74,8 @@ import com.zyz4.gkme.input.ExternalKeyboardPassthrough
 import com.zyz4.gkme.input.PhysicalControllerHandler
 import com.zyz4.gkme.input.SdlPlatform
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -127,6 +132,9 @@ class MainActivity : ComponentActivity() {
 
     private var floatingStartedAt = 0L
     private var pendingFloatingStart = false
+    // Set when this launch was started by an AOA attach intent; auto-start
+    // must not race it into the saved (possibly WiFi) mode.
+    internal var pendingAoaIntent = false
     private val FLOATING_RESUME_GUARD_MS = 2000L
 
     internal var audioControllerDeviceEntries: List<AudioDevice> = emptyList()
@@ -432,6 +440,10 @@ class MainActivity : ComponentActivity() {
             }
         })
         observeState()
+        // An explicit accessory attach must win over the saved auto-start
+        // mode: the PC already switched the phone, so USB mode is started
+        // first and autoStartService then sees a live service and backs off.
+        handleAoaAccessoryIntent(intent)
         autoStartService()
         setupUsbAudioCallbacks()
         displayManager.registerDisplayListener(displayListener, null)
@@ -587,8 +599,30 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleAoaAccessoryIntent(intent)
         if (intent.getBooleanExtra(FloatingOverlayService.EXTRA_EXIT_FLOATING, false)) {
             exitFloatingMode()
+        }
+    }
+
+    /**
+     * AOA cold start / re-attach: Android delivers
+     * `USB_ACCESSORY_ATTACHED` to this activity when the PC sends the AOA START
+     * handshake and the manifest accessory filter matches GKME.
+     */
+    private fun handleAoaAccessoryIntent(intent: Intent?) {
+        if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
+        val accessory = IntentCompat.getParcelableExtra(
+            intent, UsbManager.EXTRA_ACCESSORY, UsbAccessory::class.java,
+        ) ?: (getSystemService(Context.USB_SERVICE) as? UsbManager)?.accessoryList?.firstOrNull()
+        accessory ?: return
+        pendingAoaIntent = true
+        // A cold start may deliver the attach intent before DataStore has
+        // loaded the saved connection mode; starting the service then would
+        // persist a default-valued settings object over the user's choices.
+        lifecycleScope.launch {
+            viewModel.connectionManager.settingsLoaded.first { it }
+            viewModel.onAoaAccessoryAttached(accessory)
         }
     }
 
