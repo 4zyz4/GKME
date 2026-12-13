@@ -36,6 +36,7 @@
 - [快速上手](#快速上手)
 - [下载与构建](#下载与构建)
 - [系统要求](#系统要求)
+- [同类项目对比](#同类项目对比)
 - [开源协议](#开源协议)
 - [鸣谢](#鸣谢)
 
@@ -247,6 +248,35 @@ cd GKME
 | USB 模式 | 手机端开启「USB 调试」（详见 [快速上手](#usb-连接-adb)） |
 | 本机模式 / 被控端模式 | 安装并启动 [Shizuku](https://shizuku.rikka.app/)（通过 Shizuku + uinput 创建虚拟手柄） |
 | 网页手柄 | 浏览器与被控端处于同一局域网（端口 37285） |
+
+---
+
+## 同类项目对比
+
+GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页手柄”几个方向的交叉点。下表对比了有代表性的开源/免费项目，信息基于 2026 年 12 月的公开文档，项目功能与状态可能随版本变化。
+
+图例：✅ 支持 · ⚠️ 部分/有限 · — 未提供或文档未提及。
+
+| 项目 | WiFi | USB | 蓝牙 HID | DSU | 本机 uinput | 被控接收 | 网页手柄 | 键鼠 | 体感 | 高级触觉/AT | 布局/宏 | 多手柄 | iOS | 开源 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **GKME** | ✅ | ✅ ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / 音圈 / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
+| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | ✅ | ✅ MIT |
+| [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ✅ | ✅ | — | — | — | — | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | — | ✅ Apache-2.0 |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ 网络共享 | ✅ | — | — | — | — | ✅ | ⚠️ 倾斜转向 | ⚠️ 震动 | ✅ | ✅ 8 台 | — | ⚠️ 服务端 |
+| [PadForge](https://github.com/hifihedgehog/PadForge) | ✅ Web | — | — | ✅ | — | — | ✅ | ✅ | ✅ | ✅ AT / 灯效 / 音频 | ✅ | ✅ 16 台 | ✅ Web | ⚠️ CC BY-NC-SA |
+| [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
+| [PulsePad](https://github.com/princewithwifi/PlusePad) | ✅ | ✅ ADB | — | — | — | — | — | ✅ | — | ⚠️ 基础震动 | ✅ | — | — | ✅ MIT |
+| [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | ✅ DSU | — | — | ✅ | — | — | — | — | ✅ | ⚠️ 震动 | ⚠️ | — | — | ✅ MIT |
+| [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | ✅ OTG | ✅ BLE | — | ✅ Shizuku | — | — | ✅ Desktop | ⚠️ 已解析 | ✅ 震动 | ✅ | — | — | ✅ MIT |
+
+说明：
+
+- **被控接收**：Android 接收远端控制器输入，并在本机创建虚拟手柄。本表中只有 GKME 将其作为完整工作模式文档化。
+- **高级触觉/AT**：PWLE 包络、Switch Pro HD rumble、音圈音频、DualSense 自适应扳机/灯效联动；仅基础震动标为 ⚠️。
+- **布局/宏**：完整的屏幕布局自定义 + 宏录制/回放。
+- **TouchPlay** 的 Android App 闭源，仅公开 PC 服务端源码；**PadForge** 为 CC BY-NC-SA 源码可见（非商业），并非 OSI 开源许可。
+
+GKME 的差异不在任何单独一项，而在于组合：五种传输、控制端/被控端双角色、由手机自身提供网页手柄，以及深度触觉/音频整合，并共用同一套布局与映射配置。
 
 ---
 

@@ -36,6 +36,7 @@ Turn your Android phone into a virtual gamepad — or a virtual keyboard and mou
 - [Quick Start](#quick-start)
 - [Download & Build](#download--build)
 - [System Requirements](#system-requirements)
+- [Comparison with Similar Projects](#comparison-with-similar-projects)
 - [License](#license)
 - [Acknowledgements](#acknowledgements)
 
@@ -247,6 +248,35 @@ The following features require additional permissions or third-party service sup
 | USB mode | "USB debugging" enabled on the phone (see [Quick Start](#usb-connection-adb)) |
 | Local mode / Controlled device mode | [Shizuku](https://shizuku.rikka.app/) installed and running (creates a virtual gamepad via Shizuku + uinput) |
 | Web gamepad | Browser and controlled device on the same LAN (port 37285) |
+
+---
+
+## Comparison with Similar Projects
+
+GKME sits at the intersection of phone-as-gamepad, Android-side virtual input, DSU motion, and browser gamepads. The table below compares representative open-source and free projects; it is based on public documentation as of December 2026, and features or project status may change.
+
+Legend: ✅ supported · ⚠️ partial / limited · — not offered or not documented.
+
+| Project | WiFi | USB | BT HID | DSU | Local uinput | Controlled receiver | Web gamepad | Keyboard & mouse | Motion | Advanced haptics / AT | Layout & macros | Multi-controller | iOS | Open source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **GKME** | ✅ | ✅ ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / voice coil / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
+| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ basic rumble | ✅ | ⚠️ | ✅ | ✅ MIT |
+| [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ✅ | ✅ | — | — | — | — | ✅ | ⚠️ basic rumble | ✅ | ⚠️ | — | ✅ Apache-2.0 |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ tethering | ✅ | — | — | — | — | ✅ | ⚠️ tilt | ⚠️ rumble | ✅ | ✅ 8 | — | ⚠️ server |
+| [PadForge](https://github.com/hifihedgehog/PadForge) | ✅ web | — | — | ✅ | — | — | ✅ | ✅ | ✅ | ✅ AT / lightbar / audio | ✅ | ✅ 16 | ✅ web | ⚠️ CC BY-NC-SA |
+| [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
+| [PulsePad](https://github.com/princewithwifi/PlusePad) | ✅ | ✅ ADB | — | — | — | — | — | ✅ | — | ⚠️ basic | ✅ | — | — | ✅ MIT |
+| [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | ✅ DSU | — | — | ✅ | — | — | — | — | ✅ | ⚠️ rumble | ⚠️ | — | — | ✅ MIT |
+| [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | ✅ OTG | ✅ BLE | — | ✅ Shizuku | — | — | ✅ Desktop | ⚠️ parsed | ✅ rumble | ✅ | — | — | ✅ MIT |
+
+Notes:
+
+- **Controlled receiver**: Android receives input from a remote controller and creates local virtual gamepads. GKME is the only project in this list that documents this as a full working mode.
+- **Advanced haptics / AT**: PWLE envelopes, Switch Pro HD rumble, voice-coil audio, and DualSense adaptive-trigger/LED sync; basic rumble alone is marked ⚠️.
+- **Layout & macros**: fully customizable on-screen layout plus macro recording/playback.
+- **TouchPlay** is closed source on Android; only its PC server sources are published. **PadForge** is source-available under CC BY-NC-SA (non-commercial), not an OSI open-source license.
+
+GKME's differentiator is not any single row but the combination: five transports, both controller and controlled-device roles, a web gamepad served by the phone itself, and deep haptics/audio integration — all sharing one layout and mapping configuration.
 
 ---
 
