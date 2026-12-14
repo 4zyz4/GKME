@@ -10,7 +10,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -153,88 +152,63 @@ class UdpService {
     }
 
     suspend fun sendGamepadInput(input: GamepadInput) {
-        if (pcAddress == null) return
-        withContext(Dispatchers.IO) {
-            try {
-                val payload = input.toByteArray()
-                val data = ByteArray(1 + payload.size).also {
-                    it[0] = TYPE_GAMEPAD_INPUT
-                    payload.copyInto(it, 1)
-                }
-                for (socket in sockets) {
-                    try {
-                        val dp = DatagramPacket(data, data.size, pcAddress)
-                        socket.send(dp)
-                    } catch (_: Exception) {}
-                }
-            } catch (_: Exception) {}
-        }
+        val target = pcAddress ?: return
+        try {
+            val payload = input.toByteArray()
+            val data = ByteArray(1 + payload.size).also {
+                it[0] = TYPE_GAMEPAD_INPUT
+                payload.copyInto(it, 1)
+            }
+            // 调用方已在 Dispatchers.IO 上发送，这里不再二次切换调度器。
+            val dp = DatagramPacket(data, data.size, target)
+            for (socket in sockets) {
+                try { socket.send(dp) } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
     }
 
     suspend fun sendClientToServer(msg: ClientToServer) {
-        if (pcAddress == null) return
-        withContext(Dispatchers.IO) {
-            try {
-                val payload = msg.toByteArray()
-                val data = ByteArray(1 + payload.size).also {
-                    it[0] = TYPE_CLIENT_TO_SERVER
-                    payload.copyInto(it, 1)
-                }
-                for (socket in sockets) {
-                    try {
-                        val dp = DatagramPacket(data, data.size, pcAddress)
-                        socket.send(dp)
-                    } catch (_: Exception) {}
-                }
-            } catch (_: Exception) {}
-        }
+        val target = pcAddress ?: return
+        try {
+            val payload = msg.toByteArray()
+            val data = ByteArray(1 + payload.size).also {
+                it[0] = TYPE_CLIENT_TO_SERVER
+                payload.copyInto(it, 1)
+            }
+            val dp = DatagramPacket(data, data.size, target)
+            for (socket in sockets) {
+                try { socket.send(dp) } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
     }
 
     suspend fun sendKeyboardReport(
         modifier: Byte,
         keys: ByteArray,
     ) {
-        if (pcAddress == null) {
-            android.util.Log.d("UdpService", "sendKeyboardReport: pcAddress is null, skipping")
-            return
-        }
-        withContext(Dispatchers.IO) {
-            try {
-                val pressedList = mutableListOf<Int>()
-                for (i in keys.indices) {
-                    if (keys[i].toInt() != 0) {
-                        pressedList.add(keys[i].toInt() and 0xFF)
-                    }
+        val target = pcAddress ?: return
+        try {
+            val builder = GamepadInput.newBuilder()
+            var anyPressed = false
+            for (i in keys.indices) {
+                val code = keys[i].toInt() and 0xFF
+                if (code != 0) {
+                    anyPressed = true
+                    builder.addPressedScanCodes(code)
                 }
-                if (pressedList.isEmpty() && modifier.toInt() == 0) {
-                    android.util.Log.d("UdpService", "sendKeyboardReport: empty report, skipping")
-                    return@withContext
-                }
-                android.util.Log.d("UdpService", "sendKeyboardReport: pressed=${pressedList.joinToString()}, mod=${modifier.toInt() and 0xFF}")
-                val builder = GamepadInput.newBuilder()
-                for (sc in pressedList) {
-                    builder.addPressedScanCodes(sc)
-                }
-                builder.setKeyboardModifiers(modifier.toInt() and 0xFF)
-                val gamepadInput = builder.build()
-                val payload = gamepadInput.toByteArray()
-                val data = ByteArray(1 + payload.size).also {
-                    it[0] = TYPE_GAMEPAD_INPUT
-                    payload.copyInto(it, 1)
-                }
-                for (socket in sockets) {
-                    try {
-                        val dp = DatagramPacket(data, data.size, pcAddress)
-                        socket.send(dp)
-                        android.util.Log.d("UdpService", "sendKeyboardReport: sent ${data.size} bytes to ${pcAddress}")
-                    } catch (e: Exception) {
-                        android.util.Log.e("UdpService", "sendKeyboardReport: send error", e)
-                    }
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("UdpService", "sendKeyboardReport: error", e)
             }
-        }
+            if (!anyPressed && modifier.toInt() == 0) return
+            builder.setKeyboardModifiers(modifier.toInt() and 0xFF)
+            val payload = builder.build().toByteArray()
+            val data = ByteArray(1 + payload.size).also {
+                it[0] = TYPE_GAMEPAD_INPUT
+                payload.copyInto(it, 1)
+            }
+            val dp = DatagramPacket(data, data.size, target)
+            for (socket in sockets) {
+                try { socket.send(dp) } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
     }
 
     private fun startReceiveLoopForSocket(socket: DatagramSocket) {
@@ -257,11 +231,11 @@ class UdpService {
                     val len = dp.length
                     if (len < 1) continue
                     val type = buf[0]
-                    val payload = buf.copyOfRange(1, len)
                     when (type) {
                         TYPE_SERVER_TO_CLIENT -> {
                             pcAddress = InetSocketAddress(dp.address, PORT)
-                            val msg = ServerToClient.parseFrom(payload)
+                            // 直接在接收缓冲区上按偏移解析，省掉每包一次 copyOfRange。
+                            val msg = ServerToClient.parseFrom(buf, 1, len - 1)
                             callback?.invoke(msg)
                         }
                     }

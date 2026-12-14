@@ -40,6 +40,10 @@ internal class InputReportQueue {
         return pending.toList().also { pending.clear() }
     }
 
+    /** 供发送循环做脏检查：没有待发的外部输入时可以跳过整帧发送。 */
+    @Synchronized
+    fun hasPending(): Boolean = pending.isNotEmpty()
+
     @Synchronized
     fun reset(currentKeyboard: KeyboardReport) {
         keyboard = currentKeyboard

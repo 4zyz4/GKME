@@ -60,18 +60,24 @@ class SensorHandler(private val context: Context) : SensorEventListener {
         sensorManager.unregisterListener(this)
     }
 
-    private fun remapToOrientation(
-        rawX: Float, rawY: Float, rawZ: Float,
-    ): Triple<Float, Float, Float> {
-        val base = when (gyroOrientation) {
-            GyroOrientation.LANDSCAPE -> Triple(-rawY, rawZ, -rawX)
-            GyroOrientation.PORTRAIT -> Triple(rawX, rawZ, -rawY)
-            GyroOrientation.PORTRAIT_INVERTED -> Triple(-rawX, rawZ, rawY)
+    /** 复用输出数组，避免每个传感器事件构造 Triple。 */
+    private val remapOut = FloatArray(3)
+
+    private fun remapToOrientation(rawX: Float, rawY: Float, rawZ: Float) {
+        when (gyroOrientation) {
+            GyroOrientation.LANDSCAPE -> {
+                remapOut[0] = -rawY; remapOut[1] = rawZ; remapOut[2] = -rawX
+            }
+            GyroOrientation.PORTRAIT -> {
+                remapOut[0] = rawX; remapOut[1] = rawZ; remapOut[2] = -rawY
+            }
+            GyroOrientation.PORTRAIT_INVERTED -> {
+                remapOut[0] = -rawX; remapOut[1] = rawZ; remapOut[2] = rawY
+            }
         }
-        return if (isDeviceInverted) {
-            Triple(-base.first, base.second, -base.third)
-        } else {
-            base
+        if (isDeviceInverted) {
+            remapOut[0] = -remapOut[0]
+            remapOut[2] = -remapOut[2]
         }
     }
 
@@ -121,17 +127,20 @@ class SensorHandler(private val context: Context) : SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_GYROSCOPE -> {
-                val (rx, ry, rz) = remapToOrientation(
+                remapToOrientation(
                     event.values[0], event.values[1], event.values[2]
                 )
-                _gyroX = rx
-                _gyroY = ry
-                _gyroZ = rz
+                _gyroX = remapOut[0]
+                _gyroY = remapOut[1]
+                _gyroZ = remapOut[2]
             }
             Sensor.TYPE_ACCELEROMETER -> {
-                val (ax, ay, az) = remapToOrientation(
+                remapToOrientation(
                     event.values[0], event.values[1], event.values[2]
                 )
+                val ax = remapOut[0]
+                val ay = remapOut[1]
+                val az = remapOut[2]
                 _accelX = ax
                 _accelY = ay
                 _accelZ = az

@@ -260,7 +260,7 @@ internal fun MainActivity.createGlobalSettingsPanel(): LayoutGlobalSettingsPanel
 
             override fun onGyroOrientationChanged(orientation: GyroOrientation?) {
                 val updated = a.gamepadLayout.getPreset().copy(gyroOrientation = orientation)
-                a.gamepadLayout.loadPreset(updated)
+                a.gamepadLayout.applyGyroSettings(updated)
                 a.viewModel.updatePresetButtons(updated)
                 a.viewModel.currentPresetGyroOrientation = orientation
             }
@@ -275,42 +275,42 @@ internal fun MainActivity.createGlobalSettingsPanel(): LayoutGlobalSettingsPanel
 
             override fun onGyroModeChanged(mode: GyroMode) {
                 val preset = a.gamepadLayout.currentGyroPreset.copy(gyroMode = mode)
-                a.gamepadLayout.loadPreset(preset)
+                a.gamepadLayout.applyGyroSettings(preset)
                 a.viewModel.updatePresetButtons(preset)
                 a.viewModel.updateGyroMode(mode)
             }
 
             override fun onGyroModeSensitivityChanged(value: Int) {
                 val preset = a.gamepadLayout.currentGyroPreset.copy(gyroModeSensitivity = value)
-                a.gamepadLayout.loadPreset(preset)
+                a.gamepadLayout.applyGyroSettings(preset)
                 a.viewModel.updatePresetButtons(preset)
                 a.viewModel.updateGyroModeSensitivity(value)
             }
 
             override fun onGyroDeadZoneChanged(value: Int) {
                 val preset = a.gamepadLayout.currentGyroPreset.copy(gyroDeadZone = value)
-                a.gamepadLayout.loadPreset(preset)
+                a.gamepadLayout.applyGyroSettings(preset)
                 a.viewModel.updatePresetButtons(preset)
                 a.viewModel.updateGyroDeadZone(value)
             }
 
             override fun onGyroReverseDeadZoneChanged(value: Int) {
                 val preset = a.gamepadLayout.currentGyroPreset.copy(gyroReverseDeadZone = value)
-                a.gamepadLayout.loadPreset(preset)
+                a.gamepadLayout.applyGyroSettings(preset)
                 a.viewModel.updatePresetButtons(preset)
                 a.viewModel.updateGyroReverseDeadZone(value)
             }
 
             override fun onGyroStickCurveChanged(curve: List<Float>?) {
                 val preset = a.gamepadLayout.currentGyroPreset.copy(gyroStickCurve = curve)
-                a.gamepadLayout.loadPreset(preset)
+                a.gamepadLayout.applyGyroSettings(preset)
                 a.viewModel.updatePresetButtons(preset)
                 a.viewModel.updateGyroStickCurve(curve)
             }
 
             override fun onGyroActivateModeChanged(mode: GyroActivateMode) {
                 val preset = a.gamepadLayout.currentGyroPreset.copy(gyroActivateMode = mode)
-                a.gamepadLayout.loadPreset(preset)
+                a.gamepadLayout.applyGyroSettings(preset)
                 a.viewModel.updatePresetButtons(preset)
                 a.viewModel.updateGyroActivateMode(mode)
             }

@@ -179,7 +179,6 @@ class DsuService(
             }
             DsuConstants.TYPE_RUMBLE -> {
                 val rumble = codec.parseRumbleRequest(header)
-                android.util.Log.d("DsuService", "TYPE_RUMBLE payloadSize=${header.payload.size} rumble=$rumble")
                 if (rumble != null) {
                     onRumble?.invoke(rumble.largeMotor, rumble.smallMotor)
                 }

@@ -84,7 +84,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
-import kotlin.math.round
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -598,7 +597,7 @@ class GkViewModel @Inject constructor(
         connectionManager.onMouseOutputObserved = { button, dx, dy, wheel, pan, source ->
             macroCapture?.onMouseReport(button, dx, dy, wheel, pan, source)
         }
-        refreshMacros()
+        refreshMacrosAsync()
         // Keep this collector alive independently of the Activity's STARTED state.
         viewModelScope.launch {
             var previousMode = settings.value.connectionMode
@@ -636,29 +635,40 @@ class GkViewModel @Inject constructor(
     }
 
     private fun initializeLayouts() {
-        val name = settings.value.currentPresetName
-        val loaded = layoutRepository.loadPreset(name)
-        if (loaded != null) {
-            _currentPreset.value = loaded
-        } else {
-            val presets = layoutRepository.listPresets()
-            if (presets.isNotEmpty()) {
-                val first = layoutRepository.loadPreset(presets[0])
-                if (first != null) {
-                    _currentPreset.value = first
+        // 布局 JSON/缓存 CRC 的读取放到 IO：冷启动时在主线程解析整套预设会明显拖慢首帧。
+        viewModelScope.launch(Dispatchers.IO) {
+            val name = settings.value.currentPresetName
+            var loaded = layoutRepository.loadPreset(name)
+            var fallbackName: String? = null
+            if (loaded == null) {
+                val presets = layoutRepository.listPresets()
+                if (presets.isNotEmpty()) {
+                    fallbackName = presets[0]
+                    loaded = layoutRepository.loadPreset(presets[0])
+                }
+            }
+            if (loaded != null) {
+                _currentPreset.value = loaded
+            }
+            val fallback = fallbackName
+            if (fallback != null) {
+                // 设置写入含音频/振动等副作用，保持在主线程执行（与原同步路径一致）。
+                withContext(Dispatchers.Main) {
                     connectionManager.updateSettings(
-                        settings.value.copy(currentPresetName = presets[0])
+                        settings.value.copy(currentPresetName = fallback)
                     )
                 }
             }
+            refreshPresetList()
         }
-        refreshPresetList()
     }
 
     private fun refreshPresetList() {
-        _presetInfos.value = layoutRepository.listPresets().map { name ->
-            val preset = layoutRepository.loadPreset(name)
-            PresetInfo(name = name, buttons = preset?.buttons ?: emptyList())
+        viewModelScope.launch(Dispatchers.IO) {
+            _presetInfos.value = layoutRepository.listPresets().map { name ->
+                val preset = layoutRepository.loadPreset(name)
+                PresetInfo(name = name, buttons = preset?.buttons ?: emptyList())
+            }
         }
     }
 
@@ -666,6 +676,13 @@ class GkViewModel @Inject constructor(
 
     fun refreshMacros() {
         _macros.value = macroRepository.listMacros()
+    }
+
+    /** 冷启动路径：宏文件扫描放到 IO，避免和布局解析一起阻塞首帧。 */
+    private fun refreshMacrosAsync() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _macros.value = macroRepository.listMacros()
+        }
     }
 
     fun macroById(id: String?): Macro? {
@@ -2214,7 +2231,12 @@ class GkViewModel @Inject constructor(
         lastPhysicalStickMouseNanos = 0L
         var lastBatteryRead = 0L
         sendJob = viewModelScope.launch(Dispatchers.IO) {
-            var nextSendTime = System.currentTimeMillis()
+            var nextSendNanos = System.nanoTime()
+            var pollingRate = 0
+            var intervalNanos = 0L
+            var lastSendNanos = 0L
+            var lastSentState: GamepadState? = null
+            var lastSentSticks: StickOutputSnapshot? = null
             while (isActive) {
                 if (System.currentTimeMillis() - lastBatteryRead > 2000) {
                     readBattery()
@@ -2225,21 +2247,31 @@ class GkViewModel @Inject constructor(
                 gyroStickLy = 0
                 gyroStickRx = 0
                 gyroStickRy = 0
-                publishStickOutput().let { sticks ->
-                    val currentState = _gamepadState.value
-                    val input = currentState.copy(
+                val sticks = publishStickOutput()
+                val state = _gamepadState.value
+                val nowNanos = System.nanoTime()
+                // 输入未变化时不重复序列化/发送；空闲时仍按 keep-alive 间隔补发一次。
+                if (state != lastSentState || sticks != lastSentSticks ||
+                    nowNanos - lastSendNanos >= IDLE_RESEND_INTERVAL_NANOS ||
+                    inputReports.hasPending()
+                ) {
+                    val input = state.copy(
                         leftStickX = sticks.leftX.toShort(),
                         leftStickY = sticks.leftY.toShort(),
                         rightStickX = sticks.rightX.toShort(),
                         rightStickY = sticks.rightY.toShort(),
                     ).toProto()
                     sendInputWithExternalDevices(input)
+                    lastSentState = state
+                    lastSentSticks = sticks
+                    lastSendNanos = nowNanos
                 }
-                val pMx = _gamepadState.value.mouseDx
-                val pMy = _gamepadState.value.mouseDy
-                val pMw = _gamepadState.value.mouseWheel
-                val pMp = _gamepadState.value.mousePan
-                if (settings.value.connectionMode == ConnectionMode.BLUETOOTH && (pMx != 0.toShort() || pMy != 0.toShort() || pMw != 0.toShort() || pMp != 0.toShort() || _gamepadState.value.mouseButtons != 0)) {
+                val st = _gamepadState.value
+                val pMx = st.mouseDx
+                val pMy = st.mouseDy
+                val pMw = st.mouseWheel
+                val pMp = st.mousePan
+                if (settings.value.connectionMode == ConnectionMode.BLUETOOTH && (pMx != 0.toShort() || pMy != 0.toShort() || pMw != 0.toShort() || pMp != 0.toShort() || st.mouseButtons != 0)) {
                     viewModelScope.launch {
                         connectionManager.sendMouseReport(
                             button = effectiveMouseButtons().toByte(),
@@ -2251,18 +2283,25 @@ class GkViewModel @Inject constructor(
                     }
                 }
                 if (pMx != 0.toShort() || pMy != 0.toShort() || pMw != 0.toShort() || pMp != 0.toShort()) {
-                    _gamepadState.value = _gamepadState.value.copy(
+                    _gamepadState.value = st.copy(
                         mouseDx = 0, mouseDy = 0,
                         mouseWheel = 0, mousePan = 0,
                     )
+                    // 增量已消费，基线同步为清零后的状态，避免下一帧仅因清零再发一次。
+                    lastSentState = _gamepadState.value
                 }
-                val intervalMs = round(1000.0 / settings.value.pollingRate).toLong().coerceAtLeast(1L)
-                nextSendTime += intervalMs
-                val waitTime = nextSendTime - System.currentTimeMillis()
-                if (waitTime > 0) {
-                    delay(waitTime)
+                val rate = settings.value.pollingRate.coerceAtLeast(1)
+                if (rate != pollingRate) {
+                    pollingRate = rate
+                    intervalNanos = 1_000_000_000L / rate
+                }
+                nextSendNanos += intervalNanos
+                val waitNanos = nextSendNanos - System.nanoTime()
+                if (waitNanos > 0) {
+                    delay((waitNanos + 999_999L) / 1_000_000L)
                 } else {
-                    nextSendTime = System.currentTimeMillis()
+                    // 超时后重置相位，避免积压的补偿把后续帧变成突发。
+                    nextSendNanos = System.nanoTime()
                 }
             }
         }
@@ -2395,16 +2434,26 @@ class GkViewModel @Inject constructor(
         lastPhysicalStickMouseNanos = 0L
         var lastBatteryRead = 0L
         sendJob = viewModelScope.launch(Dispatchers.IO) {
-            var nextSendTime = System.currentTimeMillis()
+            var nextSendNanos = System.nanoTime()
+            var pollingRate = 0
+            var intervalNanos = 0L
+            var lastSendNanos = 0L
+            var lastGyroDisplayNanos = 0L
+            var lastSentState: GamepadState? = null
+            var lastSentSticks: StickOutputSnapshot? = null
             var lastAccelNanos = System.nanoTime()
             while (isActive) {
                 if (System.currentTimeMillis() - lastBatteryRead > 2000) {
                     readBattery()
                     lastBatteryRead = System.currentTimeMillis()
                 }
+                val tickNanos = System.nanoTime()
                 val s = settings.value
                 val sensor = sensorHandler.sensorData.value
-                _gyroDisplay.value = Triple(sensor.gyroX, sensor.gyroY, sensor.gyroZ)
+                if (tickNanos - lastGyroDisplayNanos >= GYRO_DISPLAY_INTERVAL_NANOS) {
+                    lastGyroDisplayNanos = tickNanos
+                    _gyroDisplay.value = Triple(sensor.gyroX, sensor.gyroY, sensor.gyroZ)
+                }
                 val connected = _physicalControllerConnected.value
                 val useControllerGyro = if (connected) s.controllerGyroEnabledConnected else s.controllerGyroEnabled
                 val actualGyroEnabled = if (s.gyroActivateMode == GyroActivateMode.BUTTON) {
@@ -2612,19 +2661,25 @@ class GkViewModel @Inject constructor(
                     else -> 0
                 }
                 val combined = publishStickOutput()
-                val combinedLx = combined.leftX.toShort()
-                val combinedLy = combined.leftY.toShort()
-                val combinedRx = combined.rightX.toShort()
-                val combinedRy = combined.rightY.toShort()
                 applyPhysicalStickMouse()
                 val currentState = _gamepadState.value
-                val input = currentState.copy(
-                    leftStickX = combinedLx,
-                    leftStickY = combinedLy,
-                    rightStickX = combinedRx,
-                    rightStickY = combinedRy,
-                ).toProto()
-                sendInputWithExternalDevices(input)
+                val sendNanos = System.nanoTime()
+                // 与周期循环一致：无变化时跳过序列化，空闲只按 keep-alive 间隔补发。
+                if (currentState != lastSentState || combined != lastSentSticks ||
+                    sendNanos - lastSendNanos >= IDLE_RESEND_INTERVAL_NANOS ||
+                    inputReports.hasPending()
+                ) {
+                    val input = currentState.copy(
+                        leftStickX = combined.leftX.toShort(),
+                        leftStickY = combined.leftY.toShort(),
+                        rightStickX = combined.rightX.toShort(),
+                        rightStickY = combined.rightY.toShort(),
+                    ).toProto()
+                    sendInputWithExternalDevices(input)
+                    lastSentState = currentState
+                    lastSentSticks = combined
+                    lastSendNanos = sendNanos
+                }
                 val mDx = _gamepadState.value.mouseDx
                 val mDy = _gamepadState.value.mouseDy
                 val mWheel = _gamepadState.value.mouseWheel
@@ -2645,14 +2700,19 @@ class GkViewModel @Inject constructor(
                         mouseDx = 0, mouseDy = 0,
                         mouseWheel = 0, mousePan = 0,
                     )
+                    lastSentState = _gamepadState.value
                 }
-                val intervalMs = round(1000.0 / settings.value.pollingRate).toLong().coerceAtLeast(1L)
-                nextSendTime += intervalMs
-                val waitTime = nextSendTime - System.currentTimeMillis()
-                if (waitTime > 0) {
-                    delay(waitTime)
+                val rate = s.pollingRate.coerceAtLeast(1)
+                if (rate != pollingRate) {
+                    pollingRate = rate
+                    intervalNanos = 1_000_000_000L / rate
+                }
+                nextSendNanos += intervalNanos
+                val waitNanos = nextSendNanos - System.nanoTime()
+                if (waitNanos > 0) {
+                    delay((waitNanos + 999_999L) / 1_000_000L)
                 } else {
-                    nextSendTime = System.currentTimeMillis()
+                    nextSendNanos = System.nanoTime()
                 }
             }
         }
@@ -3055,6 +3115,15 @@ private const val HOME_SOURCE_VIRTUAL = "home:virtual"
 
 /** 宏录制采样间隔（毫秒）。 */
 private const val MACRO_SAMPLE_INTERVAL_MS = 12L
+
+/**
+ * 输入未变化时的重发间隔。主机端依赖持续输入做保活/丢包恢复，因此空闲也不能完全停发；
+ * 500 ms 足够覆盖 UDP 丢包与 HID 空闲，同时把空载发送量降到原来的 1/20（500 Hz 时）。
+ */
+private const val IDLE_RESEND_INTERVAL_NANOS = 500_000_000L
+
+/** 体感数值显示的刷新间隔（约 30 Hz），避免按传感器上报率驱动 UI 文本格式化。 */
+private const val GYRO_DISPLAY_INTERVAL_NANOS = 33_000_000L
 
 /** 手柄输出中的鼠标键位掩码（与 GamepadState 的 MOUSE_* 位一致）。 */
 private val MOUSE_OUTPUT_BITS =

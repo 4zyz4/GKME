@@ -235,11 +235,9 @@ class SdlPhysicalControllerBackend(private val context: Context) : PhysicalContr
                     SdlNative.nativeGetControllerHasGyro(gyroIndex)
                 controllerHasGyro = hasGyro
                 if (hasGyro && controllerGyroEnabled && SdlNative.nativePollSensor(gyroIndex, sensor)) {
-                    _gyroData.value = floatArrayOf(sensor[0], sensor[1], sensor[2])
-                    _accelData.value = floatArrayOf(sensor[3], sensor[4], sensor[5])
+                    publishSensor(sensor[0], sensor[1], sensor[2], sensor[3], sensor[4], sensor[5])
                 } else {
-                    _gyroData.value = floatArrayOf(0f, 0f, 0f)
-                    _accelData.value = floatArrayOf(0f, 0f, 0f)
+                    publishSensor(0f, 0f, 0f, 0f, 0f, 0f)
                 }
             } catch (_: Throwable) {
             }
@@ -249,6 +247,21 @@ class SdlPhysicalControllerBackend(private val context: Context) : PhysicalContr
             } catch (_: InterruptedException) {
                 break
             }
+        }
+    }
+
+    /**
+     * 仅当数值真正变化时才发布。`StateFlow<FloatArray>` 按引用比较，每次 poll 都赋新数组
+     * 会让下游（主线程收集器）在没有任何变化时也以 500 Hz 触发。
+     */
+    private fun publishSensor(gx: Float, gy: Float, gz: Float, ax: Float, ay: Float, az: Float) {
+        val g = _gyroData.value
+        if (g[0] != gx || g[1] != gy || g[2] != gz) {
+            _gyroData.value = floatArrayOf(gx, gy, gz)
+        }
+        val a = _accelData.value
+        if (a[0] != ax || a[1] != ay || a[2] != az) {
+            _accelData.value = floatArrayOf(ax, ay, az)
         }
     }
 

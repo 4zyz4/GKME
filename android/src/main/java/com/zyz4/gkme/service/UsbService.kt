@@ -8,7 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -116,10 +115,11 @@ class UsbService {
     }
 
     suspend fun sendGamepadInput(input: GamepadInput) {
-        withContext(Dispatchers.IO) { framed.send(TYPE_GAMEPAD_INPUT, input.toByteArray()) }
+        // 调用方（发送循环）已在 Dispatchers.IO 上；写操作由 FramedStreamConnection 串行化。
+        framed.send(TYPE_GAMEPAD_INPUT, input.toByteArray())
     }
 
     suspend fun sendClientToServer(msg: ClientToServer) {
-        withContext(Dispatchers.IO) { framed.send(TYPE_CLIENT_TO_SERVER, msg.toByteArray()) }
+        framed.send(TYPE_CLIENT_TO_SERVER, msg.toByteArray())
     }
 }

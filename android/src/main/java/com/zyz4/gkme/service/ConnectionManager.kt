@@ -124,6 +124,14 @@ class ConnectionManager @Inject constructor(
     private val inputSession = InputSession()
     internal val inputGeneration: Long get() = inputSession.generation
 
+    /**
+     * 设置写盘是防抖的：拖动弹窗滑杆/曲线时每帧都会调用 [updateSettings]，逐帧整份写
+     * DataStore 会把主线程和磁盘都拖住。这里只保留最后一次设置，静默一段时间后写一次；
+     * 退出/停止服务时由 [flushSettings] 立即落盘。
+     */
+    private var settingsSaveJob: Job? = null
+    @Volatile private var pendingSettingsSave: AppSettings? = null
+
     internal fun invalidatePendingInput() = inputSession.invalidate()
     internal var onInputSessionReset: (() -> Unit)? = null
 
@@ -351,6 +359,8 @@ class ConnectionManager @Inject constructor(
         // 首次加载完成前，内存/磁盘都是默认值；此时调用方拿到的 settings.value 也是
         // 默认值，写回会覆盖用户配置。直接丢弃，加载完成后各初始化逻辑会重新应用。
         if (!_settingsLoaded.value) return
+        // 拖动类调用每帧都会传入同一个对象（值替换但内容不变），无需重复应用副作用。
+        if (newSettings == _settings.value) return
         _settings.value = newSettings
         GamepadInjector.configure(
             newSettings.virtualGamepadNativeBackend(),
@@ -365,9 +375,27 @@ class ConnectionManager @Inject constructor(
         }
         applyEffectiveAudioSettings()
         stopVibrationIfDisabled()
-        scope.launch {
-            settingsRepository.saveSettings(newSettings)
+        scheduleSettingsSave(newSettings)
+    }
+
+    private fun scheduleSettingsSave(settings: AppSettings) {
+        pendingSettingsSave = settings
+        if (settingsSaveJob?.isActive == true) return
+        settingsSaveJob = scope.launch {
+            delay(SETTINGS_SAVE_DEBOUNCE_MS)
+            val pending = pendingSettingsSave ?: return@launch
+            pendingSettingsSave = null
+            withContext(Dispatchers.IO) { settingsRepository.saveSettings(pending) }
         }
+    }
+
+    /** 立即写入尚未落盘的设置；用于停止服务、切平台、进程退出等需要持久化的时机。 */
+    fun flushSettings() {
+        val pending = pendingSettingsSave ?: return
+        pendingSettingsSave = null
+        settingsSaveJob?.cancel()
+        settingsSaveJob = null
+        scope.launch(Dispatchers.IO) { settingsRepository.saveSettings(pending) }
     }
 
     /** Called when a physical controller connects/disconnects so the audio/vibration
@@ -410,6 +438,10 @@ class ConnectionManager @Inject constructor(
      */
     fun switchTargetPlatform(platform: TargetPlatform) {
         val newSettings = _settings.value.copy(targetPlatform = platform)
+        // 丢弃防抖中的旧值，避免它在本次写入之后落地把平台改回去。
+        pendingSettingsSave = null
+        settingsSaveJob?.cancel()
+        settingsSaveJob = null
         _settings.value = newSettings
         _connectionState.value = _connectionState.value.copy(
             restartToken = _connectionState.value.restartToken + 1
@@ -475,6 +507,7 @@ class ConnectionManager @Inject constructor(
         const val CONNECTION_TIMEOUT_MS = 3000L
         const val EMOTION_TIMEOUT_MS = 5000L
         private const val BATTERY_POLL_INTERVAL_MS = 15_000L
+        private const val SETTINGS_SAVE_DEBOUNCE_MS = 300L
 
         fun getAllLocalIpAddressesInternal(): List<String> {
             return try {
@@ -785,6 +818,7 @@ class ConnectionManager @Inject constructor(
     }
 
     fun stopServer() {
+        flushSettings()
         val oldProtocol = activeProtocol
         val oldMode = runningMode
         transportGeneration++
@@ -1297,9 +1331,6 @@ class ConnectionManager @Inject constructor(
                     else -> {
                         if (activeProtocol != ActiveProtocol.WIFI) return
                         if (udpService.pcAddress == null) return
-                        if (state.pressedScanCodesCount > 0 || state.keyboardModifiers != 0) {
-                            android.util.Log.d("ConnectionManager", "sendGamepadState: keyboard pressed=${state.pressedScanCodesList}, mod=${state.keyboardModifiers}")
-                        }
                         udpService.sendGamepadInput(state)
                     }
                 }
@@ -1431,7 +1462,7 @@ class ConnectionManager @Inject constructor(
             }
             ConnectionMode.WIFI -> {
                 if (activeProtocol != ActiveProtocol.WIFI) return
-                scope.launch {
+                scope.launch(Dispatchers.IO) {
                     udpService.sendKeyboardReport(modifier, keys)
                 }
             }

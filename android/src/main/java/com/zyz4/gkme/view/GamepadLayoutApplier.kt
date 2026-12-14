@@ -203,16 +203,21 @@ class GamepadLayoutApplier {
     ) {
         if (isEditMode && previewOpacity && previewButtonId == child.tag) {
             val opacityVal = if (previewIdleOpacity) pos.idleOpacity else pos.activeOpacity
-            child.alpha = opacityVal.coerceIn(0, 100) / 100f
+            setAlphaIfChanged(child, opacityVal.coerceIn(0, 100) / 100f)
         } else if (isEditMode) {
-            child.alpha = 1f
+            setAlphaIfChanged(child, 1f)
         } else {
             val baseId = child.tag?.toString()?.substringBefore("_") ?: ""
             val bit = ctrlEntryBitMap[baseId] ?: 0
             val isDown = bit != 0 && (pressedBits and bit.toUInt()) != 0u
             val opacityVal = if (isDown) pos.activeOpacity else pos.idleOpacity
-            child.alpha = opacityVal.coerceIn(0, 100) / 100f
+            setAlphaIfChanged(child, opacityVal.coerceIn(0, 100) / 100f)
         }
+    }
+
+    /** 值没变时不写属性，避免每帧无谓的 invalidate/重绘。 */
+    private fun setAlphaIfChanged(child: View, alpha: Float) {
+        if (child.alpha != alpha) child.alpha = alpha
     }
 
     private fun applyChildSpecialProperties(

@@ -399,10 +399,22 @@ object WebServer {
         writeResponse(output, 200, "OK", mime, bytes, cache = cacheable)
     }
 
-    private fun readAsset(context: Context, assetPath: String): ByteArray? = try {
-        context.assets.open(assetPath).use { it.readBytes() }
-    } catch (_: Exception) {
-        null
+    /** 静态资源只在首次请求时读取；assets 在运行期不会变化，缓存可省掉每次请求的读/解压。 */
+    private val assetCache = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    private val missingAssets =
+        java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    private fun readAsset(context: Context, assetPath: String): ByteArray? {
+        assetCache[assetPath]?.let { return it }
+        if (assetPath in missingAssets) return null
+        return try {
+            val bytes = context.assets.open(assetPath).use { it.readBytes() }
+            assetCache[assetPath] = bytes
+            bytes
+        } catch (_: Exception) {
+            missingAssets.add(assetPath)
+            null
+        }
     }
 
     private fun writeResponse(

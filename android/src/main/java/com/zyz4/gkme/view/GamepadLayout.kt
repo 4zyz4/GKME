@@ -149,8 +149,25 @@ class GamepadLayout @JvmOverloads constructor(
     /** [gridScaleBaseline] 对应的列数。 */
     private var gridScaleBaselineCols = GRID_COLS
 
-    var currentButtons: List<ButtonPosition> = emptyList()
-        private set
+    private var buttonsList: List<ButtonPosition> = emptyList()
+    /** id → 布局项缓存：状态刷新时逐帧按 id 查找会退化成 O(n²)。 */
+    private var buttonsById: Map<String, ButtonPosition> = emptyMap()
+    /** 控件 → 输出 token 缓存，随布局/映射变化整体失效。 */
+    private val tokensByChild = java.util.WeakHashMap<View, Set<String>>()
+    /** `allControls` 的 baseId → 键盘码索引，避免每次刷新线性查找。 */
+    private val keyCodeByBaseId: Map<String, Int> by lazy {
+        com.zyz4.gkme.allControls
+            .filter { it.keyboardKeyCode != 0 }
+            .associate { it.baseId to it.keyboardKeyCode }
+    }
+
+    var currentButtons: List<ButtonPosition>
+        get() = buttonsList
+        private set(value) {
+            buttonsList = value
+            buttonsById = value.associateBy { it.id }
+            tokensByChild.clear()
+        }
     var currentGyroOrientation: GyroOrientation? = null
         private set
     var currentGyroActivateMode: com.zyz4.gkme.model.GyroActivateMode? = null
@@ -221,16 +238,19 @@ class GamepadLayout @JvmOverloads constructor(
         set(value) {
             if (field == value) return
             field = value
-            refreshButtonOpacity()
-            refreshStatePressed()
-            refreshLinearTriggerOutputs()
+            opacityRefreshPending = true
+            pressedRefreshPending = true
+            triggerRefreshPending = true
+            requestVisualRefresh()
         }
     var ctrlEntryBitMap: Map<String, Int> = emptyMap()
         set(value) {
             if (field == value) return
             field = value
-            refreshButtonOpacity()
-            refreshStatePressed()
+            tokensByChild.clear()
+            opacityRefreshPending = true
+            pressedRefreshPending = true
+            requestVisualRefresh()
         }
 
     // Remaining host state needed to mirror mapped outputs (physical controller, gyro,
@@ -239,32 +259,79 @@ class GamepadLayout @JvmOverloads constructor(
         set(value) {
             if (field == value) return
             field = value
-            refreshStatePressed()
+            pressedRefreshPending = true
+            requestVisualRefresh()
         }
     var _gamepadKeys: Set<Int> = emptySet()
         set(value) {
             if (field == value) return
             field = value
-            refreshStatePressed()
+            pressedRefreshPending = true
+            requestVisualRefresh()
         }
     var _gamepadStickOutput: StickOutputSnapshot = StickOutputSnapshot()
         set(value) {
             if (field == value) return
             field = value
-            refreshJoystickOutputs()
+            joystickRefreshPending = true
+            requestVisualRefresh()
         }
     var _gamepadLeftTrigger: Int = 0
         set(value) {
             if (field == value) return
             field = value
-            refreshLinearTriggerOutputs()
+            triggerRefreshPending = true
+            requestVisualRefresh()
         }
     var _gamepadRightTrigger: Int = 0
         set(value) {
             if (field == value) return
             field = value
+            triggerRefreshPending = true
+            requestVisualRefresh()
+        }
+
+    // ── 合并刷新 ─────────────────────────────────────────────
+    // 主机状态每帧会连续写入 buttons/dpad/trigger/stick 四个属性，逐个立即刷新会让
+    // 子控件被扫描 4~5 遍。这里按 vsync 合并成每帧一次，视觉效果不变。
+    private var visualRefreshScheduled = false
+    private var opacityRefreshPending = false
+    private var pressedRefreshPending = false
+    private var joystickRefreshPending = false
+    private var triggerRefreshPending = false
+
+    private val visualRefreshRunnable = Runnable { flushVisualRefresh() }
+
+    private fun requestVisualRefresh() {
+        if (visualRefreshScheduled) return
+        visualRefreshScheduled = true
+        if (isAttachedToWindow) {
+            postOnAnimation(visualRefreshRunnable)
+        } else {
+            // 未挂载时没有下一帧回调（例如布局尚未 attach），立即刷新以免状态丢失。
+            flushVisualRefresh()
+        }
+    }
+
+    private fun flushVisualRefresh() {
+        visualRefreshScheduled = false
+        if (opacityRefreshPending) {
+            opacityRefreshPending = false
+            refreshButtonOpacity()
+        }
+        if (pressedRefreshPending) {
+            pressedRefreshPending = false
+            refreshStatePressed()
+        }
+        if (triggerRefreshPending) {
+            triggerRefreshPending = false
             refreshLinearTriggerOutputs()
         }
+        if (joystickRefreshPending) {
+            joystickRefreshPending = false
+            refreshJoystickOutputs()
+        }
+    }
 
     /** Applies the host gamepad snapshot's button/dpad/trigger state in one call. */
     fun applyGamepadState(state: com.zyz4.gkme.model.GamepadState) {
@@ -342,7 +409,7 @@ class GamepadLayout @JvmOverloads constructor(
             childCount = childCount,
             getChildAt = { i -> getChildAt(i) },
             getButtonId = ::getButtonId,
-            buttons = currentButtons.associateBy { it.id },
+            buttons = buttonsById,
             ctrlEntryBitMap = ctrlEntryBitMap,
             pressedBits = _gamepadButtons,
             isEditMode = isEditMode,
@@ -506,7 +573,7 @@ class GamepadLayout @JvmOverloads constructor(
                     if (touchSession.mousepadTarget != null) {
                         dispatchFilteredToTouchpad(touchSession.mousepadTarget!!, event, pointerIds = touchSession.mousepadPointerIds)
                     }
-                    for ((pid, children) in touchSession.touchTargets.toMap()) {
+                    for ((pid, children) in touchSession.touchTargets) {
                         val idx = event.findPointerIndex(pid)
                         if (idx >= 0) {
                             for (child in children) {
@@ -545,7 +612,7 @@ class GamepadLayout @JvmOverloads constructor(
                         touchSession.mousepadTarget = null
                     }
                     touchSession.mousepadPointerIds.clear()
-                    for ((_, children) in touchSession.touchTargets.toMap()) {
+                    for ((_, children) in touchSession.touchTargets) {
                         for (child in children) {
                             dispatchToChild(child, event, MotionEvent.ACTION_UP, 0)
                         }
@@ -610,7 +677,7 @@ class GamepadLayout @JvmOverloads constructor(
             val c = getChildAt(i)
             if (c.isVisible) {
                 val id = getButtonId(c) ?: continue
-                val pos = currentButtons.find { it.id == id }
+                val pos = buttonsById[id]
                 if (pos != null) {
                     val vb = visualBounds(pos)
                     // Match the visible position of a slid/latched linear trigger.
@@ -731,7 +798,7 @@ class GamepadLayout @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                for ((pid, children) in touchSession.touchTargets.toMap()) {
+                for ((pid, children) in touchSession.touchTargets) {
                     val idx = event.findPointerIndex(pid)
                     if (idx >= 0) {
                         for (child in children) {
@@ -1020,6 +1087,9 @@ class GamepadLayout @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(visualRefreshRunnable)
+        visualRefreshScheduled = false
+        flushVisualRefresh()
         val animator = switchAnimator
         switchAnimator = null
         animator?.cancel()
@@ -1084,6 +1154,20 @@ class GamepadLayout @JvmOverloads constructor(
         refreshSwipeTriggers()
         bringSettingsToFront()
         requestLayout()
+    }
+
+    /**
+     * 只同步体感相关字段，不重建控件树。拖动灵敏度/死区/曲线滑杆时每帧都会调用，
+     * 走 [loadPreset] 会重复测量并重建所有子控件，造成明显卡顿。
+     */
+    fun applyGyroSettings(preset: com.zyz4.gkme.model.LayoutPreset) {
+        currentGyroOrientation = preset.gyroOrientation
+        currentGyroActivateMode = preset.gyroActivateMode
+        currentGyroMode = preset.gyroMode
+        currentGyroModeSensitivity = preset.gyroModeSensitivity
+        currentGyroDeadZone = preset.gyroDeadZone
+        currentGyroReverseDeadZone = preset.gyroReverseDeadZone
+        currentGyroStickCurve = preset.gyroStickCurve
     }
 
     /** 将旧版 120 列坐标换算到当前内部网格。 */
@@ -1743,9 +1827,16 @@ class GamepadLayout @JvmOverloads constructor(
 
     /** Output tokens of a control: `bit:<mask>` / `key:<usage>` / `macro:<id>`. */
     private fun outputTokensOf(child: View): Set<String> {
+        tokensByChild[child]?.let { return it }
+        val tokens = computeOutputTokens(child)
+        tokensByChild[child] = tokens
+        return tokens
+    }
+
+    private fun computeOutputTokens(child: View): Set<String> {
         val id = getButtonId(child) ?: return emptySet()
         val baseId = id.substringBefore("_")
-        val pos = currentButtons.find { it.id == id }
+        val pos = buttonsById[id]
         if (pos != null) {
             if (pos.isMacro) {
                 return pos.macroId?.takeIf { it.isNotBlank() }?.let { setOf("macro:$it") } ?: emptySet()
@@ -1760,8 +1851,7 @@ class GamepadLayout @JvmOverloads constructor(
                 }.toSet()
             }
             if (pos.isKeyboard) {
-                val code = com.zyz4.gkme.allControls
-                    .find { it.baseId == baseId }?.keyboardKeyCode ?: 0
+                val code = keyCodeByBaseId[baseId] ?: 0
                 return if (code != 0) setOf("key:$code") else emptySet()
             }
         }
@@ -1955,7 +2045,7 @@ class GamepadLayout @JvmOverloads constructor(
         }
 
         // 行数在首次布局后才确定，重新钳制设置按钮，避免它落到屏幕外。
-        val settingsButton = currentButtons.find { it.id == SETTINGS_BUTTON_ID }
+        val settingsButton = buttonsById[SETTINGS_BUTTON_ID]
         if (settingsButton != null) {
             val sanitized = sanitizeSettingsButton(settingsButton)
             if (sanitized != settingsButton) {
@@ -1965,7 +2055,7 @@ class GamepadLayout @JvmOverloads constructor(
             }
         }
 
-        val buttonMap = currentButtons.associateBy { it.id }.toMap()
+        val buttonMap = buttonsById
 
         // Delegate child layout configuration to GamepadLayoutApplier
         gamepadLayoutApplier.applyLayout(
