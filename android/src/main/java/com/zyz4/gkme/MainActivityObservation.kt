@@ -24,7 +24,6 @@ import com.zyz4.gkme.service.ConnectionPhase
 import com.zyz4.gkme.service.LedSimulationPattern
 import android.os.SystemClock
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
 /** 实体手柄 LED 的写 HID 间隔；屏幕外观仍可按 60 Hz 刷新。 */
@@ -199,17 +198,17 @@ internal fun MainActivity.observeState() {
                 }
             }
             launch {
-                a.viewModel._gamepadState.conflate().collect { state ->
+                a.viewModel._gamepadState.collect { state ->
                     a.gamepadLayout.applyGamepadState(state)
                     a.gamepadLayout.ctrlEntryBitMap = com.zyz4.gkme.ctrlEntryBitMap
                     a.adaptiveTriggerHandler.onTriggerPositions(state.leftTrigger, state.rightTrigger)
                 }
             }
             launch {
-                a.viewModel.heldKeys.conflate().collect { keys -> a.gamepadLayout._gamepadKeys = keys }
+                a.viewModel.heldKeys.collect { keys -> a.gamepadLayout._gamepadKeys = keys }
             }
             launch {
-                a.viewModel.stickOutput.conflate().collect { sticks -> a.gamepadLayout._gamepadStickOutput = sticks }
+                a.viewModel.stickOutput.collect { sticks -> a.gamepadLayout._gamepadStickOutput = sticks }
             }
             launch {
                 a.viewModel.ledState.collect { led ->
@@ -238,7 +237,7 @@ internal fun MainActivity.observeState() {
                 var textX: TextView? = null
                 var textY: TextView? = null
                 var textZ: TextView? = null
-                a.viewModel.gyroDisplay.conflate().collect { (x, y, z) ->
+                a.viewModel.gyroDisplay.collect { (x, y, z) ->
                     if (!a.settingsInflated) return@collect
                     val now = SystemClock.elapsedRealtimeNanos()
                     if (now - lastGyroUiNanos < GYRO_UI_REFRESH_NANOS) return@collect

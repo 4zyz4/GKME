@@ -235,7 +235,9 @@ class UdpService {
                         TYPE_SERVER_TO_CLIENT -> {
                             pcAddress = InetSocketAddress(dp.address, PORT)
                             // 直接在接收缓冲区上按偏移解析，省掉每包一次 copyOfRange。
-                            val msg = ServerToClient.parseFrom(buf, 1, len - 1)
+                            val msg = ServerToClient.parseFrom(
+                                java.nio.ByteBuffer.wrap(buf, 1, len - 1)
+                            )
                             callback?.invoke(msg)
                         }
                     }
