@@ -29,9 +29,6 @@ import kotlinx.coroutines.launch
 /** 实体手柄 LED 的写 HID 间隔；屏幕外观仍可按 60 Hz 刷新。 */
 private const val LED_PHYSICAL_FRAME_MS = 40L
 
-/** 陀螺仪数值面板刷新间隔（约 20 Hz）；传感器本身仍按原始频率进入输入链路。 */
-private const val GYRO_UI_REFRESH_NANOS = 50_000_000L
-
 // ── State Observation ────────────────────────────────────
 
 // X/Y/Z 与数值格式为调试读数，不含可翻译文案。
@@ -229,8 +226,8 @@ internal fun MainActivity.observeState() {
                 }
             }
             launch {
-                // 体感/手柄陀螺仪按传感器上报率产生数值（可达 500 Hz），UI 只需 ~20 Hz。
-                var lastGyroUiNanos = 0L
+                // 体感数值按传感器上报频率逐帧显示（不降频），以反映真实采样率；
+                // 仅缓存 findViewById 结果，避免每次事件重复查找视图。
                 var seekX: android.widget.SeekBar? = null
                 var seekY: android.widget.SeekBar? = null
                 var seekZ: android.widget.SeekBar? = null
@@ -239,9 +236,6 @@ internal fun MainActivity.observeState() {
                 var textZ: TextView? = null
                 a.viewModel.gyroDisplay.collect { (x, y, z) ->
                     if (!a.settingsInflated) return@collect
-                    val now = SystemClock.elapsedRealtimeNanos()
-                    if (now - lastGyroUiNanos < GYRO_UI_REFRESH_NANOS) return@collect
-                    lastGyroUiNanos = now
                     if (seekX == null) {
                         seekX = a.findViewById<android.widget.SeekBar>(R.id.seekGyroSensitivityX)
                         seekY = a.findViewById<android.widget.SeekBar>(R.id.seekGyroSensitivityY)
@@ -305,7 +299,6 @@ internal fun MainActivity.observeState() {
                 }
             }
             launch {
-                var lastGyroUiNanos = 0L
                 var textX: TextView? = null
                 var textY: TextView? = null
                 var textZ: TextView? = null
@@ -318,24 +311,20 @@ internal fun MainActivity.observeState() {
                     val y = gyro[1]
                     val z = gyro[2]
                     if (a.settingsInflated) {
-                        val now = SystemClock.elapsedRealtimeNanos()
-                        if (now - lastGyroUiNanos >= GYRO_UI_REFRESH_NANOS) {
-                            lastGyroUiNanos = now
-                            if (textX == null) {
-                                textX = a.findViewById<TextView>(R.id.tvControllerGyroX)
-                                textY = a.findViewById<TextView>(R.id.tvControllerGyroY)
-                                textZ = a.findViewById<TextView>(R.id.tvControllerGyroZ)
-                                seekX = a.findViewById<android.widget.SeekBar>(R.id.seekControllerGyroX)
-                                seekY = a.findViewById<android.widget.SeekBar>(R.id.seekControllerGyroY)
-                                seekZ = a.findViewById<android.widget.SeekBar>(R.id.seekControllerGyroZ)
-                            }
-                            textX?.text = "X: %.2f".format(x)
-                            textY?.text = "Y: %.2f".format(y)
-                            textZ?.text = "Z: %.2f".format(z)
-                            seekX?.progress = (x * 100).toInt().coerceIn(-3000, 3000)
-                            seekY?.progress = (y * 100).toInt().coerceIn(-3000, 3000)
-                            seekZ?.progress = (z * 100).toInt().coerceIn(-3000, 3000)
+                        if (textX == null) {
+                            textX = a.findViewById<TextView>(R.id.tvControllerGyroX)
+                            textY = a.findViewById<TextView>(R.id.tvControllerGyroY)
+                            textZ = a.findViewById<TextView>(R.id.tvControllerGyroZ)
+                            seekX = a.findViewById<android.widget.SeekBar>(R.id.seekControllerGyroX)
+                            seekY = a.findViewById<android.widget.SeekBar>(R.id.seekControllerGyroY)
+                            seekZ = a.findViewById<android.widget.SeekBar>(R.id.seekControllerGyroZ)
                         }
+                        textX?.text = "X: %.2f".format(x)
+                        textY?.text = "Y: %.2f".format(y)
+                        textZ?.text = "Z: %.2f".format(z)
+                        seekX?.progress = (x * 100).toInt().coerceIn(-3000, 3000)
+                        seekY?.progress = (y * 100).toInt().coerceIn(-3000, 3000)
+                        seekZ?.progress = (z * 100).toInt().coerceIn(-3000, 3000)
                     }
                     val s = a.viewModel.settings.value
                     val gyroEnabled = if (a.physicalControllerHandler.isConnected.value) s.controllerGyroEnabledConnected else s.controllerGyroEnabled

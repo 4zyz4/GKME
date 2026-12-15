@@ -2438,7 +2438,6 @@ class GkViewModel @Inject constructor(
             var pollingRate = 0
             var intervalNanos = 0L
             var lastSendNanos = 0L
-            var lastGyroDisplayNanos = 0L
             var lastSentState: GamepadState? = null
             var lastSentSticks: StickOutputSnapshot? = null
             var lastAccelNanos = System.nanoTime()
@@ -2447,13 +2446,10 @@ class GkViewModel @Inject constructor(
                     readBattery()
                     lastBatteryRead = System.currentTimeMillis()
                 }
-                val tickNanos = System.nanoTime()
                 val s = settings.value
                 val sensor = sensorHandler.sensorData.value
-                if (tickNanos - lastGyroDisplayNanos >= GYRO_DISPLAY_INTERVAL_NANOS) {
-                    lastGyroDisplayNanos = tickNanos
-                    _gyroDisplay.value = Triple(sensor.gyroX, sensor.gyroY, sensor.gyroZ)
-                }
+                // 逐帧发布，供体感页面按真实采样率显示数值。
+                _gyroDisplay.value = Triple(sensor.gyroX, sensor.gyroY, sensor.gyroZ)
                 val connected = _physicalControllerConnected.value
                 val useControllerGyro = if (connected) s.controllerGyroEnabledConnected else s.controllerGyroEnabled
                 val actualGyroEnabled = if (s.gyroActivateMode == GyroActivateMode.BUTTON) {
@@ -3121,9 +3117,6 @@ private const val MACRO_SAMPLE_INTERVAL_MS = 12L
  * 500 ms 足够覆盖 UDP 丢包与 HID 空闲，同时把空载发送量降到原来的 1/20（500 Hz 时）。
  */
 private const val IDLE_RESEND_INTERVAL_NANOS = 500_000_000L
-
-/** 体感数值显示的刷新间隔（约 30 Hz），避免按传感器上报率驱动 UI 文本格式化。 */
-private const val GYRO_DISPLAY_INTERVAL_NANOS = 33_000_000L
 
 /** 手柄输出中的鼠标键位掩码（与 GamepadState 的 MOUSE_* 位一致）。 */
 private val MOUSE_OUTPUT_BITS =
