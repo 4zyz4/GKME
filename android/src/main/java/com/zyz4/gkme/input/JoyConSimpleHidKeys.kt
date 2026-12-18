@@ -17,9 +17,9 @@ internal fun simpleJoyConButton(side: JoyConSide, scanCode: Int): Int? {
         }
         JoyConSide.RIGHT -> when (scanCode) {
             0x130 -> GamepadState.A
-            0x131 -> GamepadState.X
+            0x131 -> GamepadState.Y
             0x132 -> GamepadState.B
-            0x133 -> GamepadState.Y
+            0x133 -> GamepadState.X
             0x139 -> GamepadState.START
             0x13b -> GamepadState.R3
             0x13c -> GamepadState.HOME

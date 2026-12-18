@@ -10,9 +10,9 @@ class JoyConSimpleHidKeysTest {
     fun rightSideUsesThePhysicalLabelsFromTheCapturedScanCodes() {
         val right = JoyConSide.RIGHT
         assertEquals(GamepadState.A, simpleJoyConButton(right, 304))
-        assertEquals(GamepadState.X, simpleJoyConButton(right, 305))
+        assertEquals(GamepadState.Y, simpleJoyConButton(right, 305))
         assertEquals(GamepadState.B, simpleJoyConButton(right, 306))
-        assertEquals(GamepadState.Y, simpleJoyConButton(right, 307))
+        assertEquals(GamepadState.X, simpleJoyConButton(right, 307))
         assertEquals(GamepadState.START, simpleJoyConButton(right, 313))
         assertEquals(GamepadState.RB, simpleJoyConButton(right, 318))
         assertEquals(GamepadState.RT, simpleJoyConButton(right, 319))
