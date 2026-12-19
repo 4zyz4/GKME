@@ -24,6 +24,7 @@
 
 - 💬 软件 QQ 群：**639317971**
 - 🌐 官方网站：[gkme.databk.top](https://gkme.databk.top)
+- ❤️ 赞赏 / 赞助（微信支付 / 支付宝）：[4zyz4/sponsor](https://github.com/4zyz4/sponsor)
 - 💻 电脑端仓库：[4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
 - 🕸️ 网页手柄仓库：[4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
 - 📖 开发者内部架构文档见 [`docs/`](docs/README.md)（协议、传输、输入、UI、震动、被控端与原生等）

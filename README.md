@@ -24,6 +24,7 @@ Turn your Android phone into a virtual gamepad — or a virtual keyboard and mou
 
 - 💬 QQ group: **639317971**
 - 🌐 Official website: [gkme.databk.top](https://gkme.databk.top)
+- ❤️ Sponsor (WeChat Pay / Alipay): [4zyz4/sponsor](https://github.com/4zyz4/sponsor)
 - 💻 PC client repository: [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
 - 🕸️ Web gamepad repository: [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
 - 📖 Internal developer architecture docs are in [`docs/`](docs/README.md) (protocol, transport, input, UI, haptics, controlled side, native, etc.)
