@@ -242,7 +242,7 @@ cd GKME
 | 基础 | Android **8.0 (API 26)** 及以上，推荐分辨率 1080p+ |
 | 蓝牙模式 | Android **9+ (API 28)** |
 | 多马达支持 | Android S+ (API 31) |
-| 电脑端 | Windows / Android / Linux HID 报告映射；USB 模式需具备 adb（Android SDK platform-tools），也可把 `platform-tools` 放到电脑端程序目录作为内置 adb（内置版仅保留 adb） |
+| 电脑端 | Windows / Android / Linux HID 报告映射；USB (AOA) 无需 adb（首次使用可能需在电脑端安装 WinUSB 驱动）；USB (ADB) 需具备 adb（Android SDK platform-tools），也可把 `platform-tools` 放到电脑端程序目录作为内置 adb（内置版仅保留 adb） |
 
 ### 按需权限与服务
 
@@ -251,7 +251,7 @@ cd GKME
 | 功能 | 所需条件 |
 |------|----------|
 | 悬浮模式 | 「显示在其他应用上层」（悬浮窗）权限 |
-| USB 模式 | 手机端开启「USB 调试」（详见 [快速上手](#usb-连接-adb)） |
+| USB (ADB) 模式 | 手机端开启「USB 调试」（详见 [快速上手](#usb-连接-adb)）；USB (AOA) 模式无需 USB 调试 |
 | 本机模式 / 被控端模式 | 安装并启动 [Shizuku](https://shizuku.rikka.app/)（通过 Shizuku + uinput 创建虚拟手柄） |
 | 网页手柄 | 浏览器与被控端处于同一局域网（端口 37285） |
 
@@ -265,7 +265,7 @@ GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页
 
 | 项目 | WiFi | USB | 蓝牙 HID | DSU | 本机 uinput | 被控接收 | 网页手柄 | 键鼠 | 体感 | 高级触觉/AT | 布局/宏 | 多手柄 | iOS | 开源 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **GKME** | ✅ | ✅ ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / 音圈 / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
+| **GKME** | ✅ | ✅ AOA / ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / 音圈 / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
 | [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | ✅ | ✅ MIT |
 | [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ✅ | ✅ | — | — | — | — | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | — | ✅ Apache-2.0 |
 | [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ 网络共享 | ✅ | — | — | — | — | ✅ | ⚠️ 倾斜转向 | ⚠️ 震动 | ✅ | ✅ 8 台 | — | ⚠️ 服务端 |

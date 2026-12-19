@@ -242,7 +242,7 @@ cd GKME
 | Base | Android **8.0 (API 26)** or later, 1080p+ resolution recommended |
 | Bluetooth mode | Android **9+ (API 28)** |
 | Multi-motor support | Android S+ (API 31) |
-| PC side | HID report mapping for Windows / Android / Linux; USB mode requires adb (Android SDK platform-tools), or you can place `platform-tools` in the PC program directory as a bundled adb (the bundled version keeps only adb) |
+| PC side | HID report mapping for Windows / Android / Linux; USB (AOA) needs no adb (first use may require a WinUSB driver on the PC); USB (ADB) requires adb (Android SDK platform-tools), or you can place `platform-tools` in the PC program directory as a bundled adb (the bundled version keeps only adb) |
 
 ### Permissions & Services as Needed
 
@@ -251,7 +251,7 @@ The following features require additional permissions or third-party service sup
 | Feature | Requirement |
 |---------|-------------|
 | Floating mode | "Display over other apps" (overlay) permission |
-| USB mode | "USB debugging" enabled on the phone (see [Quick Start](#usb-connection-adb)) |
+| USB (ADB) mode | "USB debugging" enabled on the phone (see [Quick Start](#usb-connection-adb)); USB (AOA) mode needs no USB debugging |
 | Local mode / Controlled device mode | [Shizuku](https://shizuku.rikka.app/) installed and running (creates a virtual gamepad via Shizuku + uinput) |
 | Web gamepad | Browser and controlled device on the same LAN (port 37285) |
 
@@ -265,7 +265,7 @@ Legend: ✅ supported · ⚠️ partial / limited · — not offered or not docu
 
 | Project | WiFi | USB | BT HID | DSU | Local uinput | Controlled receiver | Web gamepad | Keyboard & mouse | Motion | Advanced haptics / AT | Layout & macros | Multi-controller | iOS | Open source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **GKME** | ✅ | ✅ ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / voice coil / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
+| **GKME** | ✅ | ✅ AOA / ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / voice coil / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
 | [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ basic rumble | ✅ | ⚠️ | ✅ | ✅ MIT |
 | [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ✅ | ✅ | — | — | — | — | ✅ | ⚠️ basic rumble | ✅ | ⚠️ | — | ✅ Apache-2.0 |
 | [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ tethering | ✅ | — | — | — | — | ✅ | ⚠️ tilt | ⚠️ rumble | ✅ | ✅ 8 | — | ⚠️ server |
