@@ -24,7 +24,6 @@
 
 - 💬 软件 QQ 群：**639317971**
 - 🌐 官方网站：[gkme.databk.top](https://gkme.databk.top)
-- ❤️ 赞赏 / 赞助（微信支付 / 支付宝）：[4zyz4/sponsor](https://github.com/4zyz4/sponsor)
 - 💻 电脑端仓库：[4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
 - 🕸️ 网页手柄仓库：[4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
 - 📖 开发者内部架构文档见 [`docs/`](docs/README.md)（协议、传输、输入、UI、震动、被控端与原生等）
@@ -39,6 +38,7 @@
 - [系统要求](#系统要求)
 - [同类项目对比](#同类项目对比)
 - [开源协议](#开源协议)
+- [赞助](#赞助)
 - [鸣谢](#鸣谢)
 
 ---
@@ -306,6 +306,12 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ```
+
+---
+
+## 赞助
+
+如果觉得 GKME 对你有帮助，欢迎通过微信支付或支付宝支持开发：[4zyz4/sponsor](https://github.com/4zyz4/sponsor)。
 
 ---
 
