@@ -474,9 +474,11 @@
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Flydigi APEX 6 haptics and trigger protocol reference"</string>
     <string name="i18n_about_project_openflydigi_desc" formatted="false">"Flydigi GPA6 protocol documentation reference"</string>
     <string name="i18n_about_project_vplus_desc" formatted="false">"Source of the DS Bluetooth driver"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"Physical gamepad input and HID access; Steam Triton / SInput protocol reference"</string>
+    <string name="i18n_about_project_emotion_desc" formatted="false">"DSU UDP protocol compatibility reference"</string>
+    <string name="i18n_about_project_nexpad_desc" formatted="false">"Reference for the AOA 2.0 accessory mode and cold-start attach flow"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"Physical gamepad input and HID access; Steam Controller (Triton) and SInput HID protocol reference"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"Dependency injection framework"</string>
-    <string name="i18n_about_project_shizuku_desc" formatted="false">"Authorization for creating virtual gamepads in local / controlled modes"</string>
+    <string name="i18n_about_project_shizuku_desc" formatted="false">"Authorization for creating virtual gamepads in local / controlled device modes"</string>
     <string name="i18n_about_project_bouncycastle_desc" formatted="false">"Runtime self-signed certificate for the web gamepad's HTTPS"</string>
     <string name="i18n_ok" formatted="false">"OK"</string>
     <string name="i18n_one_finger_swipe" formatted="false">"One-finger swipe"</string>

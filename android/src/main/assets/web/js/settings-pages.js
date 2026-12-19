@@ -425,6 +425,8 @@ export const PAGES = {
         { name: "ApexSenseBridge", descriptionKey: "about.project.apexsense", url: "https://github.com/ReynArts/ApexSenseBridge" },
         { name: "openflydigi", descriptionKey: "about.project.openflydigi", url: "https://github.com/mkaliaha/openflydigi" },
         { name: "qiin2333/moonlight-vplus", descriptionKey: "about.project.vplus", url: "https://github.com/qiin2333/moonlight-vplus" },
+        { name: "EMotion", descriptionKey: "about.project.emotion", url: "https://github.com/DecidedX/EMotion-Desktop" },
+        { name: "NEXPAD", descriptionKey: "about.project.nexpad", url: "https://github.com/parmarsanket/NEXPAD" },
       ])
     );
     page.appendChild(el("div", { class: "aboutsubtitle", text: t("about.libraries"), style: { marginTop: "16px" } }));
@@ -433,6 +435,7 @@ export const PAGES = {
         { name: "SDL3 / HIDAPI", descriptionKey: "about.project.sdl3", url: "https://libsdl.org/" },
         { name: "Dagger Hilt", descriptionKey: "about.project.hilt", url: "https://dagger.dev/hilt/" },
         { name: "Shizuku", descriptionKey: "about.project.shizuku", url: "https://shizuku.rikka.app/" },
+        { name: "BouncyCastle", descriptionKey: "about.project.bouncycastle", url: "https://www.bouncycastle.org/" },
       ])
     );
 

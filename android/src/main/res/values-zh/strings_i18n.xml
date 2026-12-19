@@ -474,9 +474,11 @@
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Flydigi APEX 6 音圈与扳机协议参考"</string>
     <string name="i18n_about_project_openflydigi_desc" formatted="false">"Flydigi GPA6 协议文档参考"</string>
     <string name="i18n_about_project_vplus_desc" formatted="false">"DS 蓝牙驱动来源"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"实体手柄输入与 HID 访问；Steam Triton / SInput 协议参考"</string>
+    <string name="i18n_about_project_emotion_desc" formatted="false">"DSU UDP 协议兼容性参考"</string>
+    <string name="i18n_about_project_nexpad_desc" formatted="false">"AOA 2.0 配件模式与冷启动 attach 流程参考"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"实体手柄输入与 HID 访问；Steam Controller（Triton）与 SInput 的 HID 协议参考"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"依赖注入框架"</string>
-    <string name="i18n_about_project_shizuku_desc" formatted="false">"本机 / 被控端虚拟手柄创建授权"</string>
+    <string name="i18n_about_project_shizuku_desc" formatted="false">"本机模式 / 被控端模式的虚拟手柄创建授权"</string>
     <string name="i18n_about_project_bouncycastle_desc" formatted="false">"网页手柄 HTTPS 的运行时自签名证书"</string>
     <string name="i18n_ok" formatted="false">"确定"</string>
     <string name="i18n_one_finger_swipe" formatted="false">"单指滑动"</string>

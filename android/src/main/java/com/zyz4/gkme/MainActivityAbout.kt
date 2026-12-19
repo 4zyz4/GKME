@@ -64,6 +64,16 @@ private val referencedProjects = listOf(
         R.string.i18n_about_project_vplus_desc,
         "https://github.com/qiin2333/moonlight-vplus",
     ),
+    AboutProject(
+        "EMotion",
+        R.string.i18n_about_project_emotion_desc,
+        "https://github.com/DecidedX/EMotion-Desktop",
+    ),
+    AboutProject(
+        "NEXPAD",
+        R.string.i18n_about_project_nexpad_desc,
+        "https://github.com/parmarsanket/NEXPAD",
+    ),
 )
 
 /** README「鸣谢 → 使用的开源库」，与 README 保持一致。 */

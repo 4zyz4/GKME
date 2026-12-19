@@ -461,7 +461,9 @@
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Référence du protocole haptique et gâchettes du Flydigi APEX 6"</string>
     <string name="i18n_about_project_openflydigi_desc" formatted="false">"Référence de la documentation du protocole Flydigi GPA6"</string>
     <string name="i18n_about_project_vplus_desc" formatted="false">"Source du pilote Bluetooth DS"</string>
-    <string name="i18n_about_project_sdl3_desc" formatted="false">"Entrée des manettes physiques et accès HID ; référence des protocoles Steam Triton / SInput"</string>
+    <string name="i18n_about_project_emotion_desc" formatted="false">"Référence de compatibilité avec le protocole DSU UDP"</string>
+    <string name="i18n_about_project_nexpad_desc" formatted="false">"Référence pour le mode accessoire AOA 2.0 et le flux d'attachement au démarrage à froid"</string>
+    <string name="i18n_about_project_sdl3_desc" formatted="false">"Entrée des manettes physiques et accès HID ; référence des protocoles HID Steam Controller (Triton) et SInput"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"Framework d'injection de dépendances"</string>
     <string name="i18n_about_project_shizuku_desc" formatted="false">"Autorisation de création de manettes virtuelles en mode local / contrôlé"</string>
     <string name="i18n_about_project_bouncycastle_desc" formatted="false">"Certificat auto-signé à l'exécution pour le HTTPS de la manette Web"</string>
