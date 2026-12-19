@@ -223,7 +223,7 @@ enum class FillType { SOLID_COLOR, IMAGE }
  * 设置按钮轮盘菜单的滑动方向。
  *
  * [angleDeg] 为屏幕坐标系中的角度：0 = 向右，90 = 向上（逆时针为正），用于把手指相对
- * 设置按钮的位移换算成方向；[diagonal] 表示该方向只在「8 方向」模式下可用。
+ * 轮盘中心的向量换算成方向；[diagonal] 表示该方向只在「8 方向」模式下可用。
  */
 enum class SettingsButtonDirection(
     val angleDeg: Float,

@@ -12,10 +12,9 @@ import com.zyz4.gkme.model.ControlType
 import com.zyz4.gkme.model.SettingsButtonAction
 import com.zyz4.gkme.model.SettingsButtonDirection
 import com.zyz4.gkme.service.ConnectionPhase
+import com.zyz4.gkme.view.SettingsButtonWheelGesture
 import com.zyz4.gkme.view.SettingsButtonWheelView
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.hypot
+import com.zyz4.gkme.view.settingsButtonWheelRadius
 
 /** 轮盘入场/退场动画时长，与设置面板等浮层的开关动画保持一致。 */
 private const val WHEEL_OPEN_DURATION_MS = 200L
@@ -27,20 +26,23 @@ private const val WHEEL_HIDDEN_SCALE = 0.72f
 
 /**
  * 给布局里的设置按钮挂上轮盘手势：
- * - 按下时在屏幕中心显示轮盘；
- * - 手指相对按钮的位移决定高亮方向，松手执行对应操作；
- * - 位移未超过阈值（原地松手）时执行「打开设置」。
+ * - 按下并移出按钮区域后在屏幕中心显示轮盘；
+ * - 手指相对计算中心的方向决定高亮方向，松手执行对应操作；
+ * - 手指滑出轮盘时仅平移计算中心，使手指始终位于轮盘内（视觉轮盘保持屏幕居中），
+ *   从而让边缘/角落的按钮也能触发所有方向；
+ * - 原地松手（未显示轮盘）时执行「打开设置」。
  *
  * 悬浮模式下 [FloatingModeController] 会用自己的触摸监听覆盖这里，因此悬浮模式不启用轮盘。
  */
 @SuppressLint("ClickableViewAccessibility")
 internal fun MainActivity.attachSettingsButtonWheel(view: View) {
     val a = this
-    var downX = 0f
-    var downY = 0f
     var wheelActive = false
     var wheelShown = false
     var selected: SettingsButtonDirection? = null
+    var gesture: SettingsButtonWheelGesture? = null
+    var rootView: View? = null
+    val rootLocation = IntArray(2)
     // 阈值同时考虑系统 touch slop 和固定 18dp，避免轻点被误判成滑动。
     val threshold = maxOf(
         ViewConfiguration.get(a).scaledTouchSlop * 2f,
@@ -55,12 +57,12 @@ internal fun MainActivity.attachSettingsButtonWheel(view: View) {
                 if (!hasSettingsButtonWheelActions(settings) || a.isScreenOff || a.inSettings) {
                     wheelActive = false
                     wheelShown = false
+                    gesture = null
                     v.isPressed = true
                     false
                 } else {
-                    downX = e.x
-                    downY = e.y
                     selected = null
+                    gesture = null
                     wheelActive = true
                     wheelShown = false
                     v.isPressed = true
@@ -71,21 +73,37 @@ internal fun MainActivity.attachSettingsButtonWheel(view: View) {
 
             MotionEvent.ACTION_MOVE -> {
                 if (!wheelActive) return@setOnTouchListener false
-                val dx = e.x - downX
-                val dy = e.y - downY
-                if (!wheelShown && isOutsideButton(v, e.x, e.y)) {
+                val root = rootView ?: a.findViewById<View>(android.R.id.content)?.also { rootView = it }
+                if (!wheelShown && isOutsideButton(v, e.x, e.y) && root != null) {
                     val settings = a.viewModel.settings.value
                     a.showSettingsButtonWheel(settings.settingsButtonActions, settings.settingsButtonFourWay)
+                    root.getLocationOnScreen(rootLocation)
+                    val fingerX = e.rawX - rootLocation[0]
+                    val fingerY = e.rawY - rootLocation[1]
+                    val radius = settingsButtonWheelRadius(
+                        root.width,
+                        root.height,
+                        a.resources.displayMetrics.density,
+                    )
+                    gesture = SettingsButtonWheelGesture(radius, threshold).also {
+                        it.reset(
+                            centerX = root.width / 2f,
+                            centerY = root.height / 2f,
+                            fingerX = fingerX,
+                            fingerY = fingerY,
+                            fourWay = settings.settingsButtonFourWay,
+                        )
+                    }
                     wheelShown = true
                 }
-                if (wheelShown) {
-                    a.settingsButtonWheel?.setTouchOffset(dx, dy)
-                    val direction = resolveSettingsButtonDirection(
-                        dx = dx,
-                        dy = dy,
-                        fourWay = a.viewModel.settings.value.settingsButtonFourWay,
-                        threshold = threshold,
-                    )
+                if (wheelShown && root != null) {
+                    root.getLocationOnScreen(rootLocation)
+                    val fingerX = e.rawX - rootLocation[0]
+                    val fingerY = e.rawY - rootLocation[1]
+                    val fourWay = a.viewModel.settings.value.settingsButtonFourWay
+                    val g = gesture ?: return@setOnTouchListener true
+                    val direction = g.update(fingerX, fingerY, fourWay)
+                    a.settingsButtonWheel?.setTouchOffset(g.offsetX, g.offsetY)
                     if (direction != selected) {
                         selected = direction
                         a.settingsButtonWheel?.selectedDirection = direction
@@ -101,10 +119,12 @@ internal fun MainActivity.attachSettingsButtonWheel(view: View) {
                 if (!wheelShown) {
                     // 手指没有移出设置按钮区域：按普通点击处理。
                     selected = null
+                    gesture = null
                     v.performClick()
                     return@setOnTouchListener true
                 }
                 wheelShown = false
+                gesture = null
                 a.hideSettingsButtonWheel()
                 // 中心（未选择方向）与未配置操作的方向都表示取消，不执行任何操作。
                 val action = selected
@@ -122,6 +142,7 @@ internal fun MainActivity.attachSettingsButtonWheel(view: View) {
                 wheelActive = false
                 if (wheelShown) a.hideSettingsButtonWheel()
                 wheelShown = false
+                gesture = null
                 selected = null
                 true
             }
@@ -139,26 +160,6 @@ private fun hasSettingsButtonWheelActions(settings: AppSettings): Boolean =
         action != SettingsButtonAction.NONE &&
             (!settings.settingsButtonFourWay || !direction.diagonal)
     }
-
-private fun resolveSettingsButtonDirection(
-    dx: Float,
-    dy: Float,
-    fourWay: Boolean,
-    threshold: Float,
-): SettingsButtonDirection? {
-    if (hypot(dx.toDouble(), dy.toDouble()) < threshold) return null
-    // 屏幕坐标 y 向下，取反后 0° = 向右、90° = 向上。
-    var angle = Math.toDegrees(atan2(-dy.toDouble(), dx.toDouble())).toFloat()
-    if (angle < 0f) angle += 360f
-    return SettingsButtonDirection.entries
-        .filter { !fourWay || !it.diagonal }
-        .minByOrNull { angleDistance(it.angleDeg, angle) }
-}
-
-private fun angleDistance(a: Float, b: Float): Float {
-    val diff = abs(a - b) % 360f
-    return if (diff > 180f) 360f - diff else diff
-}
 
 internal fun MainActivity.showSettingsButtonWheel(
     actions: Map<SettingsButtonDirection, SettingsButtonAction>,

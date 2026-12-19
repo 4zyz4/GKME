@@ -16,7 +16,6 @@ import com.zyz4.gkme.model.SettingsButtonAction
 import com.zyz4.gkme.model.SettingsButtonDirection
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -101,8 +100,8 @@ class SettingsButtonWheelView @JvmOverloads constructor(
     }
 
     /**
-     * 手指相对设置按钮的位移（px）。绘制时会等比收缩到轮盘范围内，
-     * 因此即使设置按钮离屏幕中心很远，触点也能正确映射到轮盘上。
+     * 手指相对计算中心的位移（px）。中心在手指滑出轮盘后会跟随平移以保证位移始终
+     * 在轮盘范围内；绘制时再等比收缩到轮盘内侧显示触点。
      */
     fun setTouchOffset(dx: Float, dy: Float) {
         if (touchOffsetX == dx && touchOffsetY == dy) return
@@ -125,8 +124,7 @@ class SettingsButtonWheelView @JvmOverloads constructor(
 
         val cx = width / 2f
         val cy = height / 2f
-        val minSide = min(width, height).toFloat()
-        val radius = (minSide * 0.30f).coerceIn(dp(96f), dp(200f))
+        val radius = settingsButtonWheelRadius(width, height, density)
         val innerRadius = radius * 0.34f
         val centerRadius = radius * 0.30f
 
@@ -219,7 +217,7 @@ class SettingsButtonWheelView @JvmOverloads constructor(
             centerTextPaint,
         )
 
-        // 手指相对设置按钮的位移，等比映射到轮盘内部并显示触点。
+        // 手指相对计算中心的位移，等比映射到轮盘内部并显示触点。
         val offsetLength = hypot(touchOffsetX, touchOffsetY)
         if (offsetLength > dp(2f)) {
             val maxDotRadius = radius - dp(6f)
