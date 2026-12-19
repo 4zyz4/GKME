@@ -13,7 +13,7 @@ import com.zyz4.gkme.data.MacroRepository
 import com.zyz4.gkme.i18n.AppText
 import com.zyz4.gkme.input.AccelSteeringMapper
 import com.zyz4.gkme.input.ComboSequencer
-import com.zyz4.gkme.input.HomeLongPressStartDetector
+import com.zyz4.gkme.input.HomeGestureDetector
 import com.zyz4.gkme.input.MacroCapture
 import com.zyz4.gkme.input.MacroSample
 import com.zyz4.gkme.input.PhysicalStickRouting
@@ -190,7 +190,8 @@ class GkViewModel @Inject constructor(
     fun setPhysicalControllerConnected(connected: Boolean) {
         _physicalControllerConnected.value = connected
         if (!connected) {
-            homeLongPressStart.setPressed(HOME_SOURCE_PHYSICAL, false)
+            homeGestureDetector.setHomePressed(HOME_SOURCE_PHYSICAL, false)
+            homeGestureDetector.setSelectPressed(HOME_SOURCE_PHYSICAL, false)
             releasePhysicalTouchpadGestures()
         }
     }
@@ -583,15 +584,22 @@ class GkViewModel @Inject constructor(
     var onHapticFeedbackRelease: (() -> Unit)? = null
 
     /**
-     * 长按 Home 键 1 秒启动服务（实体手柄与屏幕 Home 键都算）。
-     *
-     * 只用于启动：长按不会停止运行中的服务，是否真正启动由 Activity 结合当前连接模式判断。
+     * Home 键长按手势（实体手柄与屏幕按键都算），具体动作由 Activity 结合当前连接模式判断：
+     * - 服务未启动：长按 Home 1 秒启动服务；
+     * - 服务已启动：长按 Home 5 秒停止服务；
+     * - 服务未启动：长按 Home + Select 3 秒切换到蓝牙模式并重新配对。
      */
     var onHomeLongPressStart: (() -> Unit)? = null
+    var onHomeLongPressStop: (() -> Unit)? = null
+    var onHomeSelectLongPress: (() -> Unit)? = null
 
-    private val homeLongPressStart = HomeLongPressStartDetector(viewModelScope) {
-        onHomeLongPressStart?.invoke()
-    }
+    private val homeGestureDetector = HomeGestureDetector(
+        scope = viewModelScope,
+        isServiceRunning = { connectionState.value.phase != ConnectionPhase.IDLE },
+        onStartTriggered = { onHomeLongPressStart?.invoke() },
+        onStopTriggered = { onHomeLongPressStop?.invoke() },
+        onBluetoothPairTriggered = { onHomeSelectLongPress?.invoke() },
+    )
 
     init {
         connectionManager.onMouseOutputObserved = { button, dx, dy, wheel, pan, source ->
@@ -1311,8 +1319,8 @@ class GkViewModel @Inject constructor(
 
     fun getServerIpFirst(): String = connectionManager.getServerIp()
 
-    fun unpairDevice() {
-        connectionManager.unpairDevice()
+    fun unpairDevice(onComplete: (() -> Unit)? = null) {
+        connectionManager.unpairDevice(onComplete)
     }
 
     fun updateEditMode(enabled: Boolean) {
@@ -1614,9 +1622,13 @@ class GkViewModel @Inject constructor(
         touchpadClick: Boolean = false,
         touches: List<TouchPoint> = emptyList(),
     ) {
-        homeLongPressStart.setPressed(
+        homeGestureDetector.setHomePressed(
             HOME_SOURCE_PHYSICAL,
             (buttons.toInt() and GamepadState.HOME) != 0,
+        )
+        homeGestureDetector.setSelectPressed(
+            HOME_SOURCE_PHYSICAL,
+            (buttons.toInt() and GamepadState.SELECT) != 0,
         )
         if (macroExclusiveActive) return
 
@@ -2321,8 +2333,10 @@ class GkViewModel @Inject constructor(
     override fun onCleared() {
         stopServer()
         stopSensorDisplay()
-        homeLongPressStart.reset()
+        homeGestureDetector.reset()
         onHomeLongPressStart = null
+        onHomeLongPressStop = null
+        onHomeSelectLongPress = null
         onHapticFeedbackPress = null
         onHapticFeedbackRelease = null
         super.onCleared()
@@ -2715,7 +2729,8 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonDown(bit: Int) {
-        if (bit == GamepadState.HOME) homeLongPressStart.setPressed(HOME_SOURCE_VIRTUAL, true)
+        if (bit == GamepadState.HOME) homeGestureDetector.setHomePressed(HOME_SOURCE_VIRTUAL, true)
+        if (bit == GamepadState.SELECT) homeGestureDetector.setSelectPressed(HOME_SOURCE_VIRTUAL, true)
         if (macroExclusiveActive) return
         if (isOutputBlocked(bit)) return
         directButtons = directButtons or bit.toUInt()
@@ -2750,7 +2765,8 @@ class GkViewModel @Inject constructor(
     }
 
     fun onButtonUp(bit: Int) {
-        if (bit == GamepadState.HOME) homeLongPressStart.setPressed(HOME_SOURCE_VIRTUAL, false)
+        if (bit == GamepadState.HOME) homeGestureDetector.setHomePressed(HOME_SOURCE_VIRTUAL, false)
+        if (bit == GamepadState.SELECT) homeGestureDetector.setSelectPressed(HOME_SOURCE_VIRTUAL, false)
         directButtons = directButtons and bit.toUInt().inv()
         applyButtonUp(bit)
     }
@@ -3105,7 +3121,7 @@ class GkViewModel @Inject constructor(
 private const val PHYSICAL_TRIGGER_MAP_THRESHOLD = 128
 private const val PHYSICAL_COMBO_SOURCE = "physical"
 
-/** 长按 Home 键启动服务的两个输入来源；同一次按压可能同时来自实体手柄与屏幕按键。 */
+/** Home / Select 手势的两个输入来源；同一次按压可能同时来自实体手柄与屏幕按键。 */
 private const val HOME_SOURCE_PHYSICAL = "home:physical"
 private const val HOME_SOURCE_VIRTUAL = "home:virtual"
 

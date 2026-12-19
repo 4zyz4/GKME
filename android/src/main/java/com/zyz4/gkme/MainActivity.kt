@@ -238,6 +238,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * 服务未启动时 Home + Select 长按 3 秒：立即切到蓝牙模式、取消当前配对，
+     * 并在配对信息清理完成后启动蓝牙服务进入可发现/配对新设备流程。
+     */
+    internal fun switchToBluetoothNewPairing() {
+        val a = this
+        if (!a.viewModel.connectionManager.settingsLoaded.value) return
+        if (a.viewModel.connectionState.value.phase != ConnectionPhase.IDLE) return
+        // 取消进行中的本机 / 蓝牙挂起启动，避免稍后仍按旧模式把服务拉起。
+        a.localStartPending = false
+        a.stopShizukuPolling()
+        a.pendingBluetoothStart = false
+        a.discoverableRequested = false
+        a.viewModel.updateConnectionMode(ConnectionMode.BLUETOOTH)
+        if (a.settingsInflated) {
+            a.selectChipGroup(
+                listOf(R.id.btnConnWifi, R.id.btnConnBluetooth, R.id.btnConnUsb, R.id.btnConnLocal),
+                ConnectionMode.BLUETOOTH.ordinal,
+            )
+            a.updateSettingsVisibility(ConnectionMode.BLUETOOTH)
+        }
+        a.viewModel.unpairDevice {
+            // 必须等配对地址清理完成后再启动，否则蓝牙传输会按旧地址回连。
+            a.startBluetoothModeWithPermission()
+        }
+    }
+
     internal val bluetoothEnableLauncher = registerForActivityResult(
         NoUserLeaveHintContract(ActivityResultContracts.StartActivityForResult())
     ) { result ->
@@ -393,8 +420,11 @@ class MainActivity : ComponentActivity() {
         externalMouseController.install()
         viewModel.onHapticFeedbackPress = { performHaptic(isPress = true) }
         viewModel.onHapticFeedbackRelease = { performHaptic(isPress = false) }
-        // 长按 Home 键（实体手柄 / 屏幕按键）1 秒只用于启动服务，不用于停止。
+        // Home 键手势（实体手柄 / 屏幕按键）：未启动时 1 秒启动；已启动时 5 秒停止；
+        // 未启动时 Home + Select 3 秒切换到蓝牙模式、取消当前配对并开始配对新设备。
         viewModel.onHomeLongPressStart = { startServiceOnly() }
+        viewModel.onHomeLongPressStop = { stopServiceOnly() }
+        viewModel.onHomeSelectLongPress = { switchToBluetoothNewPairing() }
         gamepadLayout.applyAppearance(viewModel.withEffectiveAppearance(viewModel.settings.value))
         Handler(Looper.getMainLooper()).postDelayed({
             if (isFinishing || isDestroyed) return@postDelayed

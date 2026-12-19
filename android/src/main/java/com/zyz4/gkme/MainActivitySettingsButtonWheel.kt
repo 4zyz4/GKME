@@ -243,18 +243,24 @@ internal fun MainActivity.enterLayoutEditMode() {
 
 /** 与设置页「连接」里的启动/停止按钮一致：服务未运行则启动，运行中则停止。 */
 internal fun MainActivity.toggleService() {
-    val st = viewModel.connectionState.value
-    if (st.phase != ConnectionPhase.IDLE) {
-        val wasLocal = viewModel.settings.value.connectionMode == ConnectionMode.LOCAL
-        viewModel.stopServer()
-        if (wasLocal) exitFloatingMode()
+    if (viewModel.connectionState.value.phase != ConnectionPhase.IDLE) {
+        stopServiceOnly()
         return
     }
     startServiceForCurrentMode()
 }
 
+/** 只停止服务：供「长按 Home 键 5 秒」使用。 */
+internal fun MainActivity.stopServiceOnly() {
+    val st = viewModel.connectionState.value
+    if (st.phase == ConnectionPhase.IDLE) return
+    val wasLocal = viewModel.settings.value.connectionMode == ConnectionMode.LOCAL
+    viewModel.stopServer()
+    if (wasLocal) exitFloatingMode()
+}
+
 /**
- * 只启动服务、不停止：供「长按 Home 键」使用。
+ * 只启动服务、不停止：供「长按 Home 键 1 秒」使用。
  *
  * 服务已在运行（或正在等待 Shizuku / 蓝牙权限）时直接忽略，避免同一次手势变成开关。
  */

@@ -809,11 +809,18 @@ class ConnectionManager @Inject constructor(
     private fun handleBtOutputReport(data: ByteArray) {
     }
 
-    fun unpairDevice() {
+    /**
+     * Clears the saved Bluetooth pairing and tears down any running HID transport.
+     * [onComplete] runs on the main dispatcher after the saved address has been removed,
+     * so callers can immediately start a fresh Bluetooth session that enters discoverable
+     * mode instead of reconnecting to the old host.
+     */
+    fun unpairDevice(onComplete: (() -> Unit)? = null) {
         scope.launch {
             pairingStateRepository.clearPairedDevice()
             stopBluetooth()
             _connectionState.value = ConnectionState()
+            onComplete?.invoke()
         }
     }
 
