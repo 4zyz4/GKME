@@ -34,8 +34,8 @@ internal class JoyConPairPhysicalControllerBackend(context: Context) :
 
     private val pair = JoyConPairState()
     private val playerLights = JoyConPlayerLights(context)
-    private var left: HalfDevice? = null
-    private var right: HalfDevice? = null
+    @Volatile private var left: HalfDevice? = null
+    @Volatile private var right: HalfDevice? = null
 
     override fun acceptDevice(device: InputDevice): Boolean =
         sideOf(device) != null &&
@@ -57,7 +57,45 @@ internal class JoyConPairPhysicalControllerBackend(context: Context) :
             right == null -> "Joy-Con 双手柄（仅左侧已连接）"
             else -> "Joy-Con 双手柄（左右均已连接）"
         }
-        return listOf(ControllerInfo(id, label, motorCount = 0, supportedButtons = LEFT_KEYS or RIGHT_KEYS))
+        return listOf(ControllerInfo(id, label, motorCount = 2, supportedButtons = LEFT_KEYS or RIGHT_KEYS))
+    }
+
+    override fun controllerSupportsHdRumble(controllerIndex: Int): Boolean =
+        controllerIndex == 0 && (left != null || right != null)
+
+    override fun setControllerHdRumble(
+        controllerIndex: Int,
+        leftHighFreq: Float, leftHighAmp: Float, leftLowFreq: Float, leftLowAmp: Float,
+        rightHighFreq: Float, rightHighAmp: Float, rightLowFreq: Float, rightLowAmp: Float,
+    ) {
+        if (controllerIndex != 0 || (left == null && right == null)) return
+        playerLights.setHdRumble(
+            leftHighFreq, leftHighAmp, leftLowFreq, leftLowAmp,
+            rightHighFreq, rightHighAmp, rightLowFreq, rightLowAmp,
+        )
+    }
+
+    override fun driveRumbleOutput(device: InputDevice, low: Int, high: Int): Boolean {
+        val hasLeft = left != null
+        val hasRight = right != null
+        if (!hasLeft && !hasRight) return false
+        val leftIntensity = when {
+            !hasLeft -> 0
+            !hasRight -> maxOf(low, high)
+            else -> low
+        }
+        val rightIntensity = when {
+            !hasRight -> 0
+            !hasLeft -> maxOf(low, high)
+            else -> high
+        }
+        playerLights.setMotorRumble(leftIntensity, rightIntensity)
+        return true
+    }
+
+    override fun stopAllVibration() {
+        playerLights.stopRumble()
+        super.stopAllVibration()
     }
 
     override fun handleKeyEvent(event: KeyEvent): Boolean {

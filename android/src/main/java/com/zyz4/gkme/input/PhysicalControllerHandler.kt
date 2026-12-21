@@ -22,7 +22,6 @@ import com.zyz4.gkme.input.usb.Xbox360WirelessDongle
 import com.zyz4.gkme.input.usb.XboxOneController
 import com.zyz4.gkme.input.usb.wireless.dualsense.DirectDualSenseBluetoothManager
 import com.zyz4.gkme.model.ControllerDriver
-import com.zyz4.gkme.model.PhysicalInputs
 import com.zyz4.gkme.model.TouchPoint
 import com.zyz4.gkme.model.VibrationDevice
 import com.zyz4.gkme.model.VibrationDeviceType
@@ -76,9 +75,9 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
     private val _activeDriver = MutableStateFlow(ControllerDriver.SDL3)
     val activeDriver: StateFlow<ControllerDriver> = _activeDriver.asStateFlow()
 
-    /** Cached result of the SDL3 paddle probe for one set of attached system gamepads. */
-    private var paddleProbeKey: String? = null
-    private var paddleProbeHasPaddles = false
+    /** Cached result of the SDL3 availability probe for one set of attached system gamepads. */
+    private var sdlProbeKey: String? = null
+    private var sdlProbeAvailable = false
 
     // Facade-owned flows so existing collectors stay valid across driver switches.
     private val _isConnected = MutableStateFlow(false)
@@ -192,7 +191,7 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
         if (newDriver == driver) return
         driver = newDriver
         fallbackToSdl = false
-        paddleProbeKey = null
+        sdlProbeKey = null
         if (started) {
             stopBackend()
             createAndStartBackend()
@@ -248,11 +247,11 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
      * Automatic driver order:
      * 1. GKME-USB driver (when an attached USB device matches it);
      * 2. Direct DualSense Bluetooth output (system-Bluetooth PS5 pad);
-     * 3. InputManager for any other system gamepad;
-     * 4. SDL3 as the final fallback (also covers HIDAPI-only pads).
+     * 3. SDL3 for any other system gamepad;
+     * 4. InputManager only when SDL3 cannot enumerate the attached pads.
      *
-     * Controllers with back paddles swap 3 and 4: only SDL3 reports the paddle buttons, so
-     * InputManager's extra compatibility is not worth losing them.
+     * SDL3 always outranks InputManager (including pads without back paddles and pads
+     * with paddles, which only SDL3 reports).
      */
     private fun resolveAutoDriver(): ControllerDriver {
         if (isUsbDriverCompatible()) return ControllerDriver.GKME_USB
@@ -261,48 +260,44 @@ class PhysicalControllerHandler(private val context: Context) : PhysicalControll
             return ControllerDriver.DUALSENSE_BLUETOOTH
         }
         if (gamepads.isEmpty()) return ControllerDriver.SDL3
-        return when (detectPaddles(gamepads)) {
-            true -> ControllerDriver.SDL3
-            false -> ControllerDriver.INPUT_MANAGER
-            // SDL3 has not enumerated the pad yet; keep the fallback until it can answer.
-            null -> ControllerDriver.SDL3
+        return if (detectSdlAvailability(gamepads) == false) {
+            ControllerDriver.INPUT_MANAGER
+        } else {
+            ControllerDriver.SDL3
         }
     }
 
     /**
-     * Returns whether the attached pads expose back paddles, or `null` when the active SDL3
+     * Returns whether SDL3 can enumerate the attached pads, or `null` while the active SDL3
      * backend has not enumerated them yet. The answer is cached per attached-device set so
      * the one-second monitor does not restart SDL3 on every tick.
      */
-    private fun detectPaddles(gamepads: List<InputDevice>): Boolean? {
+    private fun detectSdlAvailability(gamepads: List<InputDevice>): Boolean? {
         val key = gamepads.joinToString("|") { "${it.id}:${it.vendorId}:${it.productId}:${it.name}" }
-        if (key == paddleProbeKey) return paddleProbeHasPaddles
+        if (key == sdlProbeKey) return sdlProbeAvailable
         val active = backend
         val result = if (active is SdlPhysicalControllerBackend) {
-            val infos = _connectedControllers.value
-            if (infos.isEmpty()) return null
-            infos.any { it.supportedButtons and PhysicalInputs.PADDLE_MASK != 0 }
+            if (_connectedControllers.value.isEmpty()) return null
+            true
         } else {
-            probeSdlPaddles()
+            probeSdlAvailability()
         }
-        paddleProbeKey = key
-        paddleProbeHasPaddles = result
+        sdlProbeKey = key
+        sdlProbeAvailable = result
         return result
     }
 
     /**
-     * Starts a short-lived SDL3 session to read the paddle capability of the attached pads.
+     * Starts a short-lived SDL3 session to check whether it sees any attached pad.
      * Must only be called while no SDL3 backend is running: the session is always shut down
      * before returning, and a real SDL3 backend starts from a clean slate when it is chosen.
      */
-    private fun probeSdlPaddles(): Boolean {
+    private fun probeSdlAvailability(): Boolean {
         val activity = context as? Activity ?: return false
         return try {
             SdlPlatform.ensureCore(activity)
             if (!SdlNative.nativeInit()) return false
-            (0 until SdlNative.nativeGetControllerCount()).any { index ->
-                SdlNative.nativeGetControllerButtonMask(index) and PhysicalInputs.PADDLE_MASK != 0
-            }
+            SdlNative.nativeGetControllerCount() > 0
         } catch (_: Throwable) {
             false
         } finally {

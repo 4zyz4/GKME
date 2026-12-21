@@ -190,9 +190,9 @@ protobuf `GamepadInput`。要点：
 镜像成自己的 Flows，保证切换时收集者不失效。
 
 - `driver`（`ControllerDriver`：`AUTO` / `SDL3` / `GKME_USB` / `INPUT_MANAGER` / `DUALSENSE_BLUETOOTH`）+ `fallbackToSdl`。
-- `AUTO`（默认）按当前接入设备解析具体 backend：USB 驱动 → DualSense 蓝牙 → InputManager → SDL3 兜底；
-  若手柄带背键（`supportedButtons & PADDLE_MASK`），SDL3 与 InputManager 顺序对调，因为只有 SDL3 上报背键。
-  背键能力通过一次临时 SDL3 会话读取（`probeSdlPaddles`，结果按设备集合缓存），USB/蓝牙 DualSense 检查都是轻量的系统查询。
+- `AUTO`（默认）按当前接入设备解析具体 backend：USB 驱动 → DualSense 蓝牙 → SDL3 → InputManager 兜底；
+  SDL3 始终优先于 InputManager，仅当 SDL3 无法枚举当前手柄时才回退 InputManager。
+  可用性通过一次临时 SDL3 会话读取（`probeSdlAvailability`，结果按设备集合缓存），USB/蓝牙 DualSense 检查都是轻量的系统查询。
 - 持久化使用 `controller_driver_v2`；旧键 `controller_driver` 的默认值 0（SDL3）一次性迁移为 AUTO，
   其余显式选择（USB / InputManager / DualSense 蓝牙）保留。
 - `createAndStartBackend()`：new backend、回灌设置、`start()`、`startMirroring`。
@@ -271,6 +271,19 @@ protobuf `GamepadInput`。要点：
   且避免高频流下 `cancel→vibrate` 竞争导致残留）。手机多马达路径启动于 `VibratorManager`，
   停止时也必须 `manager.cancel()`，只 cancel 默认马达会漏掉其余马达。
 - 不可用能力：自适应扳机、LED（返回默认/`false`）。
+
+### 4.5.1 JoyConPairPhysicalControllerBackend（蓝牙 Joy-Con 双手柄）
+
+`input/JoyConPairPhysicalControllerBackend.kt` + `JoyConPlayerLights.kt`。把 Android 系统蓝牙已配对的
+左右 Joy-Con（`057E:2006` / `057E:2007`）合并成一个逻辑手柄，输入继承 InputManager 后端。
+
+- 输出通过隐藏 Bluetooth HID Host profile 直写 `0x01` 输出报文（`AndroidBluetoothHidHostTransport`）：
+  连接时为每只 Joy-Con 下发启用震动（子命令 `0x48`）与玩家灯 1（子命令 `0x30`）。
+- **HD 震动**：`controllerSupportsHdRumble` 返回真，`setControllerHdRumble` 用
+  `HdRumbleCodec.writeClassicSide` 编码左右两个 4 字节经典 side 写入报文字节 2..9，并保留最新值
+  在发送失败时重试；普通马达/游戏 rumble 通过 `driveRumbleOutput` 映射到固定频段的 HD 震动。
+  停止/断开/切换驱动时发送中性震动报文，避免 Joy-Con 残留震动。
+- 仅支持改驱动 `JOY_CON_PAIR`（实验性），`AUTO` 不会自动选择；需授予 `BLUETOOTH_CONNECT` 权限。
 
 ### 4.6 后台输入（悬浮 / 切后台）
 

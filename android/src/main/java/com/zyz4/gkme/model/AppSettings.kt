@@ -49,8 +49,8 @@ enum class ControllerDriver(@StringRes val displayNameRes: Int) {
 
     /**
      * 按当前接入设备的实际能力自动选择驱动：
-     * GKME-USB → DualSense 蓝牙 → InputManager → SDL3 兜底。
-     * 手柄带背键时，SDL3 与 InputManager 的顺序对调（只有 SDL3 能上报背键）。
+     * GKME-USB → DualSense 蓝牙 → SDL3 → InputManager 兜底。
+     * SDL3 始终优先于 InputManager；仅当 SDL3 无法枚举当前手柄时才回退 InputManager。
      *
      * 注意：持久化按 ordinal 写入，因此 已有条目的位置必须保持，避免旧存档被重新解释。
      * 设置页的显示顺序由 `MainActivity.controllerDriverEntries` 单独控制。
