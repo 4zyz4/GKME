@@ -1,0 +1,3 @@
+[submodule "android/src/main/assets/web"]
+	path = android/src/main/assets/web
+	url = https://github.com/4zyz4/GKME-Web.git

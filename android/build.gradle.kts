@@ -119,6 +119,17 @@ android {
         }
     }
 
+    androidResources {
+        // android/src/main/assets/web 是 GKME-Web 子模块，仓库里的文档、截图
+        // 和 .git 元数据不应打进 APK；显式带上 AAPT 默认忽略规则，避免只保留
+        // 自定义条目时丢失对点文件/版本控制目录的过滤。
+        ignoreAssetsPatterns += listOf(
+            "!.svn", "!.git", "!.ds_store", "!*.scc", ".*", "<dir>_*",
+            "!CVS", "!thumbs.db", "!picasa.ini", "!*~",
+            "!README.md", "!README.zh-CN.md", "!LICENSE", "!screenshots"
+        )
+    }
+
     packaging {
         resources {
             // BouncyCastle 1.87 起 bcprov/bcutil/bcpkix 三个 jar 都内嵌 META-INF/LICENSE.md，

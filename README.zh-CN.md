@@ -213,7 +213,7 @@ GKME 由三个仓库组成：
 | **电脑端** | [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows) | Windows / Linux 桌面接收端：虚拟手柄模拟、USB/IP、WiFi 发现、内置网页手柄服务 |
 | **网页手柄** | [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web) | 浏览器虚拟手柄，由电脑端或处于被控端模式的手机提供 |
 
-> Android 应用内置了网页手柄的构建产物，位于 `android/src/main/assets/web`。
+> Android 应用通过 Git 子模块引入网页手柄，检出在 `android/src/main/assets/web`。
 
 ### 下载发行版
 
@@ -226,10 +226,12 @@ GKME 由三个仓库组成：
 ### 自行构建
 
 ```bash
-git clone https://github.com/4zyz4/GKME.git
+git clone --recursive https://github.com/4zyz4/GKME.git
 cd GKME
 ./gradlew assembleDebug
 ```
+
+若克隆时未加 `--recursive`，在仓库根目录执行 `git submodule update --init` 检出网页手柄子模块。
 
 ---
 

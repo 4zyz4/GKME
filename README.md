@@ -213,7 +213,7 @@ GKME is split across three repositories:
 | **PC client** | [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows) | Windows / Linux desktop receiver: virtual gamepad emulation, USB/IP, WiFi discovery, built-in web gamepad server |
 | **Web gamepad** | [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web) | Browser-based virtual gamepad served by the PC client or by the phone in controlled device mode |
 
-> The Android app bundles a built copy of the web gamepad under `android/src/main/assets/web`.
+> The Android app pulls in the web gamepad as a Git submodule checked out at `android/src/main/assets/web`.
 
 ### Download Releases
 
@@ -226,10 +226,12 @@ Nightly builds are produced automatically from the latest `master` commits and p
 ### Build from Source
 
 ```bash
-git clone https://github.com/4zyz4/GKME.git
+git clone --recursive https://github.com/4zyz4/GKME.git
 cd GKME
 ./gradlew assembleDebug
 ```
+
+If you cloned without `--recursive`, run `git submodule update --init` in the repository root to check out the web gamepad submodule.
 
 ---
 
