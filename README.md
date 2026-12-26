@@ -22,11 +22,11 @@
 
 Turn your Android phone into a virtual gamepad — or a virtual keyboard and mouse! Supports WiFi LAN, direct USB, and direct Bluetooth connections.
 
-- 💬 QQ group: **639317971**
-- 🌐 Official website: [gkme.databk.top](https://gkme.databk.top)
-- 💻 PC client repository: [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
-- 🕸️ Web gamepad repository: [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
-- 📖 Internal developer architecture docs are in [`docs/`](docs/README.md) (protocol, transport, input, UI, haptics, controlled side, native, etc.)
+- QQ group: **639317971**
+- Official website: [gkme.databk.top](https://gkme.databk.top)
+- PC client repository: [4zyz4/GKME-Windows](https://github.com/4zyz4/GKME-Windows)
+- Web gamepad repository: [4zyz4/GKME-Web](https://github.com/4zyz4/GKME-Web)
+- Internal developer architecture docs are in [`docs/`](docs/README.md) (protocol, transport, input, UI, haptics, controlled side, native, etc.)
 
 ## Table of Contents
 
@@ -70,8 +70,8 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | Connection | Description | Requirements |
 |------------|-------------|--------------|
 | **WiFi LAN** | Auto-discovery or manual IP entry, UDP + protobuf communication, automatic reconnection; can switch between "as controller" (default) and "as controlled device" | Phone and PC on the same LAN |
-| **USB (ADB)** | Direct cable connection, the PC communicates with the phone via `adb forward`, no LAN needed and lower latency; USB discovery aligns with WiFi broadcast. Selected with the **ADB** chip under USB mode | USB debugging enabled on the phone; adb available on the PC |
-| **USB (AOA)** | Same cable without adb or USB debugging: the PC switches the phone into Android Open Accessory and streams over the accessory endpoints. Selected with the **AOA** chip under USB mode (default) | Phone USB mode on File transfer (MTP); first use may install a WinUSB driver on the PC |
+| **USB (AOA)** | Default and recommended USB transport. No adb and no USB debugging required: the PC switches the phone into Android Open Accessory and streams over the accessory endpoints with the same protobuf frames. Selected with the **AOA** chip under USB mode | Phone USB mode on File transfer (MTP); first use may install a WinUSB driver on the PC |
+| **USB (ADB)** | Fallback USB transport for systems where AOA is unavailable or restricted. Direct cable connection through `adb forward`, no LAN needed and lower latency; USB discovery aligns with WiFi broadcast. Selected with the **ADB** chip under USB mode | USB debugging enabled on the phone; adb available on the PC |
 | **Bluetooth HID** | The phone emulates a Bluetooth HID gamepad and connects directly to a PC or another phone; supports Windows / Android / Linux, with optional "gamepad only" or "generic keyboard & mouse" modes | Android 9+ |
 | **Bluetooth (Connect GKME)** | The phone and the controlled device running GKME talk directly over BLE GATT (gamepad, mouse/keyboard, precision touchpad, rumble and LED supported; audio and microphone are heavily downsampled and best-effort over BLE). Choose **Connect GKME** under Bluetooth transport and start the service; the phone advertises a connectable BLE GKME service and the controlled device lists a Bluetooth card to connect | Controlled device running GKME required (BLE GATT transport on Windows or Linux/BlueZ); no pairing needed |
 | **Emotion (DSU)** | Compatible with the DSU UDP protocol used by [EMotion](https://github.com/DecidedX/EMotion-Desktop) | — |
@@ -93,52 +93,137 @@ GKME organizes its functionality along two dimensions: the **connection method**
 
 ## Features
 
-### 🎮 Device Emulation & Input
+GKME is built around two signature strengths: **a deeply configurable custom layout system** and **a complete macro workflow**. Around them sit broad emulation, passthrough, motion, haptics, audio and connection capabilities.
+
+### Custom Layout: Every Control Is Configurable
+
+The layout editor is an on-device control-surface designer. Start from a built-in preset or build a layout from scratch; every control can be positioned, resized, rotated, styled and tuned individually, and layouts are stored as presets that can be switched instantly.
+
+#### Building and editing layouts
 
 | Feature | Description |
 |---------|-------------|
-| **On-screen gamepad** | Full emulation: ABXY buttons, sticks, D-pad, analog triggers, shoulder buttons, DS4 touchpad |
-| **Keyboard & mouse** | Full keyboard mapping and mouse control; the touchpad supports multi-touch, scrolling, and 7 customizable gestures with configurable swipe thresholds; custom keypads support 4-way / 8-way modes |
-| **Volume key mapping** | Set key combinations for the phone's volume keys |
-| **Chord timing** | Mapped combinations can be sent simultaneously (default), frame by frame, or with a custom 1–100 ms press interval, making shortcuts such as Ctrl+C more reliable |
-| **Motion control** | Uses the gyroscope and accelerometer of the phone or an external gamepad, mappable to mouse/stick/gamepad input, with deadzone/anti-deadzone and accelerometer steering |
-| **Sensitivity curves** | The gyro/accelerometer-to-stick and gyro-to-mouse curves share the same sensitivity curve, with multi-point and full-screen magnified editing |
-| **External gamepad forwarding** | Connect physical gamepads via OTG or Bluetooth (SDL3 + HIDAPI, plus the in-house GKME-USB driver), with multiple gamepads supported at once; every button can be remapped and forwarded together with touch input |
-| **Screen-off mode** | Turns the screen off while the service keeps running to save power |
+| **Built-in and user presets** | Built-in presets for a full controller, a 75% keyboard and a mouse layout. Create, copy, rename, delete and reorder presets, restore built-in presets to defaults, and preview each preset graphically before switching. |
+| **Grid and free placement** | Snap controls to a grid with adjustable density (30–240 columns, default 120), or turn the grid off for pixel-precise free placement. The grid is shown only while editing. High-precision coordinates are stored, so positions survive grid-density changes and stay compatible with the web editor. |
+| **Direct manipulation** | Drag controls to move them, drag handles to resize, drag follow areas, and rotate controls in 90° steps. The floating parameter panel can be dragged and collapsed. |
+| **Multi-select editing** | Drag in empty space to box-select; drag a selection as a group while keeping relative positions; pinch with two fingers to resize one control or a whole selection (rectangles resize width and height independently, aspect-locked controls scale uniformly); batch-delete selected controls. Tapping a stack of overlapping controls opens a picker to choose the exact control to edit. |
+| **Overlap handling** | Each control can decide whether it triggers when overlapping another control; the picker also lets you select a control hidden underneath another one. |
+| **Macro-aware JSON** | Export and import layouts as JSON. Exporting embeds the macros referenced by the layout's macro buttons; importing asks whether to import them too and remaps macro IDs automatically. |
 
-### 🎨 Customization & Appearance
+#### Control library
+
+| Category | Controls |
+|----------|----------|
+| **Gamepad** | A/B/X/Y, separate D-pad direction buttons, integrated D-pad, left/right sticks, LT/RT triggers, LB/RB, Select/Home/Menu, Share/touchpad click, L3/R3, mic mute and the gamepad touchpad. |
+| **Keyboard** | A complete on-screen key set for the built-in 75% keyboard: letters, digits, modifiers, F1–F12, navigation keys and arrow keys. Key labels show the shifted character while Shift is held. |
+| **Mouse** | Mouse touchpad and left/right/middle/back/forward mouse buttons. |
+| **Custom** | Circular and rectangular custom buttons, a 4-way or 8-way custom keypad, and circular or rectangular macro buttons. |
+
+#### Per-control settings
+
+Position and size, 90° rotation, idle/active opacity (0–100%), overlap trigger and "used to activate gyro" are available on most controls; button-like controls also support swipe trigger and auto-hold. Each control type adds its own options:
+
+| Control | Notable options |
+|---------|-----------------|
+| **Left / right stick** | Rectangular follow area: tap anywhere in the configured rectangle to snap the stick center to the finger; adjustable area size, opacity and overlap trigger. Stick sensitivity 10–300%. Dead zone and anti-dead zone. Sensitivity curve with Instant, Delayed and Dynamic presets, multi-point editing and full-screen magnified editing. Touchpad mode maps finger velocity instead of position (flick to move, stop to recenter). Fast-response prediction uses touch history to reduce latency. Double-tap for L3/R3. |
+| **Linear trigger** | Emulate a pressure-sensitive linear trigger by sliding instead of tapping; choose slide direction (up/down/left/right), travel distance (1–40) and fast-response prediction. Swipe trigger is available as an alternative trigger style. |
+| **Gamepad touchpad** | Extended touch area: touches anywhere inside a configurable rectangle are mapped proportionally to touchpad coordinates while the visible touchpad keeps its size; area size and opacity are adjustable. Double-tap for touchpad click. |
+| **Mouse touchpad** | Seven independently remappable gestures: single tap, two-finger tap, three-finger tap, double-tap then drag, one-finger swipe, two-finger swipe and three-finger swipe. Actions include none, move cursor, left/right/middle click or drag, and scroll as appropriate for each gesture. Mouse sensitivity 0.1–3.0×, swipe threshold 0–20, scroll sensitivity 0.01–1.00, pointer acceleration 0–0.5, and vertical/horizontal scroll inversion. Precision touchpad mode sends raw multi-finger contacts for the host's Windows Precision Touchpad stack and disables the local gesture mapping. |
+| **Integrated D-pad / custom keypad** | Center shape square or circle; center size 0–70% (0 hides the center); follow area with adjustable size, opacity and overlap trigger. The custom keypad adds 4-way or 8-way modes with diagonals, an independent display text, output chord and combo timing for every region, and a double-tap center output. |
+| **Custom button** | Custom display text; map any combination of gamepad, mouse and keyboard outputs; chord timing (simultaneous, frame-by-frame, or custom 1–100 ms). Press-to-block: while held, selected outputs are locked and any already-held ones are released first; optionally restore still-requested keys on release. Also supports auto-hold, swipe trigger, overlap trigger and gyro activation. |
+| **Macro button** | Bind any macro from the global library; choose click-once or hold-to-play, looping while held, and exclusive playback. Reuses the appearance and geometry options of custom buttons. |
+
+#### Layout-wide settings
+
+The full-screen Global Settings page inside layout editing controls the whole preset; every value is saved with the preset.
+
+| Setting | Description |
+|---------|-------------|
+| **Grid** | Toggle grid snapping and adjust density from 30 to 240 columns with a live preview. |
+| **Gyro mapping** | Motion orientation (landscape, portrait, inverted portrait or unspecified); activation mode (always on, or only while a control marked "used to activate gyro" is held); behavior (gamepad gyro, gyro-to-mouse, gyro-to-left/right-stick view, accelerometer steering left/right); coordinate system (yaw, roll, yaw+roll, world) for gyro-to-mouse/stick modes; base direction (vertical/flat) for steering; sensitivity 1–100; gyro dead zone and anti-dead zone; shared sensitivity curve with presets, multi-point editing and full-screen zoom. |
+| **Physical controller remapping** | Grouped buttons and four back paddles can be remapped to gamepad, mouse or keyboard outputs, with combo timing and a gyro-activation flag. Left/right sticks can stay native or map to 4-way buttons, 8-way buttons, the left/right stick axis or mouse, each with dead zone, anti-dead zone, curve, per-direction output chords/timing, and mouse sensitivity 10–300%. The physical touchpad can pass through natively or act as a mouse with single-tap, two-finger tap, double-tap-drag and one/two-finger swipe gestures, sensitivity and scroll inversion. |
+| **Volume key mapping** | Each volume key can emit a chord of gamepad, mouse and keyboard outputs with its own combo timing. |
+
+### Macros: Record, Inspect, Trim, Replay
+
+Macros are a first-class, global resource in GKME. Record real output on the main screen, inspect it as a timeline, trim it precisely, and bind it to reusable on-screen buttons.
+
+| Capability | Description |
+|------------|-------------|
+| **Recording** | Open Settings → Macros → Record, return to the gamepad, and tap the draggable record button (the Settings button changes into it) to start and stop. Name, re-record or discard when finished. Sampling runs every 12 ms for buttons, sticks, triggers, keyboard and touchpad, and mouse motion/wheel reports are merged at 8 ms. |
+| **What is recorded** | The final mapped output: gamepad buttons, stick positions, trigger values, keyboard scan codes, mouse buttons/motion/wheel, normal and precision touchpad contacts, volume-key combos, remapped physical gamepad output, and external keyboard/mouse output. Gyro input is not recorded. |
+| **Preview** | Analog channels (left/right stick axes, LT/RT) are drawn as curves; each digital channel gets its own row with bright press and dim release lines. Single-finger drag pans the timeline, pinch zooms from 1× to 8×, double-tap resets, and the content reveals from left to right on entry. Channel and frame/occurrence summaries appear below. |
+| **Trim** | Drag handles on the preview, pan and zoom for alignment, and see live start, end and duration. The minimum length is 80 ms; reset restores the whole macro. Inputs already active before the cut are reconstructed at 0 ms so the trimmed macro starts from the correct state; changes are saved when leaving the detail page and macro buttons using that macro pick up the new version immediately. |
+| **Library and sharing** | The macro library is shared by all layouts. Rename or delete macros, import/export single macros as JSON, and re-import safely (new IDs, automatic `(2)`, `(3)` suffixes for duplicate names). |
+| **Layout export** | Exporting a layout embeds the macros used by its macro buttons. Importing asks whether to import those macros too, remaps IDs to the new macros, reuses an existing macro with the same ID, and resolves name clashes automatically. |
+
+Macro buttons can play a macro in several ways:
+
+| Mode | Behavior |
+|------|----------|
+| **Click once** | Tap the button once to play the whole macro. |
+| **Hold to play** | Hold to play; releasing immediately stops the macro. |
+| **Hold + loop** | Hold to loop the macro for as long as the button is held; releasing stops it. |
+| **Exclusive mode** | While playing, all other input is blocked (touch, physical gamepad, external keyboard/mouse and mousepad), output already held is cleared, and all macro output is released when playback ends. |
+| **Blended (default)** | Macro output is merged with live input: buttons are unioned, sticks add and clamp, triggers take the maximum, keyboard state is kept separately, mouse buttons are unioned and mouse motion accumulates. |
+
+Only one macro plays at a time; starting another stops and releases the previous one.
+
+### Device Emulation & Input
 
 | Feature | Description |
 |---------|-------------|
-| **Custom button layout** | Fully customizable layout with drag-to-resize and drag-to-move; import/export layouts as JSON |
-| **Macro recording** | Record gamepad, keyboard, and mouse output on the main screen; preview curves/points and trim the beginning/end, import/export single macros, and map them to circle/rectangle macro buttons with exclusive, long-press, and loop modes |
-| **Layout preset system** | Create, copy, rename, and delete presets with graphical previews |
-| **Button display styles** | Xbox / PlayStation / Nintendo Switch button styles; shows the shifted character when Shift is held |
-| **Appearance customization** | Backgrounds, buttons, sticks, and touchpads support solid colors or custom images, adjustable control opacity (100% by default), exportable as ZIP configs, and colors can bind to gamepad LEDs |
-| **Global layout settings** | Gyro settings are upgraded to a full-screen global settings page, with physical gamepad and volume key mapping moved into it; settings are saved with layout presets |
-| **Transition animations** | Animated transitions for settings page switches, the layout editing overlay, and parameter changes |
-| **Update check** | Silently checks GitHub Releases every 3 days; when a new release is found it offers a download link to the official website and can be dismissed for that version (manual check is available on the About page) |
+| **On-screen gamepad** | Full emulation: A/B/X/Y, sticks, D-pad, analog triggers, shoulder buttons, touchpad click, mic mute and more, with Xbox / PlayStation / Switch glyph styles. |
+| **On-screen keyboard & mouse** | Complete on-screen keyboard mapping (including the 75% keyboard preset and Shift-shifted labels), mouse touchpad, mouse buttons and custom keypads with 4-way / 8-way modes. |
+| **External keyboard passthrough** | Plug a USB or Bluetooth keyboard into the phone. In WiFi or USB controller mode, GKME forwards keys as HID keyboard reports: letters, digits, punctuation, F1–F12, navigation/arrow keys and left/right modifiers. Up to six normal keys are held per report with overflow queued in order; physical keys are tracked per source so releasing one source does not release keys held by touch. Not available in Bluetooth HID, local, controlled-device or DSU modes. |
+| **External mouse passthrough** | In WiFi or USB controller mode, connect a USB, Bluetooth or 2.4G-receiver mouse: GKME captures the pointer, hides the phone cursor, and forwards relative movement, left/right/middle buttons, back/forward buttons, vertical/horizontal wheel and drag. Multiple mice merge without releasing each other's buttons. Capture pauses in Settings or layout editing and resumes on return. Not available in Bluetooth HID, local, controlled-device or DSU modes. |
+| **External gamepad forwarding** | Connect physical gamepads over OTG or Bluetooth; multiple controllers can be connected at once. Automatic driver selection tries GKME-USB, DualSense Bluetooth, SDL3 and then InputManager; manual drivers also include Joy-Con pair (experimental). GKME-USB covers Xbox 360/One, DualShock 4, DualSense/Edge, Switch Pro, Switch 2 Pro, Flydigi APEX 6/6 Pro, SInput and Steam Controller 2026, while SDL3 adds broad HID compatibility. Inspect driver, motor, motion, touchpad and trigger capabilities; remap every button and paddle; choose input, gyro, rumble, audio, voice-coil and adaptive-trigger devices independently; background input keeps working in floating/background mode, with an evdev fallback through Shizuku for event-driven drivers. |
+| **Motion control** | Use the phone's gyroscope/accelerometer or a connected controller's gyro. Modes: gamepad gyro, gyro-to-mouse, gyro-to-left/right-stick view and accelerometer steering (virtual wheel) for the left/right stick. Configure orientation, coordinate system, base direction, sensitivity, dead zone, anti-dead zone and a shared sensitivity curve with presets, multi-point and full-screen zoomed editing; enable gyro always or only while a control marked "used to activate gyro" is held. |
+| **Volume keys & hardware gestures** | Map volume up/down to chords with combo timing per layout. With screen Home/Select buttons or a physical controller: hold Home for 1 s to start the service when stopped; hold Home for 5 s to stop the service when running; hold Home + Select for 3 s while stopped to switch to Bluetooth, clear the saved pairing and enter fresh pairing. |
+| **Screen-off mode** | A pure black overlay covers the screen while the service keeps running; tap the screen or use Back to exit. It dims the display without actually powering it off. |
 
-### ⚡ Haptics & Feedback
-
-| Feature | Description |
-|---------|-------------|
-| **Vibration feedback** | Vibrate on button press/release; in-game vibration can be mapped to phone or gamepad motors, with freely assignable strong/weak vibration and left/right motor swapping |
-| **Android 16+ envelope haptics (PWLE)** | Drives the phone motor with native PWLE envelopes generated by PCM2PWLE (amplitude + frequency), as part of HD vibration (type 4) |
-| **Switch Pro HD rumble** | Synthesizes Switch Pro HD rumble locally on the phone and converts PC-side PCM into Switch HD rumble |
-| **Gamepad audio / voice coil actuators** | Phone speaker and controller audio use a direct low-latency AAudio stream (falling back to AudioTrack when unavailable); a physical DualSense speaker plays PC audio and supports voice coil actuator haptics |
-| **Adaptive triggers** | Receives DualSense adaptive trigger effects from the PC and forwards them to the physical gamepad over USB |
-| **LED sync** | Forwards gamepad LED colors and player indicators; appearance colors can bind to the LED in real time |
-
-### 🖥️ PC-side & Protocol Capabilities
+### Appearance & Personalization
 
 | Feature | Description |
 |---------|-------------|
-| **Switch Pro / Joy-Con emulation** | The PC side can emulate a Switch Pro gamepad and dual Joy-Cons over USB; dual Joy-Cons support HD rumble, with rumble parameters synthesized locally on the phone |
-| **Multi-platform compatibility** | HID report mapping for Windows / Android / Linux |
-| **Variable polling rate** | Selectable polling rate from 30–1000 Hz |
-| **Battery sync** | Phone battery level and charging state are recognized by Steam (WiFi DS4 and DS5 modes only) |
-| **Multi-gamepad support** | Input, motion, audio, haptics, and adaptive triggers can each select a different device |
+| **Button display styles** | Xbox, PlayStation and Nintendo Switch button styles; keyboard labels switch to the shifted character while Shift is held. |
+| **Full appearance editor** | Background, buttons, stick base and cap, gamepad touchpad, mouse touchpad, and integrated D-pad/custom keypad trigger regions all support solid colors or custom images, outline color/width and icon/text colors. Global maximum icon size from 0 to 99 sp or unlimited; live preview and full-screen zoom. |
+| **Appearance profiles** | Export and import appearance as a ZIP containing the JSON profile and all image assets. |
+| **LED sync and simulation** | Appearance color fields can bind to the controller LED color in real time, and LED colors/player indicators are forwarded from the host. When no host LED data is available, GKME simulates LED states (for example waiting breathing, unpaired Bluetooth triple-flash, connected solid, low-battery amber breathing). |
+
+### Haptics & Audio
+
+| Feature | Description |
+|---------|-------------|
+| **Button haptics** | Press and release feedback can each be set to none, a system effect or a custom vibration effect. System effects include 12 presets; custom effects tune duration (1–500 ms), intensity (1–255) and frequency (0–100), with a test button. |
+| **Game rumble routing** | Route game rumble to the phone motor or any connected controller; swap left/right motors and choose separate targets for connected and disconnected states. |
+| **Phone HD vibration** | On supported phones: RichTap HD vibration (prebaked effects and custom frequency/duration) and Android 16+ PWLE envelope effects generated from PCM by PCM2PWLE; falls back to the normal vibrator when HD is unavailable. |
+| **Switch HD rumble** | Synthesizes Switch Pro/Joy-Con HD rumble locally on the phone and converts PC-side PCM into Switch HD rumble, including Bluetooth Joy-Con pairs. |
+| **Controller audio & voice coils** | PC audio can play through the phone speaker, a selected Android audio device or the controller speaker, using a direct low-latency AAudio stream (AudioTrack fallback). DualSense USB speaker and isochronous PCM voice-coil haptics are supported, along with GKME-USB voice-coil/motor paths for Flydigi APEX 6 Pro, SInput and Steam Controller 2026; voice-coil motors can be swapped. |
+| **Adaptive triggers** | Receive DualSense adaptive-trigger effects from the PC, forward them to a physical DualSense trigger, or render them on the phone motor or controller motor; swap left/right triggers. Where supported, effect frequencies are reproduced as Switch HD rumble or DualSense voice-coil tones. |
+| **Microphone forwarding** | Optionally capture the phone microphone and expose it as the virtual controller's microphone input (mono PCM; best-effort low-bitrate over BLE GKME). |
+
+### Connections, Modes & PC-side Capabilities
+
+| Feature | Description |
+|---------|-------------|
+| **Connection options** | WiFi LAN, USB (AOA or ADB), Bluetooth HID, Bluetooth BLE GKME, Emotion/DSU and local Shizuku; see [Core Concepts](#core-concepts) for details. |
+| **Controlled device** | Receive multiple controllers at once; each gets its own virtual gamepad (Xbox One S via uinput, or DS4/DualSense/Switch Pro via uhid) with per-controller type selection. One shared virtual keyboard/mouse and precision touchpad merge input from every controller (OR-ed modifiers and mouse buttons, union of keys, per-controller touch IDs). Runs as a foreground service with background keepalive. |
+| **Local mode** | Shizuku + uinput/uhid creates a local virtual gamepad (choose Xbox One S, DS4, DualSense or Switch Pro), virtual keyboard/mouse and precision touchpad. Physical gamepads mapped to mouse work through the virtual mouse; auto-enter floating mode and vibration forwarding are optional. No PC needed. |
+| **Web gamepad** | The controlled device runs a built-in HTTP + WebSocket server on port 37285; any browser on the LAN becomes a controller via the shown URL or QR code, with haptics returned to the browser and selectable network interface. Optional HTTPS uses a self-signed certificate to provide a secure context for gyroscope input. |
+| **Floating mode** | Moves the gamepad into an overlay above other apps with a hide/show toggle and configurable opacity; local mode can enter it automatically. |
+| **Background keepalive** | A session foreground service plus a 1×1 transparent overlay keeps the process alive while the service runs. Overlay permission and battery whitelist can be granted through Shizuku when available, with manual setup cards as fallback. |
+| **PC-side & protocol capabilities** | Switch Pro and dual Joy-Con emulation over USB (with HD rumble synthesized on the phone); HID report mapping for Windows / Android / Linux; selectable polling rate from 30 to 1000 Hz; phone battery and charging state recognized by Steam in WiFi DS4/DS5 modes; independent device routing for input, motion, audio, rumble and adaptive triggers; multi-controller identity through device IDs with merged cards for multiple IPs. |
+
+### System & Polish
+
+| Feature | Description |
+|---------|-------------|
+| **Settings button wheel** | Slide the on-screen Settings button outward to open a 4-way or 8-way wheel. Map directions to previous/next layout, layout picker, Settings, Macros, start/stop service or edit layout; a normal tap still opens Settings. |
+| **Update check** | Silently checks GitHub Releases every 3 days; when a new version is found it offers a download link to the official website and can be dismissed for that version. Manual check is available on the About page. |
+| **Log viewer** | Settings → Log shows the latest 1000 runtime log entries, with one-tap copy and clear for troubleshooting. |
+| **UI polish** | Circular-reveal Settings, animated category and content transitions, animated editing panels, dialogs, preview zoom and curve zoom. |
+| **Privacy & languages** | No account, no ads and no telemetry. Available in English, Simplified Chinese, Traditional Chinese, Russian and French. |
 
 ---
 
@@ -155,32 +240,43 @@ Bluetooth mode offers two transports:
 - **HID gamepad**: search and pair from the Bluetooth settings of your PC or another Android phone, and the phone becomes a real wireless gamepad (no desktop GKME needed, but vibration and gyro are unavailable).
 - **Connect GKME**: open GKME on the controlled device (Windows or Linux/BlueZ), then choose Connect GKME on the phone and start the service. The phone advertises a connectable BLE GKME GATT service, so the controlled device discovers it automatically (no pairing or classic discoverability needed) and shows a Bluetooth card; click Connect to use gamepad, mouse/keyboard, precision touchpad, rumble and LED. Over BLE the input loop is capped at 60 Hz and frames are batched; downlink audio uses a compact 40 ms IMA-ADPCM frame (8 kHz mono speaker + 2 kHz stereo voice coils, ~6.5 KB/s) and the microphone uses 4 kHz 8-bit (40 ms frames, ~4.5 KB/s), keeping recognizable audio while staying within the BLE link budget so controls stay low-latency.
 
-### USB Connection (ADB)
+### USB Connection
 
-Connect the phone to the PC with a cable and select USB mode in the app. On first use, enable USB debugging on the phone:
+Connect the phone to the PC with a cable and select **USB** in the app. USB offers two transports: **AOA (default and recommended)** and **ADB**. AOA needs no adb and no USB debugging, so it is the right choice for most users.
+
+#### AOA (recommended)
+
+1. Keep the phone's USB mode on **File transfer (MTP)**.
+2. Turn **USB debugging off** if it is on (recommended: with USB debugging on, the phone enumerates as accessory + ADB and may need an extra WinUSB binding).
+3. In GKME choose USB, keep the **AOA** chip selected, and tap **Start service**.
+4. Connect the phone to the PC with a cable. The desktop app shows an **AOA** card; click **Connect**. The first connection may prompt Windows to install a WinUSB driver for the phone.
+5. Android launches GKME through the manifest accessory filter even if the app is not in the foreground. The desktop sends the standard AOA handshake and streams the same protobuf frames over the accessory's bulk endpoints.
+6. After using AOA, unplug and replug the cable to return the phone to MTP/ADB.
+
+#### ADB (fallback)
+
+Use ADB when AOA is unavailable or restricted by the system. On first use, enable USB debugging on the phone:
 
 1. Open "Settings → About phone" and tap "Build number" 7 times to enable developer options;
 2. Go back to "Settings → System → Developer options" and enable "USB debugging";
 3. Connect the phone to the PC with a cable and allow USB debugging for that PC on the phone.
 
-The PC side prefers an already-running adb, then adb from PATH / Android SDK, and finally the bundled adb in the program directory under `platform-tools` (the bundled `platform-tools` has been trimmed to contain only adb). PC-side USB discovery aligns with WiFi broadcast; once a USB device is detected, just click "Connect".
+In GKME choose USB, select the **ADB** chip, and start the service. The PC side prefers an already-running adb, then adb from PATH / Android SDK, and finally the bundled adb in the program directory under `platform-tools` (the bundled `platform-tools` has been trimmed to contain only adb). PC-side USB discovery aligns with WiFi broadcast; once a USB device is detected, just click "Connect". ADB reaches the phone through `adb forward`.
 
-In USB mode, two chips select the transport: **AOA** (default) or **ADB**. ADB requires USB debugging and reaches the PC through `adb forward`. **AOA (Android Open Accessory)** needs neither adb nor USB debugging: turn USB debugging off (simplest; with it on the phone enumerates as accessory + ADB and may need an extra WinUSB binding), keep the phone's USB mode on File transfer (MTP), select AOA, start the service, and the desktop app offers an AOA card. The desktop sends the standard AOA handshake and streams the same protobuf frames over the accessory's bulk endpoints; Android launches GKME through the manifest accessory filter even if the app was not in the foreground. The first connect may install a WinUSB driver for the phone on the PC (prompted). After using AOA, unplug and replug the cable to return to MTP/ADB.
-
-Start the USB service in GKME before connecting from the PC. On MIUI / HyperOS and other aggressive battery managers, also allow GKME to auto-start and run in the background; otherwise the accessory attach cannot bring the service up and the desktop will report no data.
+Start the USB service in GKME before connecting from the PC (for AOA, an accessory attach can also bring GKME up through the manifest filter when the system allows background launch). On MIUI / HyperOS and other aggressive battery managers, also allow GKME to auto-start and run in the background; otherwise the accessory attach cannot bring the service up and the desktop will report no data.
 
 ### Local Mode (Shizuku)
 
 Select "Local" as the connection method and tap "Start service"; the app will create a virtual gamepad on the current device via Shizuku authorization and enter floating mode, without needing any PC or other device.
 
 - On first use, install and start [Shizuku](https://shizuku.rikka.app/); the connection page guides you through authorization, and if not ready it keeps polling and continues starting automatically after authorization.
-- While the service is running, minimizing the app always returns to floating mode.
+- While the service is running, minimizing the app returns to floating mode when "Auto-enter floating mode" is enabled (on by default); turn it off to enter floating mode only manually.
 - Local mode creates a virtual mouse, so a physical gamepad mapped to the mouse (or stick/gyro-to-mouse) works normally; movement from the on-screen touchpad is still not injected, avoiding conflicts with screen touch.
-- Local mode does not expose haptics data (to avoid a feedback loop between phone vibration and the virtual gamepad); the FF capability is still exposed to the system.
+- Local mode forwards virtual-gamepad rumble to the selected vibration device (phone or physical gamepad). When the system setting `vibrate_input_devices` is off or missing, the app forwards it; when it is on, the system redirects the phone vibrator output to the input device, so the app forwards only when the phone actually uses RichTap HD vibration (RichTap bypasses the system vibrator).
 
 ### Controlled Device Mode
 
-Select "As controlled device" under the WiFi "Control type" and tap "Start service" to enter the controlled connection page (its layout and interaction mirror the PC-side host). The controlled device scans for and can connect to multiple remote controllers at once; each controller creates its own virtual gamepad via Shizuku + uinput, while the virtual keyboard/mouse and precision touchpad are created once and merge every controller's input on the host side (keyboard modifiers are OR-ed and keys unioned, mouse buttons are OR-ed with relative motion passed through, and touchpad contacts get per-controller identifiers). Returning shows a confirmation dialog warning that the service will stop.
+Select "As controlled device" under the WiFi "Control type" and tap "Start service" to enter the controlled connection page (its layout and interaction mirror the PC-side host). The controlled device scans for and can connect to multiple remote controllers at once; each controller creates its own virtual gamepad via Shizuku + uinput/uhid, while the virtual keyboard/mouse and precision touchpad are created once and merge every controller's input on the host side (keyboard modifiers are OR-ed and keys unioned, mouse buttons are OR-ed with relative motion passed through, and touchpad contacts get per-controller identifiers). Returning shows a confirmation dialog warning that the service will stop.
 
 ### Web Gamepad (Controlled Device)
 
@@ -198,7 +294,7 @@ Connect an Android-compatible gamepad to the phone via an OTG cable or Bluetooth
 
 - Supports mainstream gamepads such as Xbox 360 / Xbox One / PlayStation (DS4/DS5) / Nintendo Switch Pro
 - Based on SDL3 + HIDAPI, with multiple gamepads supported at once; view driver, rumble, motion, touchpad, and trigger capabilities and re-detect at any time
-- The in-house GKME-USB driver takes over Flydigi APEX 6 Pro (voice-coil haptics + adaptive-trigger rendering), SInput (dual-band rumble and touchpads) and Steam Controller 2026 (Triton 8 kHz mu-law PCM haptics) over USB
+- The GKME-USB driver takes over Flydigi APEX 6 Pro (voice-coil haptics + adaptive-trigger rendering), SInput (dual-band rumble and touchpads) and Steam Controller 2026 (Triton 8 kHz mu-law PCM haptics) over USB
 - Supports DualSense adaptive trigger passthrough, gamepad LED/player indicator passthrough, and gamepad speaker audio with voice coil actuator haptics
 - Every button on physical gamepads can be remapped
 - Customizable vibration feedback: strong and weak vibration can be freely mapped to the phone or gamepad motors, with left/right motor swapping
@@ -257,7 +353,7 @@ The following features require additional permissions or third-party service sup
 | Feature | Requirement |
 |---------|-------------|
 | Floating mode | "Display over other apps" (overlay) permission |
-| USB (ADB) mode | "USB debugging" enabled on the phone (see [Quick Start](#usb-connection-adb)); USB (AOA) mode needs no USB debugging |
+| USB mode | USB (AOA) mode is the default and needs no USB debugging (see [Quick Start](#usb-connection)); USB (ADB) fallback requires "USB debugging" enabled on the phone |
 | Local mode / Controlled device mode | [Shizuku](https://shizuku.rikka.app/) installed and running (creates a virtual gamepad via Shizuku + uinput) |
 | Web gamepad | Browser and controlled device on the same LAN (port 37285) |
 
