@@ -2347,6 +2347,7 @@ internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     a.findViewById<View>(R.id.sectionUsbTransport).visibility =
         if (mode == ConnectionMode.USB) View.VISIBLE else View.GONE
     a.findViewById<View>(R.id.sectionControlType).visibility = if (isWifi) View.VISIBLE else View.GONE
+    a.findViewById<View>(R.id.tvServiceInfoTitle).visibility = if (isWifi) View.VISIBLE else View.GONE
     a.findViewById<View>(R.id.tvServerIp).visibility = if (isWifi) View.VISIBLE else View.GONE
     a.findViewById<View>(R.id.sectionShizuku).visibility = if (isLocal) View.VISIBLE else View.GONE
     // 被控端的手柄类型改到被控 activity 内选择，主设置页仅在本地模式显示。

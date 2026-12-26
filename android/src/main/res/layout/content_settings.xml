@@ -2122,6 +2122,7 @@
 
                 <!-- Broadcast / Server Info -->
                 <TextView
+                    android:id="@+id/tvServiceInfoTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/i18n_service_information"
@@ -2133,9 +2134,12 @@
                 <TextView
                     android:id="@+id/tvServerIp"
                     android:layout_width="match_parent"
-                    android:layout_height="36dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="36dp"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:lineSpacingExtra="2dp"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     android:background="@color/bg_surface"

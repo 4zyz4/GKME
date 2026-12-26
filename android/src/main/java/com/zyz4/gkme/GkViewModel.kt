@@ -1315,7 +1315,7 @@ class GkViewModel @Inject constructor(
         return LayoutPreset()
     }
 
-    fun getServerIp(): String = connectionManager.getAllLocalIpAddresses().joinToString(", ")
+    fun getServerIp(): String = connectionManager.getAllLocalIpAddresses().joinToString("\n")
 
     fun getServerIpFirst(): String = connectionManager.getServerIp()
 
