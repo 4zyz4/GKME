@@ -265,29 +265,59 @@ cd GKME
 
 ## 同类项目对比
 
-GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页手柄”几个方向的交叉点。下表对比了有代表性的开源/免费项目，信息基于 2026 年 12 月 26 日的公开文档，项目功能与状态可能随版本变化。
+GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页手柄”几个方向的交叉点。下表对比了有代表性的开源/免费项目，信息基于 2026 年 12 月 26 日的公开文档与仓库实现，项目功能与状态可能随版本变化。
 
 图例：✅ 支持 · ⚠️ 部分/有限 · — 未提供或文档未提及。
 
-| 项目 | WiFi | USB | 蓝牙 HID | DSU | 本机 uinput | 被控接收 | 网页手柄 | 键鼠 | 体感 | 高级触觉/AT | 布局/宏 | 多手柄 | iOS | 开源 |
+### 基础能力
+
+| 项目 | WiFi | USB | 蓝牙 | DSU | 本机 uinput | 被控接收 | 网页手柄 | 键鼠 | 体感 | 高级触觉/AT | 布局/宏 | 多手柄 | iOS | 开源 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **GKME** | ✅ | ✅ AOA / ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / 音圈 / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
-| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | ✅ | ✅ MIT |
+| **GKME** | ✅ | ✅ AOA / ADB | ✅ HID / BLE | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / 音圈 / AT | ✅ | ✅ | ✅ Web | ✅ GPL-3.0 |
+| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ HID | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ 基础震动 | ✅ | ✅ 16 台 | ✅ 原生 / Web | ✅ MIT |
 | [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ⚠️ RFCOMM | ✅ | — | — | — | — | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | — | ✅ Apache-2.0 |
-| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ 网络共享 | ✅ | — | — | — | — | ✅ | ✅ 陀螺仪瞄准 | ⚠️ 震动 | ✅ | ✅ 8 台 | — | ⚠️ 服务端 |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ 网络共享 | ✅ HID | — | — | — | — | ✅ | ✅ 陀螺仪瞄准 | ⚠️ 震动 | ✅ | ✅ 8 台 | — | ⚠️ 服务端 |
 | [PadForge](https://github.com/hifihedgehog/PadForge) | ✅ Web / Remote Play | — | — | ✅ | — | — | ✅ | ✅ | ✅ | ✅ AT / 灯效 / 音频 | ✅ | ✅ 16 台 | ✅ Web | ⚠️ CC BY-NC-SA |
-| [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
+| [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ 应用内 | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
 | [PulsePad](https://github.com/princewithwifi/PlusePad) | ✅ | ✅ ADB | — | — | — | — | — | ✅ | — | ⚠️ 基础震动 | ✅ | — | — | ✅ MIT |
 | [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | ✅ DSU | — | — | ✅ | — | — | — | — | ✅ | ⚠️ 震动 | ⚠️ | — | — | ✅ MIT |
 | [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | ✅ OTG | ✅ BLE | — | ✅ Shizuku | — | — | ✅ Desktop | ⚠️ 已解析 | ⚠️ 基础震动 | ✅ | — | — | ✅ MIT |
+| [lemoGamePad ultimate](https://github.com/Alamshowkatdar/lemoGamePad-ultimate) | ✅ | ✅ 网络共享 | ✅ HID | — | — | — | ✅ | — | ✅ | ⚠️ 基础震动 | ✅ | ✅ 8 台 | ✅ Web | ✅ MIT |
+| [VGamepad](https://github.com/PJSoftCo/VGamepad) | ✅ | — | ✅ 应用内 | ✅ Cemuhook | — | — | — | ⚠️ 基础 | ✅ | ⚠️ 基础震动 | ✅ | ✅ 多台 | ✅ 原生 | — |
+
+### 扩展对比
+
+| 项目 | 桌面端平台 | 串流 / 预览 / 云游戏 | 触摸板 | 实体手柄接入 / 转发 | 陀螺仪瞄准 | 倾斜转向 | 宏 / 组合键 | 虚拟手柄输出 | 自适应扳机 | 音频 / 麦克风 / 灯效 | 按游戏自动切换 | 配置分享 / 导入导出 | 账号 / 广告 / 遥测 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **GKME** | Win / Linux | — | ✅ | ✅ 多手柄 | ✅ | ✅ | ✅ 录制回放 | Xbox / DS4 / DS5 / Switch Pro / Joy-Con | ✅ | ✅ | — | ✅ JSON / ZIP | ✅ 无 |
+| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | Win / Linux / macOS | ✅ 画面 / 音频 | ✅ | — | ✅ | ✅ | ✅ 时序宏 | X360 / DS4 / 键鼠 | — | ⚠️ 音频 / 麦克风 | ✅ Win | ✅ 导入导出 | ✅ 无 |
+| [NEXPAD](https://github.com/parmarsanket/NEXPAD) | Win | — | ✅ | — | ✅ | ✅ | — | X360 / DS4 | — | — | — | ✅ 布局导出 | ✅ 无 |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | Win / Linux | ✅ 画面镜像 / 副屏 / 云游戏 | ✅ | — | ✅ | ✅ | ⚠️ 组合键 | X360 / DS4 | — | — | — | ✅ 布局代码 | ⚠️ 匿名遥测 |
+| [PadForge](https://github.com/hifihedgehog/PadForge) | Win | ✅ Remote Play（画面 + 声音） | ✅ | ✅ | ✅ | ✅ | ✅ 丰富宏 | Xbox / PS / Switch / Steam / 键鼠 / VR | ✅ | ✅ | ✅ | ✅ 导入导出 | ✅ 无 |
+| [Monect PC Remote](https://www.monect.com/) | Win / macOS | ✅ 画面 / 摄像头 / 虚拟副屏 | ✅ | — | ✅ 传感器 | ✅ 传感器 | ⚠️ 脚本 | X360 / DirectInput | — | — | — | ✅ 社区布局 | ❌ 广告 / 内购 / 账号 |
+| [PulsePad](https://github.com/princewithwifi/PlusePad) | Win / Linux / macOS* | — | — | — | — | — | — | Xbox 360 / evdev | — | — | — | — | ✅ 无 |
+| [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | — | — | ✅ DSU 触摸板 | — | ✅ DSU 体感 | — | — | DSU（Cemuhook） | — | — | — | — | ✅ 无 |
+| [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | — | ⚠️ 仅作鼠标 / 滚动 | ✅ Steam Controller 2026 | ⚠️ 已解析 | — | — | X360 / XOne / DS4 / DS5 / 键鼠 | — | — | ✅ | ✅ JSON 备份 | ✅ 无 |
+| [lemoGamePad ultimate](https://github.com/Alamshowkatdar/lemoGamePad-ultimate) | Win / Linux | ✅ PC 画面预览 | — | — | ✅ | ✅ | — | X360 / DS4 | — | — | — | ✅ QR / 分享码 | ✅ 无 |
+| [VGamepad](https://github.com/PJSoftCo/VGamepad) | Win / Linux / macOS | — | — | — | ✅ | ✅ | — | Xbox / PS / Joy-Con | — | — | — | — | ⚠️ 免费版广告 / 内购 |
 
 说明：
 
 - **被控接收**：Android 接收远端控制器输入，并在本机创建虚拟手柄。本表中只有 GKME 将其作为完整工作模式文档化。
+- **蓝牙**：包含手机模拟蓝牙 HID、GKME 的 BLE GATT 直连，以及 Android 端经 BLE 接入手柄（Steam Controller for Android）；具体方向以单元格为准。NEXPAD 的蓝牙传输为 RFCOMM（需配合 NEXPAD Desktop，125 Hz），并非标准 HID，标为 ⚠️。
 - **高级触觉/AT**：PWLE 包络、Switch Pro HD rumble、音圈音频、DualSense 自适应扳机/灯效联动；仅基础震动标为 ⚠️。
-- **布局/宏**：完整的屏幕布局自定义 + 宏录制/回放。
-- **NEXPAD** 的蓝牙传输为 RFCOMM（需配合 NEXPAD Desktop，125 Hz），并非标准蓝牙 HID，因此标为 ⚠️。
+- **布局/宏**：主表为综合项；扩展表进一步拆分宏/组合键、配置分享等。仅组合键或简单脚本标为 ⚠️。
+- **串流 / 预览 / 云游戏**：PC 画面或音频串流到手机/浏览器、副屏、画面预览，以及手机端云游戏叠加层；不含仅把手机画面投到 PC 的单项。
+- **实体手柄接入 / 转发**：手机经 OTG/蓝牙接入实体手柄并转发，或 PC 端支持多种实体手柄作为输入并映射（PadForge、Steam Controller for Android）。
+- **音频 / 麦克风 / 灯效**：手柄/手机音频回传、麦克风输入、LED/灯效同步；仅支持部分项标为 ⚠️。
+- **按游戏自动切换**：根据前台游戏自动切换布局或配置；OmniPad 为 Windows 前台进程检测，Steam Controller for Android 为按应用绑定配置。
+- **账号 / 广告 / 遥测**：✅ 无 = 无账号、无广告且未见遥测；TouchPlay 无账号、无广告但使用匿名 Firebase 统计；Monect 含广告、内购，部分功能需要账号。
+- **OmniPad**：服务端支持最多 16 个输入槽位；串流/音频与按游戏自动切换主要由 Windows 端提供；iOS 为侧载 IPA，同时提供 Web 客户端。
 - **PadForge**：v7.0.0 新增 Remote Play，可将 PC 画面与声音串流到手机、平板或另一台 PC 的浏览器，并通过触控、手柄或键鼠操作；网页手柄最多支持 16 名玩家。
+- **VGamepad**：2026 年服务端新增蓝牙连接（App 与服务端配对，并非标准蓝牙 HID），支持 Windows / macOS / Linux，多台控制器可同时连接；Joy-Con/Cemuhook 数据输出到本机 `127.0.0.1:26760`，可作为 DSU 体感来源。键鼠仅支持基础 WASD/鼠标导航；免费版（Lite）含广告与内购/订阅，付费版为一次性买断；无需账号，隐私政策声明不收集数据。
+- **PulsePad** 的 macOS 端目前仅启动守护进程，虚拟手柄尚未实现（表中以 `*` 标示）。
+- **AndroidDSU** 无 PC 客户端，直接向支持 CemuHook 的模拟器输出 DSU；**Steam Controller for Android** 为 Android 端应用，无 PC 端平台。
+- **lemoGamePad ultimate** 的 iOS 支持通过浏览器手柄（Safari iOS 13+）提供，无原生 iOS App；蓝牙 HID 模式不支持震动、画面预览与多手柄。
 - **TouchPlay** 的 Android App 闭源，仅公开 PC 服务端源码；**PadForge** 为 CC BY-NC-SA 源码可见（非商业），并非 OSI 开源许可。
 
 GKME 的差异不在任何单独一项，而在于组合：五种传输、控制端/被控端双角色、由手机自身提供网页手柄，以及深度触觉/音频整合，并共用同一套布局与映射配置。

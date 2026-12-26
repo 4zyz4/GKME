@@ -265,29 +265,59 @@ The following features require additional permissions or third-party service sup
 
 ## Comparison with Similar Projects
 
-GKME sits at the intersection of phone-as-gamepad, Android-side virtual input, DSU motion, and browser gamepads. The table below compares representative open-source and free projects; it is based on public documentation as of December 26, 2026, and features or project status may change.
+GKME sits at the intersection of phone-as-gamepad, Android-side virtual input, DSU motion, and browser gamepads. The tables below compare representative open-source and free projects; they are based on public documentation and repository implementations as of December 26, 2026, and features or project status may change.
 
 Legend: ✅ supported · ⚠️ partial / limited · — not offered or not documented.
 
-| Project | WiFi | USB | BT HID | DSU | Local uinput | Controlled receiver | Web gamepad | Keyboard & mouse | Motion | Advanced haptics / AT | Layout & macros | Multi-controller | iOS | Open source |
+### Core capabilities
+
+| Project | WiFi | USB | Bluetooth | DSU | Local uinput | Controlled receiver | Web gamepad | Keyboard & mouse | Motion | Advanced haptics / AT | Layout & macros | Multi-controller | iOS | Open source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **GKME** | ✅ | ✅ AOA / ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / voice coil / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
-| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ basic rumble | ✅ | ⚠️ | ✅ | ✅ MIT |
+| **GKME** | ✅ | ✅ AOA / ADB | ✅ HID / BLE | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / voice coil / AT | ✅ | ✅ | ✅ Web | ✅ GPL-3.0 |
+| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ HID | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ basic rumble | ✅ | ✅ 16 | ✅ native / Web | ✅ MIT |
 | [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ⚠️ RFCOMM | ✅ | — | — | — | — | ✅ | ⚠️ basic rumble | ✅ | ⚠️ | — | ✅ Apache-2.0 |
-| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ tethering | ✅ | — | — | — | — | ✅ | ✅ Gyro Aim | ⚠️ rumble | ✅ | ✅ 8 | — | ⚠️ server |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ tethering | ✅ HID | — | — | — | — | ✅ | ✅ Gyro Aim | ⚠️ rumble | ✅ | ✅ 8 | — | ⚠️ server |
 | [PadForge](https://github.com/hifihedgehog/PadForge) | ✅ Web / Remote Play | — | — | ✅ | — | — | ✅ | ✅ | ✅ | ✅ AT / lightbar / audio | ✅ | ✅ 16 | ✅ Web | ⚠️ CC BY-NC-SA |
-| [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
-| [PulsePad](https://github.com/princewithwifi/PlusePad) | ✅ | ✅ ADB | — | — | — | — | — | ✅ | — | ⚠️ basic | ✅ | — | — | ✅ MIT |
+| [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ in-app | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
+| [PulsePad](https://github.com/princewithwifi/PlusePad) | ✅ | ✅ ADB | — | — | — | — | — | ✅ | — | ⚠️ basic rumble | ✅ | — | — | ✅ MIT |
 | [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | ✅ DSU | — | — | ✅ | — | — | — | — | ✅ | ⚠️ rumble | ⚠️ | — | — | ✅ MIT |
 | [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | ✅ OTG | ✅ BLE | — | ✅ Shizuku | — | — | ✅ Desktop | ⚠️ parsed | ⚠️ basic rumble | ✅ | — | — | ✅ MIT |
+| [lemoGamePad ultimate](https://github.com/Alamshowkatdar/lemoGamePad-ultimate) | ✅ | ✅ tethering | ✅ HID | — | — | — | ✅ | — | ✅ | ⚠️ basic rumble | ✅ | ✅ 8 | ✅ Web | ✅ MIT |
+| [VGamepad](https://github.com/PJSoftCo/VGamepad) | ✅ | — | ✅ in-app | ✅ Cemuhook | — | — | — | ⚠️ basic | ✅ | ⚠️ basic rumble | ✅ | ✅ multi | ✅ native | — |
+
+### Extended comparison
+
+| Project | Desktop OS | Streaming / preview / cloud gaming | Touchpad | External gamepad input / passthrough | Gyro aim | Tilt steering | Macros / combos | Virtual controller output | Adaptive triggers | Audio / mic / lighting | Auto profile per game | Config share / import-export | Account / ads / telemetry |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **GKME** | Win / Linux | — | ✅ | ✅ Multi-gamepad | ✅ | ✅ | ✅ Record/playback | Xbox / DS4 / DS5 / Switch Pro / Joy-Con | ✅ | ✅ | — | ✅ JSON / ZIP | ✅ None |
+| [OmniPad](https://github.com/WizardOfXerox/OmniPad) | Win / Linux / macOS | ✅ Video / audio | ✅ | — | ✅ | ✅ | ✅ Timed macros | X360 / DS4 / KBM | — | ⚠️ Audio / mic | ✅ Win | ✅ Import/export | ✅ None |
+| [NEXPAD](https://github.com/parmarsanket/NEXPAD) | Win | — | ✅ | — | ✅ | ✅ | — | X360 / DS4 | — | — | — | ✅ Layout export | ✅ None |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | Win / Linux | ✅ Mirror / 2nd screen / cloud gaming | ✅ | — | ✅ | ✅ | ⚠️ Combos | X360 / DS4 | — | — | — | ✅ Layout codes | ⚠️ Anonymous analytics |
+| [PadForge](https://github.com/hifihedgehog/PadForge) | Win | ✅ Remote Play (video + sound) | ✅ | ✅ | ✅ | ✅ | ✅ Rich macros | Xbox / PS / Switch / Steam / KBM / VR | ✅ | ✅ | ✅ | ✅ Import/export | ✅ None |
+| [Monect PC Remote](https://www.monect.com/) | Win / macOS | ✅ Video / camera / virtual displays | ✅ | — | ✅ Sensors | ✅ Sensors | ⚠️ Scripts | X360 / DirectInput | — | — | — | ✅ Community layouts | ❌ Ads / IAP / account |
+| [PulsePad](https://github.com/princewithwifi/PlusePad) | Win / Linux / macOS* | — | — | — | — | — | — | Xbox 360 / evdev | — | — | — | — | ✅ None |
+| [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | — | — | ✅ DSU touchpad | — | ✅ DSU motion | — | — | DSU (Cemuhook) | — | — | — | — | ✅ None |
+| [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | — | ⚠️ Mouse / scroll only | ✅ Steam Controller 2026 | ⚠️ Parsed | — | — | X360 / XOne / DS4 / DS5 / KBM | — | — | ✅ | ✅ JSON backup | ✅ None |
+| [lemoGamePad ultimate](https://github.com/Alamshowkatdar/lemoGamePad-ultimate) | Win / Linux | ✅ PC screen preview | — | — | ✅ | ✅ | — | X360 / DS4 | — | — | — | ✅ QR / share codes | ✅ None |
+| [VGamepad](https://github.com/PJSoftCo/VGamepad) | Win / Linux / macOS | — | — | — | ✅ | ✅ | — | Xbox / PS / Joy-Con | — | — | — | — | ⚠️ Free tier ads / IAP |
 
 Notes:
 
 - **Controlled receiver**: Android receives input from a remote controller and creates local virtual gamepads. GKME is the only project in this list that documents this as a full working mode.
+- **Bluetooth**: includes phones acting as Bluetooth HID, GKME's BLE GATT link, and Android-side BLE controller input (Steam Controller for Android); see each cell for direction. NEXPAD uses Bluetooth RFCOMM (requires NEXPAD Desktop, 125 Hz), not standard HID, so it is marked ⚠️.
 - **Advanced haptics / AT**: PWLE envelopes, Switch Pro HD rumble, voice-coil audio, and DualSense adaptive-trigger/LED sync; basic rumble alone is marked ⚠️.
-- **Layout & macros**: fully customizable on-screen layout plus macro recording/playback.
-- **NEXPAD** uses Bluetooth RFCOMM (requires NEXPAD Desktop, 125 Hz), not standard Bluetooth HID, so it is marked ⚠️.
+- **Layout & macros**: the core table combines them; the extended table splits out macros/combos and config sharing. Combos or simple scripts alone are marked ⚠️.
+- **Streaming / preview / cloud gaming**: PC video or audio streamed to a phone/browser, second screens, screen previews, and phone-side cloud-gaming overlays; phone-to-PC screen mirroring alone is not counted.
+- **External gamepad input / passthrough**: physical gamepads connected to a phone via OTG/Bluetooth and forwarded, or PC-side support for a wide range of physical gamepads as mapped inputs (PadForge, Steam Controller for Android).
+- **Audio / mic / lighting**: controller or phone audio return, microphone input, and LED/lighting sync; partial support is marked ⚠️.
+- **Auto profile per game**: automatic layout/profile switching based on the foreground game; OmniPad uses Windows foreground-process detection, and Steam Controller for Android binds profiles to apps.
+- **Account / ads / telemetry**: ✅ None = no account, no ads, and no telemetry found; TouchPlay has no account or ads but uses anonymous Firebase analytics; Monect has ads and in-app purchases, and some features require an account.
+- **OmniPad**: the server supports up to 16 input slots; streaming/audio and auto profile switching are mainly Windows-side; iOS is a sideloaded IPA, with a Web client as well.
 - **PadForge**: v7.0.0 adds Remote Play, streaming the PC's screen and sound to a phone, tablet, or another PC's browser, with touch, controller, or mouse and keyboard input; the web controller supports up to 16 players.
+- **VGamepad**: in 2026 the server added Bluetooth connectivity (the app pairs with the server; not standard Bluetooth HID), with Windows / macOS / Linux support and multiple controllers connected concurrently. Joy-Con/Cemuhook data is output on `127.0.0.1:26760` as a DSU motion source. Keyboard/mouse support is limited to basic WASD/mouse navigation; the free Lite tier has ads and IAP/subscriptions, the paid version is a one-time purchase; no account is required, and the privacy policy states that no data is collected.
+- **PulsePad** on macOS currently runs only the daemon; the virtual gamepad is not implemented (marked `*`).
+- **AndroidDSU** has no PC client and outputs DSU directly to emulators that support CemuHook; **Steam Controller for Android** is an Android-only app with no desktop platform.
+- **lemoGamePad ultimate** supports iOS through its browser pad (Safari iOS 13+); there is no native iOS app. Its Bluetooth HID mode has no rumble, screen preview, or multi-controller slots.
 - **TouchPlay** is closed source on Android; only its PC server sources are published. **PadForge** is source-available under CC BY-NC-SA (non-commercial), not an OSI open-source license.
 
 GKME's differentiator is not any single row but the combination: five transports, both controller and controlled-device roles, a web gamepad served by the phone itself, and deep haptics/audio integration — all sharing one layout and mapping configuration.
