@@ -40,10 +40,10 @@ jobs:
           java-version: "21"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Cache Android NDK & CMake
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
@@ -64,7 +64,7 @@ jobs:
           ./gradlew --stacktrace assembleDebug testDebugUnitTest
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gkme-debug-apk
           path: android/build/outputs/apk/debug/*.apk
@@ -73,7 +73,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gkme-test-reports
           path: |
@@ -103,10 +103,10 @@ jobs:
           java-version: "21"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Cache Android NDK & CMake
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
@@ -127,7 +127,7 @@ jobs:
           ./gradlew --stacktrace assembleRelease
 
       - name: Upload unsigned release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gkme-release-unsigned-apk
           path: |

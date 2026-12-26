@@ -92,10 +92,10 @@ jobs:
           java-version: "21"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Cache Android NDK & CMake
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
@@ -190,7 +190,7 @@ jobs:
           echo "提交: $(git rev-parse --short=7 HEAD)"
 
       - name: Upload nightly APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gkme-nightly-apk
           path: dist/gkme-nightly.apk
