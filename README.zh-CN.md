@@ -265,7 +265,7 @@ cd GKME
 
 ## 同类项目对比
 
-GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页手柄”几个方向的交叉点。下表对比了有代表性的开源/免费项目，信息基于 2026 年 12 月的公开文档，项目功能与状态可能随版本变化。
+GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页手柄”几个方向的交叉点。下表对比了有代表性的开源/免费项目，信息基于 2026 年 12 月 26 日的公开文档，项目功能与状态可能随版本变化。
 
 图例：✅ 支持 · ⚠️ 部分/有限 · — 未提供或文档未提及。
 
@@ -273,19 +273,21 @@ GKME 处在“手机当手柄、Android 本机虚拟输入、DSU 体感、网页
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **GKME** | ✅ | ✅ AOA / ADB | ✅ | ✅ | ✅ Shizuku | ✅ | ✅ | ✅ | ✅ | ✅ PWLE / HD rumble / 音圈 / AT | ✅ | ✅ | — | ✅ GPL-3.0 |
 | [OmniPad](https://github.com/WizardOfXerox/OmniPad) | ✅ | ✅ ADB | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | ✅ | ✅ MIT |
-| [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ✅ | ✅ | — | — | — | — | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | — | ✅ Apache-2.0 |
-| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ 网络共享 | ✅ | — | — | — | — | ✅ | ⚠️ 倾斜转向 | ⚠️ 震动 | ✅ | ✅ 8 台 | — | ⚠️ 服务端 |
-| [PadForge](https://github.com/hifihedgehog/PadForge) | ✅ Web | — | — | ✅ | — | — | ✅ | ✅ | ✅ | ✅ AT / 灯效 / 音频 | ✅ | ✅ 16 台 | ✅ Web | ⚠️ CC BY-NC-SA |
+| [NEXPAD](https://github.com/parmarsanket/NEXPAD) | ✅ | ✅ AOA / ADB | ⚠️ RFCOMM | ✅ | — | — | — | — | ✅ | ⚠️ 基础震动 | ✅ | ⚠️ | — | ✅ Apache-2.0 |
+| [TouchPlay](https://github.com/shantoshdurai/touchplay-releases) | ✅ | ✅ 网络共享 | ✅ | — | — | — | — | ✅ | ✅ 陀螺仪瞄准 | ⚠️ 震动 | ✅ | ✅ 8 台 | — | ⚠️ 服务端 |
+| [PadForge](https://github.com/hifihedgehog/PadForge) | ✅ Web / Remote Play | — | — | ✅ | — | — | ✅ | ✅ | ✅ | ✅ AT / 灯效 / 音频 | ✅ | ✅ 16 台 | ✅ Web | ⚠️ CC BY-NC-SA |
 | [Monect PC Remote](https://www.monect.com/) | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ✅ | — |
 | [PulsePad](https://github.com/princewithwifi/PlusePad) | ✅ | ✅ ADB | — | — | — | — | — | ✅ | — | ⚠️ 基础震动 | ✅ | — | — | ✅ MIT |
 | [AndroidDSU](https://github.com/PlayXboxtion963/AndroidDSU) | ✅ DSU | — | — | ✅ | — | — | — | — | ✅ | ⚠️ 震动 | ⚠️ | — | — | ✅ MIT |
-| [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | ✅ OTG | ✅ BLE | — | ✅ Shizuku | — | — | ✅ Desktop | ⚠️ 已解析 | ✅ 震动 | ✅ | — | — | ✅ MIT |
+| [Steam Controller for Android](https://github.com/SonicDX12/SteamController-Android) | — | ✅ OTG | ✅ BLE | — | ✅ Shizuku | — | — | ✅ Desktop | ⚠️ 已解析 | ⚠️ 基础震动 | ✅ | — | — | ✅ MIT |
 
 说明：
 
 - **被控接收**：Android 接收远端控制器输入，并在本机创建虚拟手柄。本表中只有 GKME 将其作为完整工作模式文档化。
 - **高级触觉/AT**：PWLE 包络、Switch Pro HD rumble、音圈音频、DualSense 自适应扳机/灯效联动；仅基础震动标为 ⚠️。
 - **布局/宏**：完整的屏幕布局自定义 + 宏录制/回放。
+- **NEXPAD** 的蓝牙传输为 RFCOMM（需配合 NEXPAD Desktop，125 Hz），并非标准蓝牙 HID，因此标为 ⚠️。
+- **PadForge**：v7.0.0 新增 Remote Play，可将 PC 画面与声音串流到手机、平板或另一台 PC 的浏览器，并通过触控、手柄或键鼠操作；网页手柄最多支持 16 名玩家。
 - **TouchPlay** 的 Android App 闭源，仅公开 PC 服务端源码；**PadForge** 为 CC BY-NC-SA 源码可见（非商业），并非 OSI 开源许可。
 
 GKME 的差异不在任何单独一项，而在于组合：五种传输、控制端/被控端双角色、由手机自身提供网页手柄，以及深度触觉/音频整合，并共用同一套布局与映射配置。
