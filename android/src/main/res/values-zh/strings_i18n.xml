@@ -474,7 +474,7 @@
     <string name="i18n_about_connection_local" formatted="false">"本机（Shizuku）"</string>
     <string name="i18n_about_connection_local_desc" formatted="false">"无需电脑，通过 Shizuku + uinput 创建虚拟手柄"</string>
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"虚拟手柄驱动框架"</string>
-    <string name="i18n_about_project_usbip_desc" formatted="false">"电脑端虚拟 HID 设备桥接驱动"</string>
+    <string name="i18n_about_project_usbip_desc" formatted="false">"被控端虚拟 HID 设备桥接驱动"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"DualSense 触摸板识别算法参考"</string>
     <string name="i18n_about_project_axixi_desc" formatted="false">"GKME-USB 驱动的早期来源（已大幅改写）"</string>
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Flydigi APEX 6 音圈与扳机协议参考"</string>
@@ -850,5 +850,12 @@
     <string name="i18n_usb_transport" formatted="false">"USB 传输方式"</string>
     <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
     <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
-    <string name="i18n_usb_transport_hint" formatted="false">"AOA：不需要 USB 调试；电脑端显示 AOA 卡片，但首次使用可能需要在电脑端安装 WinUSB 驱动。使用后拔插一次数据线即可回到 MTP/ADB。\nADB：需要在手机上开启 USB 调试；电脑端显示 USB（ADB）卡片，兼容性最好。"</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA：不需要 USB 调试；被控端显示 AOA 卡片，但首次使用可能需要在被控端安装 WinUSB 驱动。使用后拔插一次数据线即可回到 MTP/ADB。\nADB：需要在手机上开启 USB 调试；被控端显示 USB（ADB）卡片，兼容性最好。"</string>
+    <string name="i18n_connected_bluetooth_gkme" formatted="false">"已连接（蓝牙 GKME）"</string>
+    <string name="i18n_waiting_for_gkme_connection" formatted="false">"等待被控端 GKME 连接…"</string>
+    <string name="i18n_bluetooth_transport" formatted="false">"蓝牙传输方式"</string>
+    <string name="i18n_bluetooth_transport_hid" formatted="false">"HID 手柄"</string>
+    <string name="i18n_bluetooth_transport_gkme" formatted="false">"连接 GKME"</string>
+    <string name="i18n_bluetooth_transport_hint" formatted="false">"HID 手柄：被控端会将手机识别为蓝牙手柄，无需在被控端安装 GKME，但不支持震动和陀螺仪。\n连接 GKME：需要在被控端打开 GKME，通过 BLE 直连，支持震动、LED、精确触摸板、音频和麦克风（BLE 下音频与麦克风会降采样）。无需预先配对，在手机端启动服务后，被控端会自动发现这台手机。"</string>
+    <string name="i18n_bluetooth_discoverable_denied" formatted="false">"请允许手机可被发现，否则被控端无法搜索到此手机"</string>
 </resources>

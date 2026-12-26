@@ -2,7 +2,7 @@
 
 > 覆盖 `android/src/main/java/com/zyz4/gkme/service/` 与 `di/AppModule.kt`、`GkmeApp.kt`。
 >
-> 本层是连接中枢：编排 WiFi/UDP、USB/ADB、USB/AOA、经典蓝牙 HID、DSU 五条传输，以及音频、振动/扳机、LED
+> 本层是连接中枢：编排 WiFi/UDP、USB/ADB、USB/AOA、经典蓝牙 HID、蓝牙 GKME（BLE GATT）、DSU 传输，以及音频、振动/扳机、LED
 > 三类下行通道，并维护连接状态机与重连。协议细节见 [protocol.md](protocol.md)。
 
 ---
@@ -15,7 +15,7 @@
 |------|------|----------|------|
 | `WIFI` | `UdpService` 与 `DsuService` **竞速** | `startWifiServer` / `startDsuServer` | 谁先握手谁成为 `activeProtocol` |
 | `USB` | `UsbService`（loopback TCP）或 `AoaService`（配件流），由设置里的 `usbTransport` 二选一 | `startUsbServer` → `startUsbTcpServer` / `startAoaServer` | ADB 经 `adb forward`；AOA 免调试 |
-| `BLUETOOTH` | `ClassicHidTransport` | `startBluetooth` | Android 9+ |
+| `BLUETOOTH` | 由 `bluetoothTransport` 二选一：`ClassicHidTransport`（HID）或 `BluetoothGkmeService`（连接 GKME / BLE 广播 + GATT server + TX Notify/RX Write，复用 Protobuf 分帧） | `startBluetooth` / `startBluetoothGkmeServer` | HID 需 Android 9+；连接 GKME 与 USB 一样走 `FramedStreamConnection`，无需配对或经典蓝牙 |
 | `LOCAL` | 无网络传输 | `GamepadInjector` | 直接置 `CONNECTED`，Shizuku 本地注入 |
 
 ```mermaid
@@ -25,7 +25,8 @@ flowchart TB
     CM -->|activeProtocol=EMOTION| DSU["DsuService"]
     CM -->|activeProtocol=USB| USB["UsbService"]
     CM -->|activeProtocol=AOA| AOA["AoaService"]
-    CM -->|BLUETOOTH| BT["ClassicHidTransport"]
+    CM -->|BLUETOOTH/HID| BT["ClassicHidTransport"]
+    CM -->|BLUETOOTH/GKME| BTG["BluetoothGkmeService"]
     CM -->|LOCAL| GI["GamepadInjector"]
 
     UDP -->|onMessage| CM

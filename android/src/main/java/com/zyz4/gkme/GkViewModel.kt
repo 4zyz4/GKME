@@ -33,8 +33,12 @@ import com.zyz4.gkme.input.withExternalInput
 import com.zyz4.gkme.model.AudioDevice
 import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.model.ComboTiming
+import com.zyz4.gkme.model.BluetoothTransport
 import com.zyz4.gkme.model.ConnectionMode
 import com.zyz4.gkme.model.UsbTransport
+import com.zyz4.gkme.model.isBluetoothGkme
+import com.zyz4.gkme.model.isBluetoothHid
+import com.zyz4.gkme.model.usesHighResScroll
 import com.zyz4.gkme.model.ControllerDriver
 import com.zyz4.gkme.model.DisplayMode
 import com.zyz4.gkme.model.FillType
@@ -542,7 +546,7 @@ class GkViewModel @Inject constructor(
         val cur = _gamepadState.value.mouseGestureButtons
         if (next == cur) return
         _gamepadState.value = _gamepadState.value.copy(mouseGestureButtons = next)
-        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+        if (settings.value.isBluetoothHid) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
                     button = effectiveMouseButtons().toByte(),
@@ -951,7 +955,7 @@ class GkViewModel @Inject constructor(
         val requestedPhone = (phoneButtons and MOUSE_OUTPUT_BITS.toUInt()).toInt()
         newMouse = newMouse or requestedPhone or physicalMappedMouseButtons or macroMouseButtons
         _gamepadState.value = _gamepadState.value.copy(mouseButtons = newMouse)
-        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+        if (settings.value.isBluetoothHid) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
                     button = effectiveMouseButtons(newMouse).toByte(),
@@ -1043,7 +1047,7 @@ class GkViewModel @Inject constructor(
             touches = if (hadTouchpad) emptyList() else state.touches,
         )
         publishStickOutput()
-        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+        if (settings.value.isBluetoothHid) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
                     button = effectiveMouseButtons().toByte(),
@@ -1285,6 +1289,10 @@ class GkViewModel @Inject constructor(
 
     fun updateUsbTransport(transport: UsbTransport) {
         connectionManager.updateSettings(settings.value.copy(usbTransport = transport))
+    }
+
+    fun updateBluetoothTransport(transport: BluetoothTransport) {
+        connectionManager.updateSettings(settings.value.copy(bluetoothTransport = transport))
     }
 
     fun updateControlType(type: com.zyz4.gkme.model.ControlType) {
@@ -1712,7 +1720,7 @@ class GkViewModel @Inject constructor(
         // 屏幕摇杆立即跟随实体手柄；发送循环可能尚未运行（服务未启动）或体感
         // 模式不同步，因此这里不等下一次发送周期。
         publishStickOutput()
-        if (mouseButtonsChanged && settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+        if (mouseButtonsChanged && settings.value.isBluetoothHid) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
                     button = effectiveMouseButtons(combinedMouseButtons).toByte(),
@@ -1829,9 +1837,10 @@ class GkViewModel @Inject constructor(
     ) {
         // 与屏幕鼠标板保持一致：WiFi/USB 的滚轮按 120 计数的高精度单位下发，
         // 蓝牙 / 本机按传统“每单位一格”下发，因此后者的滚轮量要小得多。
-        val scrollFactor = when (settings.value.connectionMode) {
-            ConnectionMode.WIFI, ConnectionMode.USB -> 1f
-            else -> 1f / PHYSICAL_TOUCHPAD_TRADITIONAL_WHEEL_DIVISOR
+        val scrollFactor = if (settings.value.usesHighResScroll) {
+            1f
+        } else {
+            1f / PHYSICAL_TOUCHPAD_TRADITIONAL_WHEEL_DIVISOR
         }
         val config = PhysicalTouchpadGestureRecognizer.Config(
             mouseSensitivity = touchpadSettings.mouseSensitivityScale,
@@ -2237,6 +2246,21 @@ class GkViewModel @Inject constructor(
         return snapshot
     }
 
+    /**
+     * BLE GKME is a constrained link: gamepad frames are coalesced into ATT
+     * notifications, but sustaining hundreds of updates per second would still
+     * build a latency backlog. Cap the phone's input loop at 60 Hz while it
+     * runs over BLE GKME; WiFi/USB and other modes keep the user-selected rate.
+     */
+    private fun effectivePollingRate(s: AppSettings): Int {
+        val rate = s.pollingRate.coerceAtLeast(1)
+        return if (s.connectionMode == ConnectionMode.BLUETOOTH && s.isBluetoothGkme) {
+            rate.coerceAtMost(60)
+        } else {
+            rate
+        }
+    }
+
     private fun startPeriodicSendLoop() {
         sendJob?.cancel()
         sensorSendLoopActive = false
@@ -2283,7 +2307,7 @@ class GkViewModel @Inject constructor(
                 val pMy = st.mouseDy
                 val pMw = st.mouseWheel
                 val pMp = st.mousePan
-                if (settings.value.connectionMode == ConnectionMode.BLUETOOTH && (pMx != 0.toShort() || pMy != 0.toShort() || pMw != 0.toShort() || pMp != 0.toShort() || st.mouseButtons != 0)) {
+                if (settings.value.isBluetoothHid && (pMx != 0.toShort() || pMy != 0.toShort() || pMw != 0.toShort() || pMp != 0.toShort() || st.mouseButtons != 0)) {
                     viewModelScope.launch {
                         connectionManager.sendMouseReport(
                             button = effectiveMouseButtons().toByte(),
@@ -2302,7 +2326,7 @@ class GkViewModel @Inject constructor(
                     // 增量已消费，基线同步为清零后的状态，避免下一帧仅因清零再发一次。
                     lastSentState = _gamepadState.value
                 }
-                val rate = settings.value.pollingRate.coerceAtLeast(1)
+                val rate = effectivePollingRate(settings.value)
                 if (rate != pollingRate) {
                     pollingRate = rate
                     intervalNanos = 1_000_000_000L / rate
@@ -2694,7 +2718,7 @@ class GkViewModel @Inject constructor(
                 val mDy = _gamepadState.value.mouseDy
                 val mWheel = _gamepadState.value.mouseWheel
                 val mPan = _gamepadState.value.mousePan
-                if (s.connectionMode == ConnectionMode.BLUETOOTH && (mDx != 0.toShort() || mDy != 0.toShort() || mWheel != 0.toShort() || mPan != 0.toShort() || _gamepadState.value.mouseButtons != 0)) {
+                if (s.isBluetoothHid && (mDx != 0.toShort() || mDy != 0.toShort() || mWheel != 0.toShort() || mPan != 0.toShort() || _gamepadState.value.mouseButtons != 0)) {
                     viewModelScope.launch {
                         connectionManager.sendMouseReport(
                             button = effectiveMouseButtons().toByte(),
@@ -2712,7 +2736,7 @@ class GkViewModel @Inject constructor(
                     )
                     lastSentState = _gamepadState.value
                 }
-                val rate = s.pollingRate.coerceAtLeast(1)
+                val rate = effectivePollingRate(s)
                 if (rate != pollingRate) {
                     pollingRate = rate
                     intervalNanos = 1_000_000_000L / rate
@@ -2754,7 +2778,7 @@ class GkViewModel @Inject constructor(
             mouseButtons = newMouseButtons,
         )
         val isMouseButton = (bit == GamepadState.MOUSE_LMB || bit == GamepadState.MOUSE_RMB || bit == GamepadState.MOUSE_MMB || bit == GamepadState.MOUSE_BACK || bit == GamepadState.MOUSE_FORWARD)
-        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH && isMouseButton) {
+        if (settings.value.isBluetoothHid && isMouseButton) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
                     button = effectiveMouseButtons(newMouseButtons).toByte(),
@@ -2791,7 +2815,7 @@ class GkViewModel @Inject constructor(
             mouseButtons = newMouseButtons,
         )
         val isMouseButton = (bit == GamepadState.MOUSE_LMB || bit == GamepadState.MOUSE_RMB || bit == GamepadState.MOUSE_MMB || bit == GamepadState.MOUSE_BACK || bit == GamepadState.MOUSE_FORWARD)
-        if (settings.value.connectionMode == ConnectionMode.BLUETOOTH && isMouseButton) {
+        if (settings.value.isBluetoothHid && isMouseButton) {
             viewModelScope.launch {
                 connectionManager.sendMouseReport(
                     button = effectiveMouseButtons(newMouseButtons).toByte(),
@@ -3073,7 +3097,7 @@ class GkViewModel @Inject constructor(
         heldKeys.value = keyboardState.heldKeys()
         // WiFi/USB drain the queued snapshots in sendInputWithExternalDevices. A keyboard-only
         // GamepadInput would overwrite the host's gamepad/mouse fields with zeroes.
-        if (settings.value.connectionMode != ConnectionMode.BLUETOOTH) {
+        if (!settings.value.isBluetoothHid) {
             if (!connectionState.value.connected) {
                 keyboardState.discardPendingReports()
                 inputReports.reset(keyboardState.snapshot())

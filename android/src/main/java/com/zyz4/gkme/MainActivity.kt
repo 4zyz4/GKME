@@ -277,7 +277,14 @@ class MainActivity : ComponentActivity() {
 
     internal val discoverableLauncher = registerForActivityResult(
         NoUserLeaveHintContract(ActivityResultContracts.StartActivityForResult())
-    ) { _ -> }
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_CANCELED) {
+            discoverableRequested = false
+            if (viewModel.settings.value.connectionMode == ConnectionMode.BLUETOOTH) {
+                showToast(getString(R.string.i18n_bluetooth_discoverable_denied))
+            }
+        }
+    }
 
     internal val importPresetLauncher = registerForActivityResult(
         NoUserLeaveHintContract(ActivityResultContracts.OpenDocument())

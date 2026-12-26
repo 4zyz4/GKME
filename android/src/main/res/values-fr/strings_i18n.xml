@@ -461,7 +461,7 @@
     <string name="i18n_about_connection_local" formatted="false">"Local (Shizuku)"</string>
     <string name="i18n_about_connection_local_desc" formatted="false">"Sans PC ; crée une manette virtuelle via Shizuku + uinput"</string>
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"Framework de pilote de manette virtuelle"</string>
-    <string name="i18n_about_project_usbip_desc" formatted="false">"Pilote de pont HID virtuel côté PC"</string>
+    <string name="i18n_about_project_usbip_desc" formatted="false">"Pilote de pont HID virtuel côté appareil récepteur"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"Référence pour l'algorithme de reconnaissance du pavé tactile DualSense"</string>
     <string name="i18n_about_project_axixi_desc" formatted="false">"Origine initiale du pilote GKME-USB (largement réécrit)"</string>
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Référence du protocole haptique et gâchettes du Flydigi APEX 6"</string>
@@ -773,5 +773,12 @@
     <string name="i18n_usb_transport" formatted="false">"Transport USB"</string>
     <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
     <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
-    <string name="i18n_usb_transport_hint" formatted="false">"AOA : pas de débogage USB ; le PC affiche une carte AOA, mais la première utilisation peut nécessiter l'installation d'un pilote WinUSB sur le PC. Débranchez et rebranchez le câble ensuite pour revenir en MTP/ADB.\nADB : nécessite le débogage USB ; le PC affiche une carte USB (ADB), compatibilité maximale."</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA : pas de débogage USB ; l'appareil récepteur affiche une carte AOA, mais la première utilisation peut nécessiter l'installation d'un pilote WinUSB sur l'appareil récepteur. Débranchez et rebranchez le câble ensuite pour revenir en MTP/ADB.\nADB : nécessite le débogage USB ; l'appareil récepteur affiche une carte USB (ADB), compatibilité maximale."</string>
+    <string name="i18n_connected_bluetooth_gkme" formatted="false">"Connecté (Bluetooth GKME)"</string>
+    <string name="i18n_waiting_for_gkme_connection" formatted="false">"En attente de GKME sur l'appareil récepteur…"</string>
+    <string name="i18n_bluetooth_transport" formatted="false">"Transport Bluetooth"</string>
+    <string name="i18n_bluetooth_transport_hid" formatted="false">"Manette HID"</string>
+    <string name="i18n_bluetooth_transport_gkme" formatted="false">"Connecter GKME"</string>
+    <string name="i18n_bluetooth_transport_hint" formatted="false">"Manette HID : l'appareil récepteur voit le téléphone comme une manette Bluetooth sans GKME installé dessus, mais la vibration et le gyroscope ne sont pas pris en charge.\nConnecter GKME : nécessite GKME sur l'appareil récepteur et se connecte via BLE avec vibration, LED, pavé tactile précis, audio et microphone (l'audio et le microphone sont sous-échantillonnés via BLE). Aucun appairage préalable n'est nécessaire : démarrez le service sur le téléphone et l'appareil récepteur le détectera automatiquement."</string>
+    <string name="i18n_bluetooth_discoverable_denied" formatted="false">"Autorisez le téléphone à être détectable, sinon l'appareil récepteur ne pourra pas le trouver"</string>
 </resources>

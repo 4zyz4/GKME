@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import com.zyz4.gkme.model.AppSettings
 import kotlinx.coroutines.flow.StateFlow
 
-enum class BluetoothTransportType { CLASSIC, BLE }
+enum class BluetoothTransportType { CLASSIC, BLE, GKME }
 
 @SuppressLint("MissingPermission")
 interface BluetoothHidService {

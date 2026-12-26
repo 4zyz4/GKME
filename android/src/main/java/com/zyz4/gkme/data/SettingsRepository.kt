@@ -21,6 +21,7 @@ import com.zyz4.gkme.model.GyroCoordinateSystem
 import com.zyz4.gkme.model.GyroActivateMode
 import com.zyz4.gkme.model.HapticEffect
 import com.zyz4.gkme.model.LedAppearance
+import com.zyz4.gkme.model.BluetoothTransport
 import com.zyz4.gkme.model.TargetPlatform
 import com.zyz4.gkme.model.UsbTransport
 import com.zyz4.gkme.model.VirtualGamepadType
@@ -52,6 +53,7 @@ class SettingsRepository @Inject constructor(
         // stored the old default (ADB) pick up AOA once, without a migration
         // write in the settings flow.
         val USB_TRANSPORT = intPreferencesKey("usb_transport_v2")
+        val BLUETOOTH_TRANSPORT = intPreferencesKey("bluetooth_transport")
         val CONTROL_TYPE = intPreferencesKey("control_type")
         val TARGET_PLATFORM = intPreferencesKey("target_platform")
         val VIRTUAL_GAMEPAD_TYPE = intPreferencesKey("virtual_gamepad_type")
@@ -193,6 +195,9 @@ class SettingsRepository @Inject constructor(
             usbTransport = UsbTransport.entries.getOrElse(
                 prefs[Keys.USB_TRANSPORT] ?: UsbTransport.AOA.ordinal
             ) { UsbTransport.AOA },
+            bluetoothTransport = BluetoothTransport.entries.getOrElse(
+                prefs[Keys.BLUETOOTH_TRANSPORT] ?: BluetoothTransport.HID.ordinal
+            ) { BluetoothTransport.HID },
             controlType = ControlType.entries.getOrElse(
                 prefs[Keys.CONTROL_TYPE] ?: ControlType.CONTROLLER.ordinal
             ) { ControlType.CONTROLLER },
@@ -384,6 +389,7 @@ class SettingsRepository @Inject constructor(
             prefs[Keys.DISPLAY_MODE] = settings.displayMode.ordinal
             prefs[Keys.CONNECTION_MODE] = settings.connectionMode.ordinal
             prefs[Keys.USB_TRANSPORT] = settings.usbTransport.ordinal
+            prefs[Keys.BLUETOOTH_TRANSPORT] = settings.bluetoothTransport.ordinal
             prefs[Keys.CONTROL_TYPE] = settings.controlType.ordinal
             prefs[Keys.TARGET_PLATFORM] = settings.targetPlatform.ordinal
             prefs[Keys.VIRTUAL_GAMEPAD_TYPE] = settings.virtualGamepadType.ordinal

@@ -24,8 +24,11 @@ import com.zyz4.gkme.haptic.PhoneHdHaptics
 import com.zyz4.gkme.model.AppSettings
 import com.zyz4.gkme.input.MouseReportSource
 import com.zyz4.gkme.input.InputSession
+import com.zyz4.gkme.model.BluetoothTransport
 import com.zyz4.gkme.model.ConnectionMode
 import com.zyz4.gkme.model.UsbTransport
+import com.zyz4.gkme.model.isBluetoothGkme
+import com.zyz4.gkme.model.isBluetoothHid
 import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.TargetPlatform
 import com.zyz4.gkme.model.VibrationDeviceType
@@ -63,7 +66,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private enum class ActiveProtocol { NONE, WIFI, EMOTION, USB, AOA }
+private enum class ActiveProtocol { NONE, WIFI, EMOTION, USB, AOA, BT_GKME }
 
 data class ConnectionState(
     val connected: Boolean = false,
@@ -113,7 +116,10 @@ class ConnectionManager @Inject constructor(
     @Volatile private var pendingAoaAccessory: android.hardware.usb.UsbAccessory? = null
     private var aoaHelloJob: Job? = null
     private var bluetoothService: BluetoothHidService? = null
-    val isBluetoothRunning: Boolean get() = bluetoothService != null
+    private var bluetoothGkmeService: BluetoothGkmeService? = null
+    private var bluetoothGkmeHelloJob: Job? = null
+    val isBluetoothRunning: Boolean
+        get() = bluetoothService != null || bluetoothGkmeService != null
     private var dsuService: DsuService? = null
     private var serverJob: Job? = null
     private var btPhaseJob: Job? = null
@@ -168,6 +174,10 @@ class ConnectionManager @Inject constructor(
                 ConnectionMode.USB ->
                     (activeProtocol == ActiveProtocol.USB && usbService.peerConnected) ||
                         (activeProtocol == ActiveProtocol.AOA && aoaService.peerConnected)
+                ConnectionMode.BLUETOOTH ->
+                    _settings.value.isBluetoothGkme &&
+                        activeProtocol == ActiveProtocol.BT_GKME &&
+                        bluetoothGkmeService?.peerConnected == true
                 else -> false
             }
 
@@ -308,7 +318,7 @@ class ConnectionManager @Inject constructor(
                     snapshot.state.phase != ConnectionPhase.ERROR
                 val pattern = LedSimulation.patternFor(
                     serviceRunning = running,
-                    bluetoothMode = snapshot.settings.connectionMode == ConnectionMode.BLUETOOTH,
+                    bluetoothMode = snapshot.settings.isBluetoothHid,
                     paired = snapshot.paired != null,
                     connected = snapshot.state.connected,
                     batteryLevel = snapshot.battery,
@@ -483,7 +493,11 @@ class ConnectionManager @Inject constructor(
                     watchdogJob = launch { watchdogLoop() }
                 }
                 ConnectionMode.BLUETOOTH -> {
-                    startBluetooth(ownerScope, s)
+                    if (s.bluetoothTransport == BluetoothTransport.GKME) {
+                        startBluetoothGkmeServer(generation)
+                    } else {
+                        startBluetooth(ownerScope, s)
+                    }
                 }
                 ConnectionMode.USB -> {
                     startUsbServer(generation)
@@ -783,6 +797,136 @@ class ConnectionManager @Inject constructor(
         }
     }
 
+    private fun startBluetoothGkmeServer(generation: Long) {
+        if (bluetoothGkmeService != null) return
+        val service = BluetoothGkmeService(context)
+        bluetoothGkmeService = service
+        _connectionState.value = _connectionState.value.copy(
+            transportType = BluetoothTransportType.GKME,
+            phase = ConnectionPhase.LISTENING,
+            status = AppText.Res(R.string.i18n_waiting_for_gkme_connection),
+        )
+        var startError: String? = null
+        val ok = service.start(
+            onMessage = { msg ->
+                if (generation == transportGeneration) handleBluetoothGkmeServerToClient(msg)
+            },
+            onPeerClosed = {
+                scope.launch {
+                    if (generation != transportGeneration) return@launch
+                    bluetoothGkmeHelloJob?.cancel()
+                    bluetoothGkmeHelloJob = null
+                    if (activeProtocol == ActiveProtocol.BT_GKME) {
+                        activeProtocol = ActiveProtocol.NONE
+                        _connectionState.value = _connectionState.value.copy(
+                            connected = false,
+                            phase = ConnectionPhase.LISTENING,
+                            status = AppText.Res(R.string.i18n_waiting_for_gkme_connection),
+                        )
+                        clearTriggerEffects()
+                    }
+                }
+            },
+            onPeerOpened = {
+                if (generation == transportGeneration) {
+                    // 与 AOA 一致：电脑端可能刚打开链路，手机先循环发送 Hello，
+                    // 直到收到电脑端的 ServerToClient 并进入已连接状态。
+                    scope.launch {
+                        bluetoothGkmeHelloJob?.cancel()
+                        bluetoothGkmeHelloJob = launch(Dispatchers.IO) {
+                            repeat(30) {
+                                if (generation != transportGeneration ||
+                                    activeProtocol == ActiveProtocol.BT_GKME
+                                ) return@launch
+                                try { service.sendClientToServer(buildDeviceHello()) } catch (_: Exception) {}
+                                delay(1000)
+                            }
+                        }
+                    }
+                }
+            },
+            onError = { reason ->
+                startError = reason
+                if (generation == transportGeneration && activeProtocol != ActiveProtocol.BT_GKME) {
+                    _connectionState.value = _connectionState.value.copy(
+                        connected = false,
+                        phase = ConnectionPhase.ERROR,
+                        status = AppText.Res(R.string.i18n_bluetooth_error_0, listOf(reason)),
+                    )
+                }
+            },
+        )
+        if (!ok) {
+            bluetoothGkmeService = null
+            service.stop()
+            val reason = startError
+            _connectionState.value = _connectionState.value.copy(
+                connected = false,
+                phase = ConnectionPhase.ERROR,
+                status = if (reason != null) {
+                    AppText.Res(R.string.i18n_bluetooth_error_0, listOf(reason))
+                } else {
+                    AppText.Res(R.string.i18n_bluetooth_permission_is_required_for_blu)
+                },
+            )
+        }
+    }
+
+    private fun handleBluetoothGkmeServerToClient(msg: ServerToClient) {
+        if (msg.payloadCase == ServerToClient.PayloadCase.DISCONNECT ||
+            activeProtocol != ActiveProtocol.BT_GKME
+        ) {
+            val generation = transportGeneration
+            scope.launch {
+                if (generation == transportGeneration) handleBluetoothGkmeControlMessage(msg)
+            }
+        } else {
+            processServerToClientPayload(msg)
+        }
+    }
+
+    private fun handleBluetoothGkmeControlMessage(msg: ServerToClient) {
+        if (msg.payloadCase != ServerToClient.PayloadCase.DISCONNECT &&
+            activeProtocol != ActiveProtocol.BT_GKME
+        ) {
+            doBluetoothGkmeConnect()
+        }
+        if (msg.payloadCase == ServerToClient.PayloadCase.DISCONNECT) {
+            activeProtocol = ActiveProtocol.NONE
+            _connectionState.value = _connectionState.value.copy(
+                connected = false,
+                phase = ConnectionPhase.LISTENING,
+                status = AppText.Res(R.string.i18n_waiting_for_gkme_connection),
+            )
+            clearTriggerEffects()
+            return
+        }
+        processServerToClientPayload(msg)
+    }
+
+    private fun doBluetoothGkmeConnect() {
+        onInputSessionReset?.invoke()
+        inputSession.invalidate(primeWithNeutral = true)
+        activeProtocol = ActiveProtocol.BT_GKME
+        bluetoothGkmeHelloJob?.cancel()
+        bluetoothGkmeHelloJob = null
+        _connectionState.value = _connectionState.value.copy(
+            connected = true,
+            phase = ConnectionPhase.CONNECTED,
+            status = AppText.Res(R.string.i18n_connected_bluetooth_gkme),
+        )
+        sendDeviceHelloBluetoothGkme()
+    }
+
+    private fun sendDeviceHelloBluetoothGkme() {
+        val generation = transportGeneration
+        scope.launch(Dispatchers.IO) {
+            if (generation == transportGeneration) {
+                bluetoothGkmeService?.sendClientToServer(buildDeviceHello())
+            }
+        }
+    }
+
     private fun updateBtState(phase: ConnectionPhase) {
         val (connected, status) = when (phase) {
             ConnectionPhase.IDLE -> false to AppText.Res(R.string.i18n_not_started)
@@ -872,10 +1016,17 @@ class ConnectionManager @Inject constructor(
                                 usbService.sendGamepadInput(neutral)
                                 aoaService.sendGamepadInput(neutral)
                             }
+                            oldProtocol == ActiveProtocol.BT_GKME ->
+                                bluetoothGkmeService?.sendGamepadInput(neutral)
                             oldMode == ConnectionMode.BLUETOOTH -> {
-                                bluetoothService?.sendKeyboardReport(0, ByteArray(6))
-                                bluetoothService?.sendMouseReport(0, 0, 0, 0, 0)
-                                bluetoothService?.sendReport(GamepadStateMapper.map(neutral, _settings.value.targetPlatform))
+                                val gkme = bluetoothGkmeService
+                                if (gkme != null) {
+                                    gkme.sendGamepadInput(neutral)
+                                } else {
+                                    bluetoothService?.sendKeyboardReport(0, ByteArray(6))
+                                    bluetoothService?.sendMouseReport(0, 0, 0, 0, 0)
+                                    bluetoothService?.sendReport(GamepadStateMapper.map(neutral, _settings.value.targetPlatform))
+                                }
                             }
                         }
                     }
@@ -956,8 +1107,12 @@ class ConnectionManager @Inject constructor(
     private fun stopBluetooth() {
         btPhaseJob?.cancel()
         btPhaseJob = null
+        bluetoothGkmeHelloJob?.cancel()
+        bluetoothGkmeHelloJob = null
         bluetoothService?.stop()
         bluetoothService = null
+        bluetoothGkmeService?.stop()
+        bluetoothGkmeService = null
         vibrator.cancel()
     }
 
@@ -1096,6 +1251,18 @@ class ConnectionManager @Inject constructor(
             ServerToClient.PayloadCase.AUDIO_FRAME -> {
                 val af = msg.audioFrame
                 val pcm = af.pcm.toByteArray()
+                if (af.codec.toInt() == BleAudioCodec.CODEC_BLE_ADPCM) {
+                    val rate = af.sampleRateHz.toInt()
+                    val samples = af.sampleCount.toInt()
+                    val decoded = BleAudioCodec.decodeFrame(pcm, samples)
+                    if (decoded != null) {
+                        logAudioFrameDiag(af.frameIndex, samples, rate, 4, decoded.size)
+                        audioExecutor.execute {
+                            audioPlaybackService.submitAudio(decoded, rate, 4, 16)
+                        }
+                    }
+                    return
+                }
                 logAudioFrameDiag(af.frameIndex, af.sampleCount, af.sampleRateHz.toInt(),
                     af.channels.toInt(), pcm.size)
                 if (pcm.isNotEmpty()) {
@@ -1345,6 +1512,11 @@ class ConnectionManager @Inject constructor(
                 }
             }
             ConnectionMode.BLUETOOTH -> {
+                if (_settings.value.isBluetoothGkme) {
+                    if (activeProtocol != ActiveProtocol.BT_GKME) return
+                    bluetoothGkmeService?.sendGamepadInput(state)
+                    return
+                }
                 val phase = _connectionState.value.phase
                 if (phase != ConnectionPhase.CONNECTED) return
                 val target = _settings.value.targetPlatform
@@ -1377,6 +1549,10 @@ class ConnectionManager @Inject constructor(
         ConnectionMode.USB ->
             (activeProtocol == ActiveProtocol.USB && usbService.peerConnected) ||
                 (activeProtocol == ActiveProtocol.AOA && aoaService.peerConnected)
+        ConnectionMode.BLUETOOTH ->
+            settings.isBluetoothGkme &&
+                activeProtocol == ActiveProtocol.BT_GKME &&
+                bluetoothGkmeService?.peerConnected == true
         else -> false
     }
 
@@ -1399,6 +1575,16 @@ class ConnectionManager @Inject constructor(
             .setPcm(ByteString.copyFrom(pcm))
             .build()
         val message = ClientToServer.newBuilder().setMicrophoneFrame(frame).build()
+        // BLE microphone frames are sent synchronously on the capture thread
+        // so concurrent Dispatchers.IO launches cannot reorder or delay them.
+        // The transport only enqueues small frames and drops mic data when the
+        // link is already backlogged, so this does not stall audio capture.
+        if (settings.connectionMode == ConnectionMode.BLUETOOTH) {
+            if (settings.isBluetoothGkme && activeProtocol == ActiveProtocol.BT_GKME) {
+                bluetoothGkmeService?.sendClientToServer(message)
+            }
+            return
+        }
         val generation = transportGeneration
         scope.launch(Dispatchers.IO) {
             if (generation != transportGeneration) return@launch
@@ -1430,6 +1616,13 @@ class ConnectionManager @Inject constructor(
         )
         when (_settings.value.connectionMode) {
             ConnectionMode.BLUETOOTH -> {
+                if (_settings.value.isBluetoothGkme) {
+                    if (activeProtocol != ActiveProtocol.BT_GKME) return
+                    onMouseReport?.invoke(
+                        button.toInt(), dx.toInt(), dy.toInt(), wheel.toInt(), hWheel.toInt(), source
+                    )
+                    return
+                }
                 val phase = _connectionState.value.phase
                 if (phase != ConnectionPhase.CONNECTED) return
                 var btn = button.toInt()
@@ -1465,6 +1658,7 @@ class ConnectionManager @Inject constructor(
     fun sendKeyboardReport(modifier: Byte, keys: ByteArray) {
         when (_settings.value.connectionMode) {
             ConnectionMode.BLUETOOTH -> {
+                if (_settings.value.isBluetoothGkme) return
                 val phase = _connectionState.value.phase
                 if (phase != ConnectionPhase.CONNECTED) return
                 bluetoothService?.sendKeyboardReport(modifier, keys)

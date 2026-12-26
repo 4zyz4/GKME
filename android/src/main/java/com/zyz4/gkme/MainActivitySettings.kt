@@ -57,9 +57,12 @@ import com.zyz4.gkme.model.AudioDevice
 import com.zyz4.gkme.model.AudioDeviceType
 import com.zyz4.gkme.model.AdaptiveTriggerDevice
 import com.zyz4.gkme.model.AdaptiveTriggerTargetType
+import com.zyz4.gkme.model.BluetoothTransport
 import com.zyz4.gkme.model.ConnectionMode
 import com.zyz4.gkme.model.ControlType
 import com.zyz4.gkme.model.UsbTransport
+import com.zyz4.gkme.model.isBluetoothGkme
+import com.zyz4.gkme.model.isBluetoothHid
 import com.zyz4.gkme.model.SettingsButtonAction
 import com.zyz4.gkme.model.SettingsButtonDirection
 import com.zyz4.gkme.model.VirtualGamepadType
@@ -626,6 +629,18 @@ internal fun MainActivity.setupSettings() {
             }
             a.selectChipGroup(usbTransportChipIds, idx)
             a.viewModel.updateUsbTransport(usbTransportUiOrder[idx])
+        }
+    }
+
+    bluetoothTransportChipIds.forEachIndexed { idx, id ->
+        a.findViewById<Button>(id).setOnClickListener {
+            if (a.viewModel.connectionState.value.phase != ConnectionPhase.IDLE) {
+                a.showToast(getString(R.string.i18n_stop_the_service_first))
+                return@setOnClickListener
+            }
+            a.selectChipGroup(bluetoothTransportChipIds, idx)
+            a.viewModel.updateBluetoothTransport(bluetoothTransportUiOrder[idx])
+            a.updateSettingsVisibility(ConnectionMode.BLUETOOTH)
         }
     }
 
@@ -2330,18 +2345,25 @@ internal class PresetGridAdapter(
 private val usbTransportUiOrder = listOf(UsbTransport.AOA, UsbTransport.ADB)
 private val usbTransportChipIds = listOf(R.id.btnUsbAoa, R.id.btnUsbAdb)
 
+// 蓝牙传输方式：HID（原有）与连接 GKME（Protobuf 直连）。
+private val bluetoothTransportUiOrder = listOf(BluetoothTransport.HID, BluetoothTransport.GKME)
+private val bluetoothTransportChipIds = listOf(R.id.btnBtTransportHid, R.id.btnBtTransportGkme)
+
 internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val a = this
     if (!a.settingsInflated) return
     val isBt = mode == ConnectionMode.BLUETOOTH
     val isWifi = mode == ConnectionMode.WIFI
     val isLocal = mode == ConnectionMode.LOCAL
-    a.findViewById<View>(R.id.sectionTargetPlatform).visibility = if (isBt) View.VISIBLE else View.GONE
+    val s = a.viewModel.settings.value
+    a.findViewById<View>(R.id.sectionBluetoothTransport).visibility = if (isBt) View.VISIBLE else View.GONE
+    a.findViewById<View>(R.id.sectionTargetPlatform).visibility = if (isBt && s.isBluetoothHid) View.VISIBLE else View.GONE
     val connectionHint = a.findViewById<TextView>(R.id.tvConnectionModeHint)
     val connectionHintRes = when (mode) {
         ConnectionMode.WIFI, ConnectionMode.USB -> R.string.i18n_gkme_required_on_target
-        ConnectionMode.BLUETOOTH -> R.string.i18n_bluetooth_no_gkme_limits
-        ConnectionMode.LOCAL -> null
+        // 蓝牙模式的具体说明已由下方的「蓝牙传输方式」提示给出，避免重复。
+        ConnectionMode.BLUETOOTH -> null
+        else -> null
     }
     if (connectionHintRes != null) {
         connectionHint.setText(connectionHintRes)
@@ -2375,7 +2397,7 @@ internal fun MainActivity.updatePairedDeviceVisibility(name: String?) {
     if (!a.settingsInflated) return
     val section = a.findViewById<View>(R.id.sectionPairedDevice)
     val nameView = a.findViewById<TextView>(R.id.tvPairedDeviceName)
-    val isBt = a.viewModel.settings.value.connectionMode == ConnectionMode.BLUETOOTH
+    val isBt = a.viewModel.settings.value.isBluetoothHid
     if (name != null && isBt) {
         section.visibility = View.VISIBLE
         @SuppressLint("SetTextI18n")
@@ -2421,6 +2443,8 @@ internal fun MainActivity.syncSettingsUI() {
         ConnectionMode.entries.indexOf(s.connectionMode).coerceAtLeast(0))
     a.selectChipGroup(usbTransportChipIds,
         usbTransportUiOrder.indexOf(s.usbTransport).coerceAtLeast(0))
+    a.selectChipGroup(bluetoothTransportChipIds,
+        bluetoothTransportUiOrder.indexOf(s.bluetoothTransport).coerceAtLeast(0))
     a.selectChipGroup(listOf(R.id.btnControlTypeController, R.id.btnControlTypeControlled),
         ControlType.entries.indexOf(s.controlType).coerceAtLeast(0))
     a.selectChipGroup(listOf(

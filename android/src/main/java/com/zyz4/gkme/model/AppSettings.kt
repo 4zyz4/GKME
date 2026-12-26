@@ -9,6 +9,13 @@ enum class ConnectionMode { WIFI, BLUETOOTH, USB, LOCAL }
 enum class UsbTransport { ADB, AOA }
 
 /**
+ * 蓝牙模式下的两种用途：
+ * - [HID]：手机注册为经典蓝牙 HID 手柄（电脑无需 GKME，但没有震动/陀螺仪）。
+ * - [GKME]：与电脑端 GKME 通过蓝牙 RFCOMM 直连，复用现有 Protobuf 协议。
+ */
+enum class BluetoothTransport { HID, GKME }
+
+/**
  * WiFi 模式下本机承担的角色：
  * - [CONTROLLER] 作为控制端：把本机触摸/手柄输入发送给远端主机（默认，保持原有行为）。
  * - [CONTROLLED] 作为被控端：接收远端控制端的输入，并通过 Shizuku + uinput 在本地
@@ -263,6 +270,8 @@ data class AppSettings(
     val connectionMode: ConnectionMode = ConnectionMode.WIFI,
     /** USB 模式下的传输选择。默认 AOA（免 USB 调试）。 */
     val usbTransport: UsbTransport = UsbTransport.AOA,
+    /** 蓝牙模式下的用途选择。默认 HID（保持原有行为）。 */
+    val bluetoothTransport: BluetoothTransport = BluetoothTransport.HID,
     /** WiFi 模式下的角色（控制端 / 被控端）。 */
     val controlType: ControlType = ControlType.CONTROLLER,
     val targetPlatform: TargetPlatform = TargetPlatform.WINDOWS,
@@ -411,6 +420,22 @@ data class AppSettings(
      *  names, e.g. "btnColor". The touchpad outline follows the controller LED by default. */
     val ledBoundColors: Set<String> = LedAppearance.DEFAULT_BOUND_COLORS,
 )
+
+/** 蓝牙经典 HID 模式（手机作为 HID 外设，电脑端无需 GKME）。 */
+val AppSettings.isBluetoothHid: Boolean
+    get() = connectionMode == ConnectionMode.BLUETOOTH &&
+        bluetoothTransport == BluetoothTransport.HID
+
+/** 蓝牙 GKME 模式（手机与电脑端 GKME 通过 RFCOMM 复用 Protobuf 协议）。 */
+val AppSettings.isBluetoothGkme: Boolean
+    get() = connectionMode == ConnectionMode.BLUETOOTH &&
+        bluetoothTransport == BluetoothTransport.GKME
+
+/** 鼠标滚轮使用 GKMD 的 120 计数高精度单位（WiFi / USB / 蓝牙 GKME）。 */
+val AppSettings.usesHighResScroll: Boolean
+    get() = connectionMode == ConnectionMode.WIFI ||
+        connectionMode == ConnectionMode.USB ||
+        isBluetoothGkme
 
 /**
  * The three device settings (game rumble, DualSense voice coil, gyro source) each keep an

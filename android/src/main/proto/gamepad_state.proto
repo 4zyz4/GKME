@@ -143,6 +143,8 @@ message AudioFrame {
   uint32 frame_index = 4;
   uint32 sample_count = 5;
   bytes pcm = 6;
+  // 0 = interleaved LPCM; 1 = BLE compact IMA-ADPCM (8 kHz mono speaker + 2 kHz stereo voice coils, 40 ms)
+  uint32 codec = 7;
 }
 
 message ServerHello {

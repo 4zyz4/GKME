@@ -23,6 +23,8 @@ import com.zyz4.gkme.model.ConnectionMode
 import com.zyz4.gkme.model.DisplayMode
 import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.MouseGestureAction
+import com.zyz4.gkme.model.isBluetoothHid
+import com.zyz4.gkme.model.usesHighResScroll
 import com.zyz4.gkme.model.PrecisionTouchpadContact
 import com.zyz4.gkme.model.TouchPoint
 import com.zyz4.gkme.view.CustomKeypadView
@@ -578,7 +580,7 @@ internal fun MainActivity.setupGamepadLayoutListener() {
     // through MouseInputDispatcher and send reports via Bluetooth HID Report ID 2.
     a.gamepadLayout.onCapturedMouseReport = { dx, dy, wheelV, wheelH, buttonDown, buttonUp, _, _ ->
         val s = a.viewModel.settings.value
-        if (s.connectionMode != com.zyz4.gkme.model.ConnectionMode.BLUETOOTH) {
+        if (!s.isBluetoothHid) {
             ByteArray(0)
         } else {
             val mp = a.gamepadLayout.currentButtons.find { it.id.startsWith("mousepad") }
@@ -1016,7 +1018,7 @@ internal fun MainActivity.setupTouchpadView(tp: FrameLayout) {
     // sensitivity / scroll-direction settings.
     val mouseListener = a.attachMousepadGestures(tp, useConfig = false)
     tp.setOnTouchListener { v, event ->
-        if (a.viewModel.settings.value.connectionMode == com.zyz4.gkme.model.ConnectionMode.BLUETOOTH) {
+        if (a.viewModel.settings.value.isBluetoothHid) {
             mouseListener.onTouch(v, event)
         } else {
             touchpadListener.onTouch(v, event)
@@ -1052,7 +1054,7 @@ internal fun MainActivity.setupMousepadView(mp: FrameLayout) {
         val id = mp.tag as? String
         val pos = id?.let { current -> gamepadLayout.currentButtons.find { it.id == current } }
         val usePrecision = pos?.precisionTouchpad == true &&
-            viewModel.settings.value.connectionMode != ConnectionMode.BLUETOOTH
+            !viewModel.settings.value.isBluetoothHid
         if (usePrecision) {
             precisionWasActive = true
             precisionListener.onTouch(v, event)
@@ -1303,10 +1305,10 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
         }
         val sDy = if (invertScrollV) -scrollDy else scrollDy
         val sDx = if (invertScrollH) scrollDx else -scrollDx
-        val connMode = a.viewModel.settings.value.connectionMode
-        // 蓝牙目标不会处理 Resolution Multiplier Feature，因此蓝牙统一按传统“每单位 = 1 格”
-        // 下发；WiFi/USB 经 GKMD 走 120 计数的高精度单位。
-        val scrollFactor = if (connMode == ConnectionMode.WIFI || connMode == ConnectionMode.USB) 33f else 1f
+        val settings = a.viewModel.settings.value
+        // 蓝牙 HID 目标不会处理 Resolution Multiplier Feature，因此按传统“每单位 = 1 格”
+        // 下发；WiFi/USB/蓝牙 GKME 经 GKMD 走 120 计数的高精度单位。
+        val scrollFactor = if (settings.usesHighResScroll) 33f else 1f
         wheelAccumY += sDy * scrollSens * scrollFactor
         wheelAccumX += sDx * scrollSens * scrollFactor
         val wY = wheelAccumY.toInt().coerceIn(-32767, 32767)

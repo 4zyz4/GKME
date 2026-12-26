@@ -464,7 +464,7 @@
     <string name="i18n_about_connection_local" formatted="false">"Local (Shizuku)"</string>
     <string name="i18n_about_connection_local_desc" formatted="false">"No PC needed; creates a virtual gamepad via Shizuku + uinput"</string>
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"Virtual gamepad driver framework"</string>
-    <string name="i18n_about_project_usbip_desc" formatted="false">"PC-side virtual HID device bridging driver"</string>
+    <string name="i18n_about_project_usbip_desc" formatted="false">"Virtual HID device bridging driver for the controlled device"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"Reference for the DualSense touchpad recognition algorithm"</string>
     <string name="i18n_about_project_axixi_desc" formatted="false">"Early origin of the GKME-USB driver (heavily rewritten)"</string>
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Flydigi APEX 6 haptics and trigger protocol reference"</string>
@@ -720,8 +720,8 @@
     <string name="i18n_exit_app" formatted="false">"Exit app"</string>
 
     <!-- Setting descriptions -->
-    <string name="i18n_gkme_required_on_target" formatted="false">"This mode requires GKME on the receiving device."</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"This mode does not require GKME on the receiving device, but vibration and controller gyro are not supported."</string>
+    <string name="i18n_gkme_required_on_target" formatted="false">"This mode requires GKME on the controlled device."</string>
+    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"This mode does not require GKME on the controlled device, but vibration and controller gyro are not supported."</string>
     <string name="i18n_gyro_mapping_hint" formatted="false">"Gyro mapping can be adjusted in Layout - Edit - Global settings, for example turning the view or emulating a steering wheel."</string>
     <string name="i18n_overlap_trigger_hint" formatted="false">"When this control overlaps another control, determines whether a tap on the overlapping area presses this control. Non-overlapping areas are unaffected."</string>
     <string name="i18n_follow_area_overlap_hint" formatted="false">"When the rectangle overlaps another control, determines whether a tap on the overlapping area triggers this control. Non-overlapping areas are unaffected."</string>
@@ -836,4 +836,11 @@
     <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
     <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
     <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
+    <string name="i18n_connected_bluetooth_gkme" formatted="false">"Connected (Bluetooth GKME)"</string>
+    <string name="i18n_waiting_for_gkme_connection" formatted="false">"Waiting for GKME on the controlled device…"</string>
+    <string name="i18n_bluetooth_transport" formatted="false">"Bluetooth transport"</string>
+    <string name="i18n_bluetooth_transport_hid" formatted="false">"HID gamepad"</string>
+    <string name="i18n_bluetooth_transport_gkme" formatted="false">"Connect GKME"</string>
+    <string name="i18n_bluetooth_transport_hint" formatted="false">"HID gamepad: the controlled device sees the phone as a Bluetooth gamepad without GKME installed on it, but vibration and gyro are not supported.\nConnect GKME: requires GKME on the controlled device and connects over BLE with vibration, LED, precision touchpad, audio and microphone (audio and microphone are downsampled over BLE). No prior pairing is needed: start the service on the phone and the controlled device will discover it automatically."</string>
+    <string name="i18n_bluetooth_discoverable_denied" formatted="false">"Allow the phone to be discoverable, otherwise the controlled device cannot find it"</string>
 </resources>

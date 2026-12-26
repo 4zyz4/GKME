@@ -461,7 +461,7 @@
     <string name="i18n_about_connection_local" formatted="false">"Локально (Shizuku)"</string>
     <string name="i18n_about_connection_local_desc" formatted="false">"Без ПК: виртуальный геймпад через Shizuku + uinput"</string>
     <string name="i18n_about_project_hidmaestro_desc" formatted="false">"Фреймворк драйвера виртуального геймпада"</string>
-    <string name="i18n_about_project_usbip_desc" formatted="false">"Мост-драйвер виртуального HID-устройства для ПК"</string>
+    <string name="i18n_about_project_usbip_desc" formatted="false">"Мост-драйвер виртуального HID-устройства для принимающего устройства"</string>
     <string name="i18n_about_project_moonlight_desc" formatted="false">"Референс алгоритма распознавания тачпада DualSense"</string>
     <string name="i18n_about_project_axixi_desc" formatted="false">"Ранний источник драйвера GKME-USB (сильно переработан)"</string>
     <string name="i18n_about_project_apexsense_desc" formatted="false">"Референс протокола звуковых катушек и триггеров Flydigi APEX 6"</string>
@@ -773,5 +773,12 @@
     <string name="i18n_usb_transport" formatted="false">"Транспорт USB"</string>
     <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
     <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
-    <string name="i18n_usb_transport_hint" formatted="false">"AOA: отладка по USB не нужна; на ПК отображается карточка AOA, но при первом подключении может потребоваться установить драйвер WinUSB. После использования выньте и снова вставьте кабель, чтобы вернуться в MTP/ADB.\nADB: требуется отладка по USB; на ПК отображается карточка USB (ADB), совместимость максимальная."</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA: отладка по USB не нужна; на принимающем устройстве отображается карточка AOA, но при первом подключении может потребоваться установить драйвер WinUSB. После использования выньте и снова вставьте кабель, чтобы вернуться в MTP/ADB.\nADB: требуется отладка по USB; на принимающем устройстве отображается карточка USB (ADB), совместимость максимальная."</string>
+    <string name="i18n_connected_bluetooth_gkme" formatted="false">"Подключено (Bluetooth GKME)"</string>
+    <string name="i18n_waiting_for_gkme_connection" formatted="false">"Ожидание GKME на принимающем устройстве…"</string>
+    <string name="i18n_bluetooth_transport" formatted="false">"Bluetooth-транспорт"</string>
+    <string name="i18n_bluetooth_transport_hid" formatted="false">"HID-геймпад"</string>
+    <string name="i18n_bluetooth_transport_gkme" formatted="false">"Подключить GKME"</string>
+    <string name="i18n_bluetooth_transport_hint" formatted="false">"HID-геймпад: принимающее устройство видит телефон как Bluetooth-геймпад без GKME на нём, но вибрация и гироскоп не поддерживаются.\nПодключить GKME: требуется GKME на принимающем устройстве; подключение по BLE с вибрацией, LED, точным тачпадом, звуком и микрофоном (звук и микрофон на BLE передаются с пониженной частотой дискретизации). Предварительное сопряжение не требуется: запустите службу на телефоне, и принимающее устройство найдёт его автоматически."</string>
+    <string name="i18n_bluetooth_discoverable_denied" formatted="false">"Разрешите обнаружение телефона, иначе принимающее устройство не сможет его найти"</string>
 </resources>

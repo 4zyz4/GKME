@@ -73,6 +73,7 @@ GKME organizes its functionality along two dimensions: the **connection method**
 | **USB (ADB)** | Direct cable connection, the PC communicates with the phone via `adb forward`, no LAN needed and lower latency; USB discovery aligns with WiFi broadcast. Selected with the **ADB** chip under USB mode | USB debugging enabled on the phone; adb available on the PC |
 | **USB (AOA)** | Same cable without adb or USB debugging: the PC switches the phone into Android Open Accessory and streams over the accessory endpoints. Selected with the **AOA** chip under USB mode (default) | Phone USB mode on File transfer (MTP); first use may install a WinUSB driver on the PC |
 | **Bluetooth HID** | The phone emulates a Bluetooth HID gamepad and connects directly to a PC or another phone; supports Windows / Android / Linux, with optional "gamepad only" or "generic keyboard & mouse" modes | Android 9+ |
+| **Bluetooth (Connect GKME)** | The phone and the controlled device running GKME talk directly over BLE GATT (gamepad, mouse/keyboard, precision touchpad, rumble and LED supported; audio and microphone are heavily downsampled and best-effort over BLE). Choose **Connect GKME** under Bluetooth transport and start the service; the phone advertises a connectable BLE GKME service and the controlled device lists a Bluetooth card to connect | Controlled device running GKME required (BLE GATT transport on Windows or Linux/BlueZ); no pairing needed |
 | **Emotion (DSU)** | Compatible with the DSU UDP protocol used by [EMotion](https://github.com/DecidedX/EMotion-Desktop) | — |
 | **Local (Shizuku)** | No PC or other device needed; creates a virtual gamepad on the current device via Shizuku + uinput | Shizuku installed and running |
 
@@ -149,7 +150,10 @@ Connect the phone and PC to the same WiFi, open the app, and tap start service; 
 
 ### Bluetooth Connection
 
-Enable Bluetooth mode in the app, then search and pair from the Bluetooth settings of your PC or another Android phone, and the phone becomes a real wireless gamepad.
+Bluetooth mode offers two transports:
+
+- **HID gamepad**: search and pair from the Bluetooth settings of your PC or another Android phone, and the phone becomes a real wireless gamepad (no desktop GKME needed, but vibration and gyro are unavailable).
+- **Connect GKME**: open GKME on the controlled device (Windows or Linux/BlueZ), then choose Connect GKME on the phone and start the service. The phone advertises a connectable BLE GKME GATT service, so the controlled device discovers it automatically (no pairing or classic discoverability needed) and shows a Bluetooth card; click Connect to use gamepad, mouse/keyboard, precision touchpad, rumble and LED. Over BLE the input loop is capped at 60 Hz and frames are batched; downlink audio uses a compact 40 ms IMA-ADPCM frame (8 kHz mono speaker + 2 kHz stereo voice coils, ~6.5 KB/s) and the microphone uses 4 kHz 8-bit (40 ms frames, ~4.5 KB/s), keeping recognizable audio while staying within the BLE link budget so controls stay low-latency.
 
 ### USB Connection (ADB)
 

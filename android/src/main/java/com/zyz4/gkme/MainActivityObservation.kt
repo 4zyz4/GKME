@@ -32,7 +32,7 @@ private const val LED_PHYSICAL_FRAME_MS = 40L
 // ── State Observation ────────────────────────────────────
 
 // X/Y/Z 与数值格式为调试读数，不含可翻译文案。
-@SuppressLint("SetTextI18n")
+@SuppressLint("SetTextI18n", "MissingPermission")
 internal fun MainActivity.observeState() {
     val a = this
     // LED 拟真动画需要在后台/悬浮模式继续运行，因此不跟随 STARTED 生命周期。
@@ -107,11 +107,12 @@ internal fun MainActivity.observeState() {
                     val transportType = st.transportType
                     val isClassicBt = transportType == BluetoothTransportType.CLASSIC
 
-                    if (st.phase == ConnectionPhase.DISCOVERABLE
-                        && !a.discoverableRequested
-                        && a.viewModel.settings.value.connectionMode == ConnectionMode.BLUETOOTH
-                        && isClassicBt
-                    ) {
+                    // BLE GKME advertises its own GATT service and does not need
+                    // classic discoverability (the 300 s system prompt is only
+                    // for the classic HID transport).
+                    val wantsDiscoverable = a.viewModel.settings.value.connectionMode == ConnectionMode.BLUETOOTH &&
+                        isClassicBt && st.phase == ConnectionPhase.DISCOVERABLE
+                    if (wantsDiscoverable && !a.discoverableRequested) {
                         a.discoverableRequested = true
                         val hasSavedDevice = a.viewModel.pairedDeviceName.value != null
                         if (!hasSavedDevice) {

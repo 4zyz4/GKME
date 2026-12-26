@@ -1,9 +1,10 @@
 # 协议与接口
 
-> 覆盖：protobuf 报文、UDP/USB 帧格式、WiFi/USB 发现与握手、DSU、经典蓝牙 HID 报告、AIDL 接口。
+> 覆盖：protobuf 报文、UDP/USB/蓝牙 GKME 帧格式、WiFi/USB/蓝牙发现与握手、DSU、经典蓝牙 HID 报告、AIDL 接口。
 >
 > 相关代码：`android/src/main/proto/gamepad_state.proto`、`service/UdpService.kt`、`service/UsbService.kt`、
-> `service/DsuCodec.kt`、`service/GamepadStateMapper.kt`、`service/ClassicHidTransport.kt`、
+> `service/BluetoothGkmeService.kt`、`service/FramedStreamConnection.kt`、`service/DsuCodec.kt`、
+> `service/GamepadStateMapper.kt`、`service/ClassicHidTransport.kt`、
 > `aidl/com/zyz4/gkme/controlled/*.aidl`、`cpp/gkme_hid_descriptors.h`。
 
 ---
@@ -16,6 +17,8 @@ GKME 的线上协议统一以 **protobuf**（lite runtime）描述，三种传�
 |------|------|--------|------|
 | UDP (WiFi) | 双向 | `[1 byte type][protobuf]` | 37284 |
 | USB (adb) | 双向 | `[4 byte BE length][1 byte type][protobuf]` | 37284（loopback） |
+| USB (AOA) | 双向 | `[4 byte BE length][1 byte type][protobuf]` | 配件 bulk 端点 |
+| 蓝牙 GKME (BLE GATT) | 双向 | `[4 byte BE length][1 byte type][protobuf]` | BLE 广播服务 UUID + GATT 连接 |
 | DSU | 双向 | 独立二进制协议（非 protobuf） | 发现 26761 / 数据 26760 |
 | 经典蓝牙 HID | 设备→主机 | HID report（非 protobuf） | — |
 
@@ -54,8 +57,9 @@ message Hello {
   string mac_address = 5;        // 实为 Settings.Secure.ANDROID_ID
 }
 
-// 手机麦克风上行：单声道 16-bit PCM。sample_rate_hz 为采集端格式（当前 48 kHz），
-// 电脑端负责重采样到虚拟手柄的麦克风端点（DS4 单声道 16 kHz / DualSense 双声道 48 kHz）。
+// 手机麦克风上行：单声道 PCM。sample_rate_hz/bits_per_sample 为实际上行格式（WiFi/USB 为
+// 48 kHz 16-bit，BLE GKME 降采样为 4 kHz 有符号 8-bit），电脑端负责展开/重采样到虚拟手柄的
+// 麦克风端点（DS4 单声道 16 kHz / DualSense 双声道 48 kHz）。
 message MicrophoneFrame {
   uint32 sample_rate_hz = 1;
   uint32 channels = 2;          // 固定 1
@@ -138,6 +142,7 @@ message LedState { uint32 color = 1; uint32 player_led = 2; }  // color=0xRRGGBB
 message AudioFrame {
   uint32 sample_rate_hz = 1; uint32 channels = 2; uint32 bits_per_sample = 3;
   uint32 frame_index = 4; uint32 sample_count = 5; bytes pcm = 6;
+  uint32 codec = 7; // 0 = 4 声道 16-bit 交错 LPCM；1 = BLE 紧凑 IMA-ADPCM
 }
 
 message TestTone { bool enabled = 1; }   // DualSense 扬声器 1 kHz 本地合成
@@ -224,6 +229,39 @@ sequenceDiagram
 - `MAX_FRAME = 16 MiB`；超出即断开连接。
 - 握手与 UDP 平行：收到非 `DISCONNECT` 且 `activeProtocol != USB` 时 `doUsbConnect()` 回发同一个 `Hello`。
 - bind 失败会回退到 `ServerSocket(PORT)`（通配地址），以应对部分设备 adbd 的地址解析差异。
+
+---
+
+### 4.1 蓝牙 GKME（BLE GATT）
+
+`service/BluetoothGkmeService.kt`。蓝牙模式下的「连接 GKME」（`bluetoothTransport = GKME`，与原有
+蓝牙 HID 二选一）：手机同时作为 BLE 广播者和 GATT server，电脑端 GKME 作为 BLE central 连接。
+发现与数据链路都只使用 BLE，不依赖经典蓝牙、inquiry 或系统配对。
+
+- 服务名 `GKME`，服务 UUID：`7c4f2d6e-9a1b-4e3f-8c5d-2b6a8e0f4c71`；
+  TX 特征（手机 → 电脑，Notify）：`7c4f2d6e-9a1b-4e3f-8c5d-2b6a8e0f4c72`；
+  RX 特征（电脑 → 手机，Write / Write Without Response）：`7c4f2d6e-9a1b-4e3f-8c5d-2b6a8e0f4c73`
+  （电脑端 `Core/Bluetooth/BluetoothGkmeProtocol.cs` 同值）。
+- 发现：手机启动服务后广播可连接的 BLE 广告包（含 128-bit 服务 UUID），扫描响应携带手机蓝牙名称；
+  电脑端只扫描该服务 UUID，匹配后显示 Bluetooth 卡片。没有 300 秒可被发现窗口限制，也不需要配对。
+- 传输：GATT 按协商 MTU 分片，但 GATT 属性值上限为 512 字节（即使 MTU=517），所以两端 chunk 取
+  `min(MTU-3, 512)`；两端重新拼成字节流，复用 [FramedStreamConnection](service-transport.md) 的分帧：
+  `[4 字节大端长度][1 字节类型][protobuf]`。GamepadInput（含鼠标、键盘、精确触摸板、陀螺仪）、
+  麦克风上行以及 ServerToClient 下行（震动、LED、音频等）原样复用。
+- 低延迟：手机端把 15 ms 内排队的多个小帧合并进一条 MTU 大小的通知，避免每条 GamepadInput/麦克风帧
+  单独占用一个连接事件并在协议栈里堆积数秒延迟；BLE GKME 下输入轮询率上限 60 Hz，麦克风帧在发送队列
+  积压时丢弃以优先保证手柄/键鼠/触摸板响应。电脑端下行限制反馈流量：CompactFrame 最多 20 Hz（只保留
+  最新状态快照），AudioFrame 以 25 Hz / 40 ms 帧持续发送（每帧约 250 字节，约 6.5 KB/s），避免写操作在
+  Windows BLE 栈里无限排队。
+- 握手与 USB/AOA 一致：电脑端连接并订阅 TX 通知后发送 `ServerToClient.ServerHello`；手机在 peer 打开后
+  循环发送 `ClientToServer.Hello`（最多 30 次，1 秒间隔），收到任一方向消息后进入 CONNECTED 并回发带设备名/ANDROID_ID 的 Hello。
+- 音频：BLE 模式下 PC 端音频下行使用 `AudioFrame.codec = 1` 的紧凑格式：40 ms 帧内包含 8 kHz 单声道
+  IMA-ADPCM 控制器扬声器音频（约 32 kbit/s）与 2 kHz 立体声 IMA-ADPCM 左右音圈（约 16 kbit/s），
+  每个声道块自带 3 字节预测器/步长头，丢帧不会导致解码器永久失步；手机端解码并线性插值音圈到 8 kHz 后
+  交给现有 4 声道音频管线。手机麦克风上行由 48 kHz 降采样到 4 kHz 单声道有符号 8-bit（40 ms 帧，约
+  4.5 KB/s），整体约 13 KB/s 双向流量，属于 BLE 下的尽力而为模式。
+- 端点标识 `bt:<BLE_ADDR>`；链路断开后手机重新广播，电脑端可在同一会话上重新连接 GATT。
+- 被控端支持 Windows（WinRT BLE API）与 Linux（BlueZ D-Bus：ObjectManager 发现、Device1.Connect、GattCharacteristic1 WriteValue/StartNotify/PropertiesChanged）；Linux 端需要系统总线上的 BlueZ 正在运行。
 
 ---
 

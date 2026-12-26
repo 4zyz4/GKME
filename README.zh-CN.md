@@ -73,6 +73,7 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 | **USB (ADB)** | 数据线直连，电脑端经 `adb forward` 与手机通信，无需局域网、延迟更低；USB 发现与 WiFi 广播对齐。在 USB 模式下选择 **ADB** chip | 手机端开启 USB 调试；电脑端具备 adb |
 | **USB (AOA)** | 同一根数据线，无需 adb、无需 USB 调试：电脑把手机切换为 Android Open Accessory，通过配件端点传输。在 USB 模式下选择 **AOA** chip（默认） | 手机 USB 模式为「文件传输（MTP）」；首次使用可能需要在电脑端安装 WinUSB 驱动 |
 | **蓝牙 HID** | 手机模拟为蓝牙 HID 手柄，直接连接电脑或另一台手机；支持 Windows / Android / Linux，可选「仅手柄」或「通用键鼠」模式 | Android 9+ |
+| **蓝牙（连接 GKME）** | 手机与被控端 GKME 通过 BLE GATT 直连（手柄、键鼠、精确触摸板、震动、LED 支持；音频与麦克风在 BLE 下大幅降采样且为尽力而为）。在蓝牙模式的「蓝牙传输方式」中选择 **连接 GKME**，启动服务后手机广播可连接的 BLE GKME 服务，被控端出现蓝牙卡片即可连接 | 被控端需 GKME（Windows 或带 BlueZ 的 Linux 支持 BLE GATT 传输）；无需配对 |
 | **Emotion (DSU)** | 兼容 [EMotion](https://github.com/DecidedX/EMotion-Desktop) 软件的 DSU UDP 协议 | — |
 | **本机 (Shizuku)** | 无需任何电脑或其他设备，经 Shizuku + uinput 在当前设备创建虚拟手柄 | 安装并启动 Shizuku |
 
@@ -149,7 +150,10 @@ GKME 围绕两个维度组织功能：**连接方式**决定输入如何送达�
 
 ### 蓝牙连接
 
-打开 App 的蓝牙模式，在电脑或另一台 Android 手机的蓝牙设置中搜索并配对，手机就会变成一个真正的无线手柄。
+打开 App 的蓝牙模式，可选择两种蓝牙传输方式：
+
+- **HID 手柄**：在电脑或另一台 Android 手机的蓝牙设置中搜索并配对，手机就会变成一个真正的无线手柄（被控端无需 GKME，但不支持震动和陀螺仪）。
+- **连接 GKME**：在被控端打开 GKME（Windows 或带 BlueZ 的 Linux），在手机端选择「连接 GKME」并启动服务；手机会广播可连接的 BLE GKME GATT 服务，被控端无需配对或经典蓝牙可被发现即可自动发现这台手机并出现蓝牙卡片，点击连接即可，支持手柄、键鼠、精确触摸板、震动与 LED。BLE 下输入轮询上限 60 Hz 并对小帧合包发送；音频下行采用 40 ms 紧凑 IMA-ADPCM 帧（8 kHz 单声道扬声器 + 2 kHz 立体声音圈，约 6.5 KB/s），麦克风上行 4 kHz 8-bit（40 ms 帧，约 4.5 KB/s），在可辨认音质与 BLE 带宽之间取得平衡，不会拖慢操控延迟。
 
 ### USB 连接 (ADB)
 
