@@ -3,7 +3,7 @@ package com.zyz4.gkme.service
 import android.content.Context
 import android.graphics.PixelFormat
 import android.provider.Settings
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -55,12 +55,12 @@ internal object KeepAliveOverlay {
         removeLocked()
         val app = context.applicationContext
         if (!isPermissionGranted(app)) {
-            Log.i(TAG, "未授予悬浮窗权限，跳过保活悬浮窗 ($owner)")
+            Log.i(TAG, "Overlay permission not granted; skipping keep-alive overlay ($owner)")
             return false
         }
         val wm = app.getSystemService(WindowManager::class.java)
         if (wm == null) {
-            Log.w(TAG, "WindowManager 不可用，跳过保活悬浮窗 ($owner)")
+            Log.w(TAG, "WindowManager unavailable; skipping keep-alive overlay ($owner)")
             return false
         }
         val overlay = View(app)
@@ -85,10 +85,10 @@ internal object KeepAliveOverlay {
             view = overlay
             windowManager = wm
             owners.add(owner)
-            Log.i(TAG, "保活悬浮窗已挂载 ($owner)")
+            Log.i(TAG, "Keep-alive overlay mounted ($owner)")
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "挂载保活悬浮窗失败 ($owner): ${t.message}")
+            Log.w(TAG, "Failed to mount keep-alive overlay ($owner): ${t.message}")
             removeLocked()
             false
         }
@@ -115,7 +115,7 @@ internal object KeepAliveOverlay {
         val v = view
         if (wm != null && v != null) {
             runCatching { wm.removeView(v) }
-                .onFailure { Log.w(TAG, "移除保活悬浮窗失败: ${it.message}") }
+                .onFailure { Log.w(TAG, "Failed to remove keep-alive overlay: ${it.message}") }
         }
         view = null
         windowManager = null

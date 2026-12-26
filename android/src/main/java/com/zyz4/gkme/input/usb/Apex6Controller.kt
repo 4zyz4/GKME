@@ -7,7 +7,7 @@ import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.os.Process
 import android.os.SystemClock
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.input.AdaptiveTriggerEffect
 import com.zyz4.gkme.input.apex.Apex6Protocol
 import com.zyz4.gkme.input.apex.Apex6VoiceEngine

@@ -405,6 +405,12 @@
     <string name="i18n_loaded_0" formatted="true">"已加载「%1$s」"</string>
     <string name="i18n_local_ip_0" formatted="true">"本机 IP: %1$s"</string>
     <string name="i18n_local_virtual_gamepad_is_ready" formatted="false">"本机虚拟手柄已就绪"</string>
+    <string name="i18n_log" formatted="false">"日志"</string>
+    <string name="i18n_log_clear" formatted="false">"清空日志"</string>
+    <string name="i18n_log_copied" formatted="false">"日志已复制"</string>
+    <string name="i18n_log_copy" formatted="false">"复制日志"</string>
+    <string name="i18n_log_empty" formatted="false">"暂无日志"</string>
+    <string name="i18n_log_hint" formatted="false">"显示应用运行日志（保留最近 1000 条），可一键复制用于问题反馈。"</string>
     <string name="i18n_long_press" formatted="false">"长按"</string>
     <string name="i18n_mapped_keys" formatted="false">"映射键值"</string>
     <string name="i18n_max_icon_size_0_sp" formatted="true">"最大图标大小: %1$dsp"</string>

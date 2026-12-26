@@ -8,7 +8,7 @@ import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.controlled.GamepadInjector
 import com.zyz4.gkme.input.usb.DualSenseController
 import com.zyz4.gkme.input.usb.Apex6Controller

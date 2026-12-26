@@ -5,7 +5,7 @@ import com.zyz4.gkme.i18n.AppStrings
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.haptic.HapticArbiter
 import com.zyz4.gkme.haptic.HapticSource
 import com.zyz4.gkme.haptic.PwleEncoder
@@ -105,14 +105,14 @@ object HapticInjector {
         val local = try {
             RemoteHapticService(context.applicationContext)
         } catch (t: Throwable) {
-            Log.w(TAG, "进程内 RichTap 初始化异常", t)
+            Log.w(TAG, "In-process RichTap initialization error", t)
             null
         }
         if (local != null && local.available) {
             service = local
             local.swapVibrationIndex = swapVibrationIndex
             refreshCapabilities(local)
-            Log.i(TAG, "使用 app 进程内 HD: playerType=$playerType version=$version")
+            Log.i(TAG, "Using in-app HD: playerType=$playerType version=$version")
         }
         initialized = true
     }
@@ -121,7 +121,7 @@ object HapticInjector {
         available = try {
             svc.available
         } catch (t: Throwable) {
-            Log.w(TAG, "查询 available 失败", t)
+            Log.w(TAG, "Failed to query available", t)
             false
         }
         version = try {
@@ -188,7 +188,7 @@ object HapticInjector {
         val ok = try {
             svc.startPattern(json, loop, interval, amplitude, freq)
         } catch (t: Throwable) {
-            Log.w(TAG, "startPattern 失败", t)
+            Log.w(TAG, "startPattern failed", t)
             false
         }
         if (!ok) release(source)
@@ -208,7 +208,7 @@ object HapticInjector {
         val ok = try {
             svc.startEffect(json)
         } catch (t: Throwable) {
-            Log.w(TAG, "startEffect 失败，回退 startPattern", t)
+            Log.w(TAG, "startEffect failed; falling back to startPattern", t)
             false
         }
         val started = if (ok) {
@@ -217,7 +217,7 @@ object HapticInjector {
             try {
                 svc.startPattern(json, 1, 0, 255, RichTapFrequency.HE_AT_RESONANCE)
             } catch (t: Throwable) {
-                Log.w(TAG, "startPattern 回退失败", t)
+                Log.w(TAG, "startPattern fallback failed", t)
                 false
             }
         }
@@ -241,7 +241,7 @@ object HapticInjector {
         val ok = try {
             svc.startEnvelope(points, loop)
         } catch (t: Throwable) {
-            Log.w(TAG, "startEnvelope 失败", t)
+            Log.w(TAG, "startEnvelope failed", t)
             false
         }
         if (!ok) release(source)
@@ -261,7 +261,7 @@ object HapticInjector {
         return try {
             svc.updateParameter(intensity, frequency.coerceIn(0, 100))
         } catch (t: Throwable) {
-            Log.w(TAG, "updateParameter 失败", t)
+            Log.w(TAG, "updateParameter failed", t)
             false
         }
     }

@@ -2,7 +2,7 @@ package com.zyz4.gkme.input
 
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import android.view.InputDevice
 import com.zyz4.gkme.controlled.GamepadInjector
 import com.zyz4.gkme.controlled.IEvdevListener
@@ -62,7 +62,7 @@ class EvdevInputSource(
         if (started) return true
 
         val descriptors = GamepadInjector.listEvdevDevices() ?: run {
-            Log.w(TAG, "无法枚举 evdev 设备（Shizuku 用户服务未就绪）")
+            Log.w(TAG, "Unable to enumerate evdev devices (Shizuku user service not ready)")
             return false
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -70,7 +70,7 @@ class EvdevInputSource(
         }
         val devices = descriptors.mapNotNull { EvdevDevice.parse(it) }
         val gamepad = selectGamepad(devices) ?: run {
-            Log.w(TAG, "未找到 \"$targetName\" (${target.vendorId}:${target.productId}) 的 evdev 节点")
+            Log.w(TAG, "No evdev node found for \"$targetName\" (${target.vendorId}:${target.productId})")
             return false
         }
         val touchpad = selectTouchpad(devices, gamepad)
@@ -84,12 +84,12 @@ class EvdevInputSource(
         synchronized(decoderLock) { decoder = newDecoder }
         val result = GamepadInjector.startEvdevCapture(Listener(), paths)
         if (result != 0) {
-            Log.w(TAG, "startEvdevCapture 失败: $result")
+            Log.w(TAG, "startEvdevCapture failed: $result")
             synchronized(decoderLock) { decoder = null }
             return false
         }
 
-        Log.i(TAG, "evdev 后台输入已启动: ${paths.joinToString()} (${gamepad.name})")
+        Log.i(TAG, "evdev background input started: ${paths.joinToString()} (${gamepad.name})")
         started = true
         return true
     }
@@ -135,7 +135,7 @@ class EvdevInputSource(
 
         override fun onCaptureError(path: String, errno: Int) {
             if (!started) return
-            Log.w(TAG, "evdev 读取结束: $path errno=$errno")
+            Log.w(TAG, "evdev read ended: $path errno=$errno")
             val state = synchronized(decoderLock) { decoder?.neutral() } ?: PhysicalControllerState()
             publish(state)
         }

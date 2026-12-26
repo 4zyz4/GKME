@@ -3,7 +3,7 @@ package com.zyz4.gkme.controlled
 import com.zyz4.gkme.R
 import com.zyz4.gkme.i18n.AppStrings
 import android.content.Context
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.input.SdlNative
 import com.zyz4.gkme.input.VirtualGamepad
 import com.zyz4.gkme.model.GamepadState
@@ -218,7 +218,7 @@ object GamepadInjector {
         return try {
             svc.grantOverlayPermission(packageName) == 0
         } catch (t: Throwable) {
-            Log.w(TAG, "grantOverlayPermission 失败", t)
+            Log.w(TAG, "grantOverlayPermission failed", t)
             false
         }
     }
@@ -229,7 +229,7 @@ object GamepadInjector {
         return try {
             svc.whitelistBatteryOptimization(packageName) == 0
         } catch (t: Throwable) {
-            Log.w(TAG, "whitelistBatteryOptimization 失败", t)
+            Log.w(TAG, "whitelistBatteryOptimization failed", t)
             false
         }
     }
@@ -245,7 +245,7 @@ object GamepadInjector {
         return try {
             svc.listEvdevDevices()
         } catch (t: Throwable) {
-            Log.w(TAG, "listEvdevDevices 失败", t)
+            Log.w(TAG, "listEvdevDevices failed", t)
             null
         }
     }
@@ -256,7 +256,7 @@ object GamepadInjector {
         return try {
             svc.startEvdevCapture(listener, paths)
         } catch (t: Throwable) {
-            Log.w(TAG, "startEvdevCapture 失败", t)
+            Log.w(TAG, "startEvdevCapture failed", t)
             -1
         }
     }
@@ -433,7 +433,7 @@ object GamepadInjector {
         val raw = try {
             service?.readSystemSetting(SYSTEM_VIBRATE_INPUT_DEVICES)
         } catch (t: Throwable) {
-            Log.w(TAG, "读取 vibrate_input_devices 失败", t)
+            Log.w(TAG, "Failed to read vibrate_input_devices", t)
             null
         }
         vibrateInputDevices = raw == "1"
@@ -517,7 +517,7 @@ object GamepadInjector {
             } else {
                 keyboardFailed = true
                 keyboardRetryAt = now + HID_RETRY_DELAY_MS
-                Log.w(TAG, "创建共享虚拟键盘失败: $r")
+                Log.w(TAG, "Failed to create shared virtual keyboard: $r")
             }
         }
         if (mouse && !mouseCreated && (!mouseFailed || now >= mouseRetryAt)) {
@@ -533,7 +533,7 @@ object GamepadInjector {
             } else {
                 mouseFailed = true
                 mouseRetryAt = now + HID_RETRY_DELAY_MS
-                Log.w(TAG, "创建共享虚拟鼠标失败: $r")
+                Log.w(TAG, "Failed to create shared virtual mouse: $r")
             }
         }
         return keyboardCreated
@@ -558,7 +558,7 @@ object GamepadInjector {
         }
         touchpadFailed = true
         touchpadRetryAt = now + HID_RETRY_DELAY_MS
-        Log.w(TAG, "创建共享精确触摸板失败: $r")
+        Log.w(TAG, "Failed to create shared precision touchpad: $r")
         return false
     }
 

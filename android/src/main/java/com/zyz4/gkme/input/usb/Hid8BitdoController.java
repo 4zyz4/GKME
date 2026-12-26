@@ -2,7 +2,7 @@ package com.zyz4.gkme.input.usb;
 
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
-import android.util.Log;
+import com.zyz4.gkme.log.GkLog;
 
 import java.nio.ByteBuffer;
 
@@ -67,7 +67,7 @@ public class Hid8BitdoController extends AbstractDualSenseController {
         }
         int res = connection.bulkTransfer(outEndpt, data, data.length, 500);
         if (res != data.length) {
-            Log.w(TAG, "Command transfer mismatch: " + res);
+            GkLog.w(TAG, "Command transfer mismatch: " + res);
         }
     }
 

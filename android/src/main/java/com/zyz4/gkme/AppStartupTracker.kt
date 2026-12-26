@@ -2,7 +2,7 @@ package com.zyz4.gkme
 
 import android.os.Process
 import android.os.SystemClock
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import android.view.View
 import android.view.ViewTreeObserver
 
@@ -32,7 +32,7 @@ object AppStartupTracker {
     fun markApplicationCreated() {
         if (applicationCreatedReported) return
         applicationCreatedReported = true
-        Log.i(TAG, "Application.onCreate 距进程启动 ${elapsed()} ms")
+        Log.i(TAG, "Application.onCreate is ${elapsed()} ms after process start")
     }
 
     /**
@@ -58,7 +58,7 @@ object AppStartupTracker {
         if (layoutLoadedReported) return
         layoutLoadedReported = true
         layoutLoadPending = false
-        Log.i(TAG, "布局加载完成，启动总耗时 ${elapsed()} ms（进程启动→首帧绘制）")
+        Log.i(TAG, "Layout loaded; total startup time ${elapsed()} ms (process start -> first frame)")
     }
 
     private fun elapsed(): Long = SystemClock.uptimeMillis() - processStartUptimeMs

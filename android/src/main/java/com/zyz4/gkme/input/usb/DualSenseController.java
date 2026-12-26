@@ -2,7 +2,7 @@ package com.zyz4.gkme.input.usb;
 
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
-import android.util.Log;
+import com.zyz4.gkme.log.GkLog;
 
 import com.zyz4.gkme.input.usb.ControllerPacket;
 
@@ -59,7 +59,7 @@ public class DualSenseController extends AbstractDualSenseController {
    @Override
    protected boolean handleRead(ByteBuffer buffer) {
       if (buffer.remaining() != 64) {
-         Log.d("DualController", "No Daulsense input: " + buffer.remaining());
+         GkLog.d("DualController", "No Daulsense input: " + buffer.remaining());
          return false;
       }
 
@@ -193,7 +193,7 @@ public class DualSenseController extends AbstractDualSenseController {
 
    @Override
    protected boolean doInit() {
-      Log.d("DualController", "doInit");
+      GkLog.d("DualController", "doInit");
       sendCommand(DualSenseOutputReport.initialization());
       return true;
    }
@@ -263,7 +263,7 @@ public class DualSenseController extends AbstractDualSenseController {
       updateAdvancedAudioHapticsTriggerCache(data);
       int res = connection.bulkTransfer(outEndpt, data, data.length, 1000);
       if (res != data.length) {
-         Log.w("DualController", "Command transfer failed: expected=" + data.length +
+         GkLog.w("DualController", "Command transfer failed: expected=" + data.length +
                  " actual=" + res);
       }
       else if (data.length > 1 && data[0] == 0x02 &&

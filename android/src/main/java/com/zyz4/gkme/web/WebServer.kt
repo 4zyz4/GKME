@@ -4,7 +4,7 @@ import com.zyz4.gkme.R
 import com.zyz4.gkme.i18n.AppStrings
 import android.content.Context
 import android.util.Base64
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.controlled.ControlledDevice
 import com.zyz4.gkme.controlled.ControlledHostManager
 import com.zyz4.gkme.data.WebHttpsStore
@@ -153,7 +153,7 @@ object WebServer {
                     enumerateLanInterfaces().map { it.address },
                 )
             } catch (e: Exception) {
-                Log.w(TAG, "HTTPS 证书初始化失败，回退到 HTTP: ${e.message}")
+                Log.w(TAG, "HTTPS certificate initialization failed; falling back to HTTP: ${e.message}")
                 _httpsError.value = e.message ?: e.javaClass.simpleName
                 null
             }
@@ -175,7 +175,7 @@ object WebServer {
             listener.bind(InetSocketAddress(HTTP_PORT))
             listener
         } catch (e: Exception) {
-            if (running) Log.w(TAG, "HTTP 端口 $HTTP_PORT 不可用: ${e.message}")
+            if (running) Log.w(TAG, "HTTP port $HTTP_PORT unavailable: ${e.message}")
             if (https && _httpsError.value == null) _httpsError.value = e.message
             running = false
             return
@@ -198,7 +198,7 @@ object WebServer {
         }
 
         _httpsState.value = httpsActive
-        if (httpsActive) Log.i(TAG, "网页手柄已启用 HTTPS")
+        if (httpsActive) Log.i(TAG, "Web gamepad HTTPS enabled")
 
         try {
             while (running && serverScope.isActive) {

@@ -5,7 +5,7 @@ import android.os.CombinedVibration
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.audio.AudioOutput
 import com.zyz4.gkme.haptic.HdPcmStreamer
 import com.zyz4.gkme.model.AudioDevice

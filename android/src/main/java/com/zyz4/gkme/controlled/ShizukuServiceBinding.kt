@@ -11,7 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import androidx.core.net.toUri
 import rikka.shizuku.Shizuku
 
@@ -95,7 +95,7 @@ class ShizukuServiceBinding(
             bindAttempts = 0
             bindFailed = false
             lastError = null
-            Log.i(tag, "Shizuku 用户服务已连接 (${serviceClass.simpleName})")
+            Log.i(tag, "Shizuku user service connected (${serviceClass.simpleName})")
             onConnected(binder)
         }
 
@@ -104,7 +104,7 @@ class ShizukuServiceBinding(
             bindInFlight = false
             bindAttempts = 0
             bindFailed = false
-            Log.w(tag, "Shizuku 用户服务已断开 (${serviceClass.simpleName})")
+            Log.w(tag, "Shizuku user service disconnected (${serviceClass.simpleName})")
             onDisconnected()
         }
     }
@@ -160,7 +160,7 @@ class ShizukuServiceBinding(
             Shizuku.addRequestPermissionResultListener(permissionResultListener)
         } catch (t: Throwable) {
             lastError = AppStrings.get(R.string.i18n_shizuku_initialization_failed_0, t.message)
-            Log.e(tag, "init 失败", t)
+            Log.e(tag, "init failed", t)
         }
     }
 
@@ -188,7 +188,7 @@ class ShizukuServiceBinding(
                 if (force) ShizukuPermission.clearDenied()
                 ShizukuPermission.markAutoPrompted()
                 ShizukuPermission.markRequestInFlight()
-                Log.i(tag, "发起 Shizuku 权限申请 requestCode=$REQUEST_CODE force=$force")
+                Log.i(tag, "Requesting Shizuku permission, requestCode=$REQUEST_CODE force=$force")
                 Shizuku.requestPermission(REQUEST_CODE)
             } catch (t: Throwable) {
                 ShizukuPermission.clearRequestInFlight()
@@ -202,7 +202,7 @@ class ShizukuServiceBinding(
             val a = args ?: return@post
             if (bound) return@post
             if (!binderAlive) {
-                Log.d(tag, "ensureBound 跳过：Shizuku 未运行 (${serviceClass.simpleName})")
+                Log.d(tag, "ensureBound skipped: Shizuku is not running (${serviceClass.simpleName})")
                 return@post
             }
             // 始终按服务端真实状态复核（内部节流），避免「缓存为 true 但实际已失效」
@@ -221,7 +221,7 @@ class ShizukuServiceBinding(
             if (bindAttempts >= 2) {
                 // 已是第 3 次尝试仍连不上：判为 Shizuku 服务状态异常并提示用户。
                 bindFailed = true
-                Log.w(tag, "用户服务多次未连上，强制移除重建 (${serviceClass.simpleName})")
+                Log.w(tag, "User service failed to connect repeatedly; forcing removal and rebind (${serviceClass.simpleName})")
                 try {
                     Shizuku.unbindUserService(a, connection, true)
                 } catch (_: Throwable) {
@@ -230,17 +230,14 @@ class ShizukuServiceBinding(
             bindInFlight = true
             bindRequestedAt = now
             bindAttempts++
-            Log.i(
-                tag,
-                AppStrings.get(R.string.i18n_binduserservice_attempt_0_1_daemon_2, bindAttempts, serviceClass.simpleName, daemon),
-            )
+            Log.i(tag, "bindUserService attempt #$bindAttempts (${serviceClass.simpleName}, daemon=$daemon)")
             try {
                 Shizuku.bindUserService(a, connection)
                 lastError = null
             } catch (t: Throwable) {
                 bindInFlight = false
                 lastError = AppStrings.get(R.string.i18n_failed_to_bind_shizuku_user_service_0, t.message)
-                Log.w(tag, "bindUserService 失败 (${serviceClass.simpleName})", t)
+                Log.w(tag, "bindUserService failed (${serviceClass.simpleName})", t)
                 // 权限/客户端状态异常：作废缓存，下一次 ensureBound 会重新检查并申请。
                 if (t is SecurityException || t is IllegalStateException) {
                     ShizukuPermission.invalidate()

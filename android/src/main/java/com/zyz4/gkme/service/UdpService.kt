@@ -1,5 +1,7 @@
 package com.zyz4.gkme.service
 
+import com.zyz4.gkme.log.GkLog
+
 import com.zyz4.gkme.proto.ClientToServer
 import com.zyz4.gkme.proto.GamepadInput
 import com.zyz4.gkme.proto.Hello
@@ -113,7 +115,7 @@ class UdpService {
                 startReceiveLoopForSocket(socket)
             } catch (e: java.net.BindException) {
                 portInUse = true
-                android.util.Log.e("UdpService", "Port $PORT is already in use, another instance may be running")
+                GkLog.e("UdpService", "Port $PORT is already in use, another instance may be running")
             } catch (_: Exception) {}
         }
         if (sockets.isEmpty()) {
@@ -126,7 +128,7 @@ class UdpService {
                 startReceiveLoopForSocket(socket)
             } catch (e: java.net.BindException) {
                 portInUse = true
-                android.util.Log.e("UdpService", "Port $PORT is already in use, another instance may be running")
+                GkLog.e("UdpService", "Port $PORT is already in use, another instance may be running")
             } catch (_: Exception) {}
         }
         if (keepPcAddress) pcAddress = savedPc

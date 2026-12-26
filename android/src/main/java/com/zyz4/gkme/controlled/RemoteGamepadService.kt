@@ -2,7 +2,7 @@ package com.zyz4.gkme.controlled
 
 import android.content.Context
 import android.os.Process
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -64,7 +64,7 @@ class RemoteGamepadService @JvmOverloads constructor(
 
     override fun createGamepad(backend: Int, profile: Int, rumbleEnabled: Boolean): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
-            lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
+            lastError = "Failed to load native library: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
             return -19 // -ENODEV
         }
@@ -76,16 +76,16 @@ class RemoteGamepadService @JvmOverloads constructor(
             }
             if (f < 0) {
                 lastError = if (backend == BACKEND_UHID) {
-                    "无法通过 /dev/uhid 创建虚拟手柄 (errno=${-f})"
+                    "Failed to create virtual gamepad via /dev/uhid (errno=${-f})"
                 } else {
-                    "无法打开 /dev/uinput (errno=${-f})"
+                    "Failed to open /dev/uinput (errno=${-f})"
                 }
                 Log.e(TAG, lastError!!)
                 return f
             }
             val handle = nextHandle.getAndIncrement()
             gamepads[handle] = GamepadHandle(f, backend, rumbleEnabled)
-            Log.i(TAG, "虚拟手柄已创建 handle=$handle backend=$backend profile=$profile fd=$f")
+            Log.i(TAG, "Virtual gamepad created, handle=$handle backend=$backend profile=$profile fd=$f")
             return handle
         }
     }
@@ -121,7 +121,7 @@ class RemoteGamepadService @JvmOverloads constructor(
                 )
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeWrite 失败 handle=$handle", t)
+            Log.e(TAG, "nativeWrite failed, handle=$handle", t)
             lastError = t.message
         }
     }
@@ -151,9 +151,9 @@ class RemoteGamepadService @JvmOverloads constructor(
                 RemoteGamepadDevice.nativeDestroy(dev.fd)
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeDestroy 失败 handle=$handle", t)
+            Log.e(TAG, "nativeDestroy failed, handle=$handle", t)
         }
-        Log.i(TAG, "虚拟手柄已销毁 handle=$handle fd=${dev.fd}")
+        Log.i(TAG, "Virtual gamepad destroyed, handle=$handle fd=${dev.fd}")
     }
 
     override fun releaseAllGamepads() {
@@ -163,7 +163,7 @@ class RemoteGamepadService @JvmOverloads constructor(
 
     override fun createKeyboard(uhid: Boolean): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
-            lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
+            lastError = "Failed to load native library: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
             return -19 // -ENODEV
         }
@@ -175,13 +175,13 @@ class RemoteGamepadService @JvmOverloads constructor(
                 RemoteGamepadDevice.nativeCreateKeyboard()
             }
             if (f < 0) {
-                lastError = "无法创建虚拟键盘 (errno=${-f})"
+                lastError = "Failed to create virtual keyboard (errno=${-f})"
                 Log.e(TAG, lastError!!)
                 return f
             }
             kbdUhid = uhid
             kbdFd.set(f)
-            Log.i(TAG, "虚拟键盘已创建 uhid=$uhid fd=$f")
+            Log.i(TAG, "Virtual keyboard created, uhid=$uhid fd=$f")
             return 0
         }
     }
@@ -196,14 +196,14 @@ class RemoteGamepadService @JvmOverloads constructor(
                 RemoteGamepadDevice.nativeWriteKeyboard(f, modifiers, usages ?: IntArray(0))
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeWriteKeyboard 失败", t)
+            Log.e(TAG, "nativeWriteKeyboard failed", t)
             lastError = t.message
         }
     }
 
     override fun createMouse(uhid: Boolean): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
-            lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
+            lastError = "Failed to load native library: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
             return -19 // -ENODEV
         }
@@ -215,13 +215,13 @@ class RemoteGamepadService @JvmOverloads constructor(
                 RemoteGamepadDevice.nativeCreateMouse()
             }
             if (f < 0) {
-                lastError = "无法创建虚拟鼠标 (errno=${-f})"
+                lastError = "Failed to create virtual mouse (errno=${-f})"
                 Log.e(TAG, lastError!!)
                 return f
             }
             mouseUhid = uhid
             mouseFd.set(f)
-            Log.i(TAG, "虚拟鼠标已创建 uhid=$uhid fd=$f")
+            Log.i(TAG, "Virtual mouse created, uhid=$uhid fd=$f")
             return 0
         }
     }
@@ -236,14 +236,14 @@ class RemoteGamepadService @JvmOverloads constructor(
                 RemoteGamepadDevice.nativeWriteMouse(f, dx, dy, wheel, pan, buttons)
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeWriteMouse 失败", t)
+            Log.e(TAG, "nativeWriteMouse failed", t)
             lastError = t.message
         }
     }
 
     override fun createPrecisionTouchpad(): Int {
         if (!RemoteGamepadDevice.isLoaded()) {
-            lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
+            lastError = "Failed to load native library: ${RemoteGamepadDevice.loadError()}"
             Log.e(TAG, lastError!!)
             return -19 // -ENODEV
         }
@@ -251,12 +251,12 @@ class RemoteGamepadService @JvmOverloads constructor(
             if (touchpadFd.get() >= 0) return 0
             val f = RemoteGamepadDevice.nativeCreateTouchpadUhid()
             if (f < 0) {
-                lastError = "无法通过 /dev/uhid 创建精确触摸板 (errno=${-f})"
+                lastError = "Failed to create precision touchpad via /dev/uhid (errno=${-f})"
                 Log.e(TAG, lastError!!)
                 return f
             }
             touchpadFd.set(f)
-            Log.i(TAG, "精确触摸板已创建 fd=$f")
+            Log.i(TAG, "Precision touchpad created, fd=$f")
             return 0
         }
     }
@@ -267,7 +267,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         try {
             RemoteGamepadDevice.nativeWriteTouchpadUhid(f, buttons, contacts ?: IntArray(0))
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeWriteTouchpad 失败", t)
+            Log.e(TAG, "nativeWriteTouchpad failed", t)
             lastError = t.message
         }
     }
@@ -279,9 +279,9 @@ class RemoteGamepadService @JvmOverloads constructor(
                 try {
                     RemoteGamepadDevice.nativeDestroyUhid(f)
                 } catch (t: Throwable) {
-                    Log.e(TAG, "销毁精确触摸板失败", t)
+                    Log.e(TAG, "Failed to destroy precision touchpad", t)
                 }
-                Log.i(TAG, "精确触摸板已销毁 fd=$f")
+                Log.i(TAG, "Precision touchpad destroyed, fd=$f")
             }
         }
     }
@@ -298,9 +298,9 @@ class RemoteGamepadService @JvmOverloads constructor(
                         RemoteGamepadDevice.nativeDestroyInput(k)
                     }
                 } catch (t: Throwable) {
-                    Log.e(TAG, "销毁键盘失败", t)
+                    Log.e(TAG, "Failed to destroy keyboard", t)
                 }
-                Log.i(TAG, "虚拟键盘已销毁 fd=$k")
+                Log.i(TAG, "Virtual keyboard destroyed, fd=$k")
             }
             val mouseWasUhid = mouseUhid
             val m = mouseFd.getAndSet(-1)
@@ -312,9 +312,9 @@ class RemoteGamepadService @JvmOverloads constructor(
                         RemoteGamepadDevice.nativeDestroyInput(m)
                     }
                 } catch (t: Throwable) {
-                    Log.e(TAG, "销毁鼠标失败", t)
+                    Log.e(TAG, "Failed to destroy mouse", t)
                 }
-                Log.i(TAG, "虚拟鼠标已销毁 fd=$m")
+                Log.i(TAG, "Virtual mouse destroyed, fd=$m")
             }
         }
     }
@@ -344,7 +344,7 @@ class RemoteGamepadService @JvmOverloads constructor(
             val value = process.inputStream.bufferedReader().use { it.readText() }.trim()
             value.takeIf { it.isNotEmpty() && it != "null" }
         } catch (t: Throwable) {
-            Log.w(TAG, "读取系统设置失败: $key", t)
+            Log.w(TAG, "Failed to read system setting: $key", t)
             null
         }
     }
@@ -400,24 +400,24 @@ class RemoteGamepadService @JvmOverloads constructor(
             process.inputStream.bufferedReader().use { it.readText() }
             process.errorStream.bufferedReader().use { it.readText() }
             val code = process.exitValue()
-            if (code != 0) Log.w(TAG, "命令失败($code): ${args.joinToString(" ")}")
+            if (code != 0) Log.w(TAG, "Command failed ($code): ${args.joinToString(" ")}")
             code
         }
     } catch (t: Throwable) {
-        Log.w(TAG, "命令异常: ${args.joinToString(" ")}", t)
+        Log.w(TAG, "Command error: ${args.joinToString(" ")}", t)
         -1
     }
 
     // ── evdev 后台实体手柄采集 ─────────────────────────────
     override fun listEvdevDevices(): Array<String>? {
         if (!RemoteGamepadDevice.isLoaded()) {
-            lastError = "native 库加载失败: ${RemoteGamepadDevice.loadError()}"
+            lastError = "Failed to load native library: ${RemoteGamepadDevice.loadError()}"
             return null
         }
         return try {
             RemoteGamepadDevice.nativeEvdevList()
         } catch (t: Throwable) {
-            Log.e(TAG, "nativeEvdevList 失败", t)
+            Log.e(TAG, "nativeEvdevList failed", t)
             lastError = t.message
             null
         }
@@ -439,12 +439,12 @@ class RemoteGamepadService @JvmOverloads constructor(
                 val deviceFd = try {
                     RemoteGamepadDevice.nativeEvdevOpen(path)
                 } catch (t: Throwable) {
-                    Log.e(TAG, "nativeEvdevOpen 失败: $path", t)
+                    Log.e(TAG, "nativeEvdevOpen failed: $path", t)
                     -1
                 }
                 if (deviceFd < 0) {
                     lastError = deviceFd
-                    Log.w(TAG, "无法打开 evdev 节点 $path (errno=${-deviceFd})")
+                    Log.w(TAG, "Unable to open evdev node $path (errno=${-deviceFd})")
                     continue
                 }
                 val reader = EvdevReader(path, deviceFd, listener)
@@ -453,7 +453,7 @@ class RemoteGamepadService @JvmOverloads constructor(
                 started++
             }
             if (started > 0) {
-                Log.i(TAG, "evdev 采集已启动: ${paths.joinToString()}")
+                Log.i(TAG, "evdev capture started: ${paths.joinToString()}")
                 return 0
             }
             return if (lastError != 0) lastError else -19
@@ -464,7 +464,7 @@ class RemoteGamepadService @JvmOverloads constructor(
         synchronized(evdevLock) {
             if (evdevReaders.isEmpty()) return
             stopEvdevCaptureLocked()
-            Log.i(TAG, "evdev 采集已停止")
+            Log.i(TAG, "evdev capture stopped")
         }
     }
 
@@ -498,7 +498,7 @@ class RemoteGamepadService @JvmOverloads constructor(
                 val read = try {
                     RemoteGamepadDevice.nativeEvdevRead(deviceFd, buffer, EVDEV_POLL_TIMEOUT_MS)
                 } catch (t: Throwable) {
-                    Log.e(TAG, "nativeEvdevRead 失败: $path", t)
+                    Log.e(TAG, "nativeEvdevRead failed: $path", t)
                     -1
                 }
                 when {

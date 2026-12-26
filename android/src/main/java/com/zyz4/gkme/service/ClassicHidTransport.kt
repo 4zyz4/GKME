@@ -26,7 +26,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import androidx.annotation.RequiresApi
 import kotlin.time.Duration.Companion.milliseconds
 

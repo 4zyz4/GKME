@@ -105,13 +105,14 @@ internal const val PAGE_SWITCH_OFFSET_DP = 24f
 private val SETTINGS_PAGES = listOf(
     R.id.pageConnection, R.id.pagePresets, R.id.pageMacros, R.id.pageAppearance,
     R.id.pagePhysicalController, R.id.pageVibration, R.id.pageAudio, R.id.pageGyro,
-    R.id.pageMisc, R.id.pageAbout
+    R.id.pageMisc, R.id.pageLog, R.id.pageAbout
 )
 
 private val SETTINGS_CATEGORY_BUTTONS = listOf(
     R.id.btnCategoryConnection, R.id.btnCategoryPresets, R.id.btnCategoryMacros,
     R.id.btnCategoryAppearance, R.id.btnCategoryPhysicalController, R.id.btnCategoryVibration,
-    R.id.btnCategoryAudio, R.id.btnCategoryGyro, R.id.btnCategoryMisc, R.id.btnCategoryAbout
+    R.id.btnCategoryAudio, R.id.btnCategoryGyro, R.id.btnCategoryMisc, R.id.btnCategoryLog,
+    R.id.btnCategoryAbout
 )
 
 internal fun easeOutQuint(): Interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
@@ -171,6 +172,7 @@ internal fun MainActivity.hideSettings() {
     a.inSettings = false
     a.vibrationPollingJob?.cancel()
     a.stopShizukuPolling()
+    a.stopLogPageUpdates()
     val gamepad = a.findViewById<View>(R.id.gamepadPanel)
     val panel = a.findViewById<View>(R.id.settingsPanel)
     a.settingsRevealAnimator?.end()
@@ -323,6 +325,7 @@ internal fun MainActivity.selectSettingsCategory(index: Int, animate: Boolean = 
         // 用户可能刚从系统设置返回，保活状态需要按最新权限重绘。
         a.renderKeepAliveSettingsUI()
     }
+    if (index == LOG_SETTINGS_INDEX) a.startLogPageUpdates() else a.stopLogPageUpdates()
     if (index == 6) {
         // Re-read the phone sound-device list so hotplugged outputs show up.
         a.syncVoiceCoilUI()
@@ -430,9 +433,11 @@ internal fun MainActivity.setupSettings() {
     a.findViewById<Button>(R.id.btnCategoryAudio).setOnClickListener { a.selectSettingsCategory(6) }
     a.findViewById<Button>(R.id.btnCategoryGyro).setOnClickListener { a.selectSettingsCategory(7) }
     a.findViewById<Button>(R.id.btnCategoryMisc).setOnClickListener { a.selectSettingsCategory(8) }
-    a.findViewById<Button>(R.id.btnCategoryAbout).setOnClickListener { a.selectSettingsCategory(9) }
+    a.findViewById<Button>(R.id.btnCategoryLog).setOnClickListener { a.selectSettingsCategory(LOG_SETTINGS_INDEX) }
+    a.findViewById<Button>(R.id.btnCategoryAbout).setOnClickListener { a.selectSettingsCategory(ABOUT_SETTINGS_INDEX) }
 
     a.setupMacrosPage()
+    a.setupLogPage()
 
     // Sliding sidebar highlight
     SETTINGS_CATEGORY_BUTTONS.forEach { id ->

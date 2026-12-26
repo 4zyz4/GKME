@@ -1,7 +1,7 @@
 package com.zyz4.gkme.input.usb;
 
 import android.os.SystemClock;
-import android.util.Log;
+import com.zyz4.gkme.log.GkLog;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -101,7 +101,7 @@ public final class DualSenseHapticSender {
                         if (nowMs - statsStartedMs >= STATS_INTERVAL_MS) {
                             long enqueued = enqueuedNativePcmFrames.getAndSet(0);
                             long dropped = droppedNativePcmFrames.getAndSet(0);
-                            Log.i(TAG, "Native PCM USB stats: queued=" + enqueued +
+                            GkLog.i(TAG, "Native PCM USB stats: queued=" + enqueued +
                                     " sent=" + sentNativePcmFrames +
                                     " failed=" + failedNativePcmFrames +
                                     " dropped=" + dropped +

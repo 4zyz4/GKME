@@ -2,7 +2,7 @@ package com.zyz4.gkme.input.usb;
 
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
-import android.util.Log;
+import com.zyz4.gkme.log.GkLog;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -134,7 +134,7 @@ public class GameSirG7Controller extends AbstractDualSenseController {
 
     @Override
     protected boolean doInit() {
-        Log.d(TAG, "G7 doInit");
+        GkLog.d(TAG, "G7 doInit");
         byte[] buf = new byte[64];
         buf[0] = CMD_MODE_SWITCH;
         buf[1] = 0x01;
@@ -172,7 +172,7 @@ public class GameSirG7Controller extends AbstractDualSenseController {
         }
         int res = connection.bulkTransfer(outEndpt, data, data.length, 500);
         if (res != data.length) {
-            Log.w(TAG, "Command transfer mismatch: " + res);
+            GkLog.w(TAG, "Command transfer mismatch: " + res);
         }
     }
 

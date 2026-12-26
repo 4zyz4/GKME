@@ -395,6 +395,12 @@
     <string name="i18n_loaded_0" formatted="true">"已載入「%1$s」"</string>
     <string name="i18n_local_ip_0" formatted="true">"本機 IP: %1$s"</string>
     <string name="i18n_local_virtual_gamepad_is_ready" formatted="false">"本機虛擬手把已就緒"</string>
+    <string name="i18n_log" formatted="false">"日誌"</string>
+    <string name="i18n_log_clear" formatted="false">"清除日誌"</string>
+    <string name="i18n_log_copied" formatted="false">"日誌已複製"</string>
+    <string name="i18n_log_copy" formatted="false">"複製日誌"</string>
+    <string name="i18n_log_empty" formatted="false">"暫無日誌"</string>
+    <string name="i18n_log_hint" formatted="false">"顯示應用程式執行日誌（保留最近 1000 筆），可一鍵複製用於問題回報。"</string>
     <string name="i18n_long_press" formatted="false">"長按"</string>
     <string name="i18n_mapped_keys" formatted="false">"映射鍵值"</string>
     <string name="i18n_max_icon_size_0_sp" formatted="true">"最大圖示大小: %1$dsp"</string>

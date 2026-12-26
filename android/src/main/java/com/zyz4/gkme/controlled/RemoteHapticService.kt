@@ -6,7 +6,7 @@ import android.os.Build
 import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import androidx.annotation.RequiresApi
 import com.zyz4.gkme.haptic.He2Converter
 import com.zyz4.gkme.haptic.He2Json
@@ -232,7 +232,7 @@ class RemoteHapticService @JvmOverloads constructor(
                 Log.i(TAG, "updateParameter intensity=$i freq=$f")
                 true
             } catch (t: Throwable) {
-                Log.w(TAG, "updateParameter 失败", t)
+                Log.w(TAG, "updateParameter failed", t)
                 false
             }
         }
@@ -259,7 +259,7 @@ class RemoteHapticService @JvmOverloads constructor(
             val check = cls.getMethod("checkIfRichTapSupport").invoke(null) as? Int ?: return false
             // SDK 约定：返回 2 表示不支持；返回 1 表示框架接了 RichTap 但无版本号。
             if (check == 2) {
-                Log.w(TAG, "RichTapVibrationEffect 存在但 checkIfRichTapSupport=2（不支持）")
+                Log.w(TAG, "RichTapVibrationEffect exists but checkIfRichTapSupport=2 (unsupported)")
                 return false
             }
             if (check != 1) {
@@ -267,7 +267,7 @@ class RemoteHapticService @JvmOverloads constructor(
                 coreMinor = check and 0xFF
             }
             if (coreMajor <= 0) {
-                Log.w(TAG, "RichTapVibrationEffect check=$check 无有效版本，回退 type 1")
+                Log.w(TAG, "RichTapVibrationEffect check=$check has no valid version; falling back to type 1")
                 return false
             }
             val int = Int::class.javaPrimitiveType!!
@@ -280,10 +280,10 @@ class RemoteHapticService @JvmOverloads constructor(
             playerType = PLAYER_RICHTAP
             available = vibrator != null
             version = "RichTap core $coreMajor.$coreMinor"
-            if (vibrator == null) Log.w(TAG, "type 2 可用但没有 Vibrator 实例")
+            if (vibrator == null) Log.w(TAG, "Type 2 is available but no Vibrator instance")
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "初始化 type 2 失败: ${t.message}")
+            Log.w(TAG, "Failed to initialize type 2: ${t.message}")
             false
         }
     }
@@ -298,7 +298,7 @@ class RemoteHapticService @JvmOverloads constructor(
         val method = createPatternHeWithParam ?: return false
         val vib = vibrator ?: return false
         if (document.events().isEmpty()) {
-            Log.w(TAG, "type 2 效果没有事件")
+            Log.w(TAG, "Type 2 effect has no events")
             return false
         }
         // SDK：core ≤ 23 走 HE1.0（有损转换），core ≥ 24 原生 HE2.0 raw。
@@ -311,7 +311,7 @@ class RemoteHapticService @JvmOverloads constructor(
             sid = nextSid(),
             swapVibrationIndex = swapVibrationIndex,
         ) ?: run {
-            Log.w(TAG, "type 2 编码 HE 失败: version=${document.version} patterns=${document.patterns.size}")
+            Log.w(TAG, "Failed to encode type 2 HE: version=${document.version} patterns=${document.patterns.size}")
             return false
         }
         synchronized(lock) {
@@ -329,7 +329,7 @@ class RemoteHapticService @JvmOverloads constructor(
                 )
                 true
             } catch (t: Throwable) {
-                Log.e(TAG, "startRichtap 失败", t)
+                Log.e(TAG, "startRichtap failed", t)
                 false
             }
         }
@@ -342,7 +342,7 @@ class RemoteHapticService @JvmOverloads constructor(
             val effect = method.invoke(null, 0, 0, 0) as VibrationEffect
             vib.vibrate(effect)
         } catch (t: Throwable) {
-            Log.w(TAG, "stopRichtap 失败: ${t.message}")
+            Log.w(TAG, "stopRichtap failed: ${t.message}")
         }
     }
 
@@ -370,7 +370,7 @@ class RemoteHapticService @JvmOverloads constructor(
             val minHz = profile.minFrequencyHz
             val maxHz = profile.maxFrequencyHz
             if (!minHz.isFinite() || !maxHz.isFinite() || minHz <= 0f || maxHz <= minHz) {
-                Log.i(TAG, "PWLE: 无有效频率范围 min=$minHz max=$maxHz")
+                Log.i(TAG, "PWLE: no valid frequency range, min=$minHz max=$maxHz")
                 return false
             }
             val info = vib.getEnvelopeEffectInfo() ?: run {
@@ -393,13 +393,13 @@ class RemoteHapticService @JvmOverloads constructor(
             version = "PWLE (Android ${Build.VERSION.RELEASE})"
             Log.i(
                 TAG,
-                "PWLE 就绪: freq=$minHz..$maxHz res=$pwleResonantHz " +
+                "PWLE ready: freq=$minHz..$maxHz res=$pwleResonantHz " +
                     "point=$pwleMinPointMs..$pwleMaxPointMs maxDur=$pwleMaxDurationMs " +
                     "maxPoints=$pwleMaxPoints",
             )
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "初始化 PWLE 失败: ${t.message}")
+            Log.w(TAG, "Failed to initialize PWLE: ${t.message}")
             false
         }
     }
@@ -418,7 +418,7 @@ class RemoteHapticService @JvmOverloads constructor(
             gain = gainAmplitude.coerceIn(0, 255) / 255f,
         )
         if (points.isEmpty()) {
-            Log.w(TAG, "startPwle 没有可用控制点: events=${document.events().size}")
+            Log.w(TAG, "startPwle has no available control points: events=${document.events().size}")
             return false
         }
         return playPwle(points, loop)
@@ -465,7 +465,7 @@ class RemoteHapticService @JvmOverloads constructor(
                 )
                 true
             } catch (t: Throwable) {
-                Log.e(TAG, "playPwle 失败", t)
+                Log.e(TAG, "playPwle failed", t)
                 false
             }
         }
@@ -475,7 +475,7 @@ class RemoteHapticService @JvmOverloads constructor(
         try {
             vibrator?.cancel()
         } catch (t: Throwable) {
-            Log.w(TAG, "stopPwle 失败: ${t.message}")
+            Log.w(TAG, "stopPwle failed: ${t.message}")
         }
     }
 
@@ -487,7 +487,7 @@ class RemoteHapticService @JvmOverloads constructor(
             val hpAvailable = try {
                 hp.getMethod("isAvailable").invoke(null) as? Boolean ?: false
             } catch (t: Throwable) {
-                Log.w(TAG, "isAvailable 调用失败", t)
+                Log.w(TAG, "isAvailable call failed", t)
                 false
             }
             if (!hpAvailable) {
@@ -510,7 +510,7 @@ class RemoteHapticService @JvmOverloads constructor(
             packageField = try {
                 hp.getDeclaredField("mPackageName").apply { isAccessible = true }
             } catch (t: Throwable) {
-                Log.i(TAG, "mPackageName 字段不可访问（app 进程内使用默认值）: ${t.message}")
+                Log.i(TAG, "mPackageName field is inaccessible (using default in app process): ${t.message}")
                 null
             }
             playerType = PLAYER_TENCENT
@@ -524,7 +524,7 @@ class RemoteHapticService @JvmOverloads constructor(
         } catch (t: Throwable) {
             available = false
             playerType = PLAYER_NONE
-            Log.w(TAG, "隐藏 API 不可用: ${t.message}")
+            Log.w(TAG, "Hidden API unavailable: ${t.message}")
             false
         }
     }
@@ -548,7 +548,7 @@ class RemoteHapticService @JvmOverloads constructor(
                 Log.i(TAG, "startTencent loop=$loop interval=$interval amp=$amplitude freq=$freq")
                 true
             } catch (t: Throwable) {
-                Log.e(TAG, "startTencent 失败", t)
+                Log.e(TAG, "startTencent failed", t)
                 false
             }
         }
@@ -576,7 +576,7 @@ class RemoteHapticService @JvmOverloads constructor(
                 Log.i(TAG, "startTencentEffect chars=${heJson.length}")
                 true
             } catch (t: Throwable) {
-                Log.e(TAG, "startTencentEffect 失败", t)
+                Log.e(TAG, "startTencentEffect failed", t)
                 false
             }
         }
@@ -588,7 +588,7 @@ class RemoteHapticService @JvmOverloads constructor(
             stopMethod?.invoke(p)
         } catch (t: Throwable) {
             // 厂商实现里 stop() 可能会打印一个 NPE 栈，但不影响停止。
-            Log.w(TAG, "stopTencent 异常: ${t.message}")
+            Log.w(TAG, "stopTencent error: ${t.message}")
         } finally {
             player = null
         }

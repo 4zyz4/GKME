@@ -392,6 +392,12 @@
     <string name="i18n_loaded_0" formatted="true">"Загружено \"%1$s\""</string>
     <string name="i18n_local_ip_0" formatted="true">"Локальный IP: %1$s"</string>
     <string name="i18n_local_virtual_gamepad_is_ready" formatted="false">"Локальный виртуальный геймпад готов"</string>
+    <string name="i18n_log" formatted="false">"Журнал"</string>
+    <string name="i18n_log_clear" formatted="false">"Очистить журнал"</string>
+    <string name="i18n_log_copied" formatted="false">"Журнал скопирован"</string>
+    <string name="i18n_log_copy" formatted="false">"Копировать журнал"</string>
+    <string name="i18n_log_empty" formatted="false">"Журнал пуст"</string>
+    <string name="i18n_log_hint" formatted="false">"Показывает журнал работы приложения (последние 1000 записей). Скопируйте его одним нажатием для обратной связи."</string>
     <string name="i18n_long_press" formatted="false">"Долгое нажатие"</string>
     <string name="i18n_mapped_keys" formatted="false">"Назначенные клавиши"</string>
     <string name="i18n_max_icon_size_0_sp" formatted="true">"Макс. размер значка: %1$dsp"</string>

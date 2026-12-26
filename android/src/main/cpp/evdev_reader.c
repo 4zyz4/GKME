@@ -149,7 +149,7 @@ Java_com_zyz4_gkme_controlled_RemoteGamepadDevice_nativeEvdevList(
 
     DIR *dir = opendir("/dev/input");
     if (dir == NULL) {
-        LOGW("无法打开 /dev/input: %s", strerror(errno));
+        LOGW("Failed to open /dev/input: %s", strerror(errno));
         return NULL;
     }
 

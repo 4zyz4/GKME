@@ -11,7 +11,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -55,7 +55,7 @@ class ControlledHostService : Service() {
                 )
             } catch (t: Throwable) {
                 // Android 12+ 在后台可能拒绝启动前台服务；已有实例时忽略即可。
-                Log.w(TAG, "启动被控端服务失败: ${t.message}")
+                Log.w(TAG, "Failed to start controlled host service: ${t.message}")
             }
         }
 
@@ -87,7 +87,7 @@ class ControlledHostService : Service() {
         enterForeground(ControlledHostManager.state.value.statusText)
         // 悬浮窗保活：权限缺失/挂载失败时返回 false，此时仍保留前台服务。
         val overlayReady = KeepAliveOverlay.acquire(this, KEEP_ALIVE_OWNER)
-        Log.i(TAG, "进入前台 overlay=$overlayReady")
+        Log.i(TAG, "Entering foreground, overlay=$overlayReady")
         // 进程被系统重建时 Activity 可能尚未创建，这里兜底初始化 Shizuku 环境。
         GamepadInjector.init(this)
         GamepadInjector.ensureBound()
@@ -113,7 +113,7 @@ class ControlledHostService : Service() {
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(statusText), type)
         } catch (t: Throwable) {
-            Log.w(TAG, "进入前台失败: ${t.message}")
+            Log.w(TAG, "Failed to enter foreground: ${t.message}")
         }
     }
 
@@ -121,7 +121,7 @@ class ControlledHostService : Service() {
         // 从最近任务划掉页面后继续监听控制端；顺便重新确认悬浮窗仍然挂着。
         super.onTaskRemoved(rootIntent)
         KeepAliveOverlay.acquire(this, KEEP_ALIVE_OWNER)
-        Log.i(TAG, "任务被移除，继续保活")
+        Log.i(TAG, "Task removed; keeping service alive")
     }
 
     override fun onDestroy() {

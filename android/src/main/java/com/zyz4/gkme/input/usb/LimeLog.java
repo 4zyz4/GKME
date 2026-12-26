@@ -1,6 +1,6 @@
 package com.zyz4.gkme.input.usb;
 
-import android.util.Log;
+import com.zyz4.gkme.log.GkLog;
 
 /** Minimal logging shim so the ported driver code keeps its original call sites. */
 public final class LimeLog {
@@ -10,14 +10,14 @@ public final class LimeLog {
     }
 
     public static void info(String message) {
-        Log.i(TAG, message);
+        GkLog.i(TAG, message);
     }
 
     public static void warning(String message) {
-        Log.w(TAG, message);
+        GkLog.w(TAG, message);
     }
 
     public static void severe(String message) {
-        Log.e(TAG, message);
+        GkLog.e(TAG, message);
     }
 }

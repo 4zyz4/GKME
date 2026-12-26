@@ -1,5 +1,7 @@
 package com.zyz4.gkme.service
 
+import com.zyz4.gkme.log.GkLog
+
 import com.zyz4.gkme.R
 import com.zyz4.gkme.i18n.AppStrings
 import com.zyz4.gkme.i18n.AppText
@@ -731,7 +733,7 @@ class ConnectionManager @Inject constructor(
             },
         )
         if (!ok) {
-            android.util.Log.w("ConnectionManager", "AOA accessory listener unavailable")
+            GkLog.w("ConnectionManager", "AOA accessory listener unavailable")
             _connectionState.value = _connectionState.value.copy(
                 connected = false, phase = ConnectionPhase.ERROR,
                 status = AppText.Res(R.string.i18n_usb_device_access_is_blocked_by_system_p)
@@ -886,7 +888,7 @@ class ConnectionManager @Inject constructor(
                 })
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                android.util.Log.w("ConnectionManager", "Input release/transport teardown failed", e)
+                GkLog.w("ConnectionManager", "Input release/transport teardown failed", e)
             }
         }
     }
@@ -1177,7 +1179,7 @@ class ConnectionManager @Inject constructor(
         }
         if (now - lastAudioDiagAt < 2000) return
         val elapsed = now - lastAudioDiagAt
-        android.util.Log.i(
+        GkLog.i(
             "GkmeAudio",
             "Audio in: ${audioFramesSinceDiag * 1000L / elapsed}/s ${audioBytesSinceDiag * 1000L / elapsed} B/s " +
                 "missing=$missingAudioFrames frameIndex=$frameIndex samples=$sampleCount rate=$rate ch=$channels pcm=$bytes"

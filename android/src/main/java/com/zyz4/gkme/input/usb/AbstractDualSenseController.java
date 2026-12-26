@@ -6,7 +6,7 @@ import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.os.SystemClock;
-import android.util.Log;
+import com.zyz4.gkme.log.GkLog;
 
 import com.zyz4.gkme.input.usb.ControllerPacket;
 import com.zyz4.gkme.input.usb.GkmeBridge;
@@ -107,7 +107,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
                         }
 
                         if (res == -1 && SystemClock.uptimeMillis() - lastMillis < 1000) {
-                            Log.d("DualSenseController", "Detected device I/O error");
+                            GkLog.d("DualSenseController", "Detected device I/O error");
                             AbstractDualSenseController.this.stop();
                             break;
                         }
@@ -132,7 +132,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
         for (int i = 0; i < count; i++) {
             UsbInterface intf = device.getInterface(i);
             if (intf.getInterfaceClass() == UsbConstants.USB_CLASS_HID && intf.getEndpointCount()>=2) {
-                Log.d("DualSenseController", "Found HID interface: " + i);
+                GkLog.d("DualSenseController", "Found HID interface: " + i);
                 return intf;
             }
         }
@@ -152,7 +152,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
 
             for (int j = 0; j < intf.getEndpointCount(); j++) {
                 UsbEndpoint endpt = intf.getEndpoint(j);
-                Log.i("DualSenseController", "Audio iface id=" + intf.getId() +
+                GkLog.i("DualSenseController", "Audio iface id=" + intf.getId() +
                         " alt=" + intf.getAlternateSetting() +
                         " ep=" + Integer.toHexString(endpt.getAddress()) +
                         " type=" + endpt.getType() +
@@ -163,14 +163,14 @@ public abstract class AbstractDualSenseController extends AbstractController {
                         endpt.getMaxPacketSize() == HAPTIC_AUDIO_ENDPOINT_PACKET_SIZE) {
                     hapticIface = intf;
                     hapticEndpt = endpt;
-                    Log.i("DualSenseController", "Found advanced haptics endpoint iface=" +
+                    GkLog.i("DualSenseController", "Found advanced haptics endpoint iface=" +
                             intf.getId() + " alt=" + intf.getAlternateSetting() +
                             " addr=" + endpt.getAddress());
                     return;
                 }
             }
         }
-        Log.i("DualSenseController", "No advanced haptics endpoint found");
+        GkLog.i("DualSenseController", "No advanced haptics endpoint found");
     }
 
     private List<UsbInterface> ifaces=new ArrayList<>();
@@ -184,21 +184,21 @@ public abstract class AbstractDualSenseController extends AbstractController {
         outEndpt = null;
         hapticIface = null;
         hapticEndpt = null;
-        Log.d("DualSenseController", "start");
+        GkLog.d("DualSenseController", "start");
         // Force claim all interfaces
         for (int i = 0; i < device.getInterfaceCount(); i++) {
             UsbInterface iface = device.getInterface(i);
-            Log.d("DualSenseController", "Claiming interface " + i + " (class=" + iface.getInterfaceClass() + " alt=" + iface.getAlternateSetting() + ")");
+            GkLog.d("DualSenseController", "Claiming interface " + i + " (class=" + iface.getInterfaceClass() + " alt=" + iface.getAlternateSetting() + ")");
 
             if (!connection.claimInterface(iface, true)) {
-                Log.d("DualSenseController", "Failed to claim interfaces");
+                GkLog.d("DualSenseController", "Failed to claim interfaces");
                 return false;
             }else{
                 ifaces.add(iface);
-                Log.d("DualSenseController", "Claimed interface " + i + " new alt=" + iface.getAlternateSetting());
+                GkLog.d("DualSenseController", "Claimed interface " + i + " new alt=" + iface.getAlternateSetting());
             }
         }
-        Log.d("DualSenseController", "getInterfaceCount:" + device.getInterfaceCount());
+        GkLog.d("DualSenseController", "getInterfaceCount:" + device.getInterfaceCount());
         detectHapticEndpoint();
         if (hasAdvancedAudioHapticsSupport()) {
             capabilities |= GkmeBridge.LI_CCAP_HAPTIC_PCM;
@@ -208,7 +208,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
         UsbInterface iface = findInterface(device);
 
         if (iface == null) {
-            Log.e("DualSenseController", "Failed to find interface");
+            GkLog.e("DualSenseController", "Failed to find interface");
             return false;
         }
 
@@ -216,23 +216,23 @@ public abstract class AbstractDualSenseController extends AbstractController {
             UsbEndpoint endpt = iface.getEndpoint(i);
             if (endpt.getDirection() == UsbConstants.USB_DIR_OUT) {
                 if (outEndpt != null) {
-                    Log.d("DualSenseController", "Found duplicate OUT endpoint");
+                    GkLog.d("DualSenseController", "Found duplicate OUT endpoint");
                     return false;
                 }
                 outEndpt = endpt;
             } else if (endpt.getDirection() == UsbConstants.USB_DIR_IN) {
                 if (inEndpt != null) {
-                    Log.d("DualSenseController", "Found duplicate IN endpoint");
+                    GkLog.d("DualSenseController", "Found duplicate IN endpoint");
                     return false;
                 }
                 inEndpt = endpt;
             }
         }
-        Log.d("DualSenseController", "inEndpt: " + inEndpt);
-        Log.d("DualSenseController", "outEndpt: " + outEndpt);
+        GkLog.d("DualSenseController", "inEndpt: " + inEndpt);
+        GkLog.d("DualSenseController", "outEndpt: " + outEndpt);
         // Make sure the required endpoints were present
         if (inEndpt == null || outEndpt == null) {
-            Log.d("DualSenseController", "Missing required endpoin");
+            GkLog.d("DualSenseController", "Missing required endpoin");
             return false;
         }
         // Run the init function
@@ -290,33 +290,33 @@ public abstract class AbstractDualSenseController extends AbstractController {
         }
 
         if (!hasAdvancedAudioHapticsSupport()) {
-            Log.d("DualSenseController", "Advanced audio haptics endpoint not available (hapticIface=" + hapticIface + " hapticEndpt=" + hapticEndpt + ")");
+            GkLog.d("DualSenseController", "Advanced audio haptics endpoint not available (hapticIface=" + hapticIface + " hapticEndpt=" + hapticEndpt + ")");
             return false;
         }
 
         final int fd = connection.getFileDescriptor();
         if (fd < 0) {
-            Log.w("DualSenseController", "Invalid USB file descriptor for advanced haptics (fd=" + fd + ")");
+            GkLog.w("DualSenseController", "Invalid USB file descriptor for advanced haptics (fd=" + fd + ")");
             return false;
         }
 
-        Log.i("DualSenseController", "Attempting nativeConnectHaptics fd=" + fd + " ifaceId=" + getAdvancedAudioHapticsInterfaceId() + " alt=" + getAdvancedAudioHapticsAlternateSetting() + " ep=0x" + Integer.toHexString(getAdvancedAudioHapticsEndpointAddress() & 0xFF));
+        GkLog.i("DualSenseController", "Attempting nativeConnectHaptics fd=" + fd + " ifaceId=" + getAdvancedAudioHapticsInterfaceId() + " alt=" + getAdvancedAudioHapticsAlternateSetting() + " ep=0x" + Integer.toHexString(getAdvancedAudioHapticsEndpointAddress() & 0xFF));
         
         boolean connected = HapticNative.nativeConnectHaptics(fd,
                 getAdvancedAudioHapticsInterfaceId(),
                 getAdvancedAudioHapticsAlternateSetting(),
                 (byte) getAdvancedAudioHapticsEndpointAddress());
-        Log.i("DualSenseController", "nativeConnectHaptics -> " + connected);
+        GkLog.i("DualSenseController", "nativeConnectHaptics -> " + connected);
         if (!connected) {
-            Log.w("DualSenseController", "nativeConnectHaptics failed — USB audio endpoint will not work. Check USB permissions and interface conflicts.");
+            GkLog.w("DualSenseController", "nativeConnectHaptics failed - USB audio endpoint will not work. Check USB permissions and interface conflicts.");
             return false;
         }
 
         boolean enabled = HapticNative.nativeEnableHaptics();
-        Log.i("DualSenseController", "nativeEnableHaptics -> " + enabled);
+        GkLog.i("DualSenseController", "nativeEnableHaptics -> " + enabled);
         if (!enabled) {
             HapticNative.nativeCleanupHaptics();
-            Log.w("DualSenseController", "nativeEnableHaptics failed");
+            GkLog.w("DualSenseController", "nativeEnableHaptics failed");
             return false;
         }
 
@@ -324,7 +324,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
         advancedAudioHapticsSender.start();
         advancedAudioHapticsRequested = true;
         advancedAudioHapticsPrimed = false;
-        Log.i("DualSenseController", "Advanced audio haptics started successfully");
+        GkLog.i("DualSenseController", "Advanced audio haptics started successfully");
         onAdvancedAudioHapticsStarted();
         return true;
     }
@@ -366,19 +366,19 @@ public abstract class AbstractDualSenseController extends AbstractController {
     @Override
     public boolean submitNativeAudioHapticsFrame(byte[] frame) {
         if (frame == null || frame.length == 0 || frame.length > 3920 || frame.length % 8 != 0) {
-            Log.w("DualSenseController", "submitNativeAudioHapticsFrame: invalid frame");
+            GkLog.w("DualSenseController", "submitNativeAudioHapticsFrame: invalid frame");
             return false;
         }
         if (!isAdvancedAudioHapticsActive() && !startAdvancedAudioHaptics()) {
-            Log.w("DualSenseController", "submitNativeAudioHapticsFrame: startAdvancedAudioHaptics() failed");
+            GkLog.w("DualSenseController", "submitNativeAudioHapticsFrame: startAdvancedAudioHaptics() failed");
             return false;
         }
         if (!advancedAudioHapticsPrimed && !tryPrimeAdvancedAudioHaptics()) {
-            Log.w("DualSenseController", "submitNativeAudioHapticsFrame: tryPrimeAdvancedAudioHaptics() failed");
+            GkLog.w("DualSenseController", "submitNativeAudioHapticsFrame: tryPrimeAdvancedAudioHaptics() failed");
             return false;
         }
         if (advancedAudioHapticsSender == null) {
-            Log.w("DualSenseController", "submitNativeAudioHapticsFrame: advancedAudioHapticsSender is null");
+            GkLog.w("DualSenseController", "submitNativeAudioHapticsFrame: advancedAudioHapticsSender is null");
             return false;
         }
         return advancedAudioHapticsSender.enqueueNativePcm(frame);
@@ -422,7 +422,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
 
     private boolean tryPrimeAdvancedAudioHaptics() {
         if (outEndpt == null) {
-            Log.w("DualSenseController", "tryPrimeAdvancedAudioHaptics: outEndpt is null");
+            GkLog.w("DualSenseController", "tryPrimeAdvancedAudioHaptics: outEndpt is null");
             return false;
         }
 
@@ -446,7 +446,7 @@ public abstract class AbstractDualSenseController extends AbstractController {
             return true;
         }
 
-        Log.w("DualSenseController", "Advanced haptics prime failed: " + res);
+        GkLog.w("DualSenseController", "Advanced haptics prime failed: " + res);
         return false;
     }
 

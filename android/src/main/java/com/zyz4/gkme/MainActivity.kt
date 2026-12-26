@@ -527,6 +527,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         dismissOverlapSelectionPicker()
+        stopLogPageUpdates()
         if (macroRecordingMode) {
             viewModel.cancelMacroRecording()
             macroRecordingMode = false
@@ -767,6 +768,9 @@ class MainActivity : ComponentActivity() {
     internal var isScreenOff = false
     internal var currentSettingsCategory = 0
     internal var settingsInflated = false
+    internal var settingsLogListener: ((String) -> Unit)? = null
+    internal var settingsLogRefreshPending = false
+    internal val settingsLogHandler = Handler(Looper.getMainLooper())
 
     /** 保活授权请求是否在途，避免重复跑 Shizuku 授权流程。 */
     internal var keepAliveGrantInFlight = false

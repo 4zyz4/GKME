@@ -1,7 +1,7 @@
 package com.zyz4.gkme.input
 
 import android.content.Context
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent

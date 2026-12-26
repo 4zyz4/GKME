@@ -1,6 +1,6 @@
 package com.zyz4.gkme.view
 
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -46,7 +46,7 @@ class TouchSampleRateTracker(private val tag: String) {
         if (now - lastLogTimeMs < LOG_THROTTLE_MS) return
         loggedRateHz = rateHz
         lastLogTimeMs = now
-        Log.d(tag, "识别到触控采样率 ≈ ${rateHz}Hz（采样间隔 ${String.format(Locale.US, "%.2f", intervalMs)}ms）")
+        Log.d(tag, "Detected touch sample rate ~ ${rateHz}Hz (sample interval ${String.format(Locale.US, "%.2f", intervalMs)}ms)")
     }
 
     companion object {

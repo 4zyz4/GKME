@@ -6,8 +6,7 @@ import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.os.SystemClock
-import android.util.Log
-
+import com.zyz4.gkme.log.GkLog as Log
 /**
  * SInput (Hand Held Legend / HOJA) pads over the USB driver.
  *

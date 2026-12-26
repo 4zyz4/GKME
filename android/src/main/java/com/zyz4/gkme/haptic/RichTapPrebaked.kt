@@ -1,7 +1,7 @@
 package com.zyz4.gkme.haptic
 
 import android.content.Context
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import org.json.JSONObject
 
 /**
@@ -44,7 +44,7 @@ object RichTapPrebaked {
             patterns = map
             loaded = true
         } catch (t: Throwable) {
-            Log.w(TAG, "加载预置 HE 失败", t)
+            Log.w(TAG, "Failed to load prebaked HE", t)
         }
     }
 

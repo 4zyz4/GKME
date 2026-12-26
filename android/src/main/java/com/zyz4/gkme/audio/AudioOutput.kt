@@ -6,7 +6,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.R
 import com.zyz4.gkme.i18n.AppStrings
 import com.zyz4.gkme.model.AudioDevice

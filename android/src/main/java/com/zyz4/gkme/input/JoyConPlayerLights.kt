@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.input.usb.HdRumbleCodec
 import com.zyz4.gkme.input.usb.wireless.dualsense.AndroidBluetoothHidHostTransport
 

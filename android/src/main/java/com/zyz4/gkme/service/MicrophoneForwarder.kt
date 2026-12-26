@@ -8,7 +8,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Process
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import androidx.core.content.ContextCompat
 import kotlin.math.sqrt
 

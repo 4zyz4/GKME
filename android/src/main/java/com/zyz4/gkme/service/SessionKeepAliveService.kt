@@ -12,7 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -80,9 +80,9 @@ class SessionKeepAliveService : Service() {
             if (shouldStop && context != null) {
                 try {
                     context.stopService(Intent(context, SessionKeepAliveService::class.java))
-                    Log.i(TAG, "请求停止会话保活服务")
+                    Log.i(TAG, "Requesting stop of session keep-alive service")
                 } catch (t: Throwable) {
-                    Log.w(TAG, "停止保活服务失败: ${t.message}")
+                    Log.w(TAG, "Failed to stop keep-alive service: ${t.message}")
                 }
             }
         }
@@ -115,7 +115,7 @@ class SessionKeepAliveService : Service() {
                     context,
                     Intent(context, SessionKeepAliveService::class.java),
                 )
-                Log.i(TAG, "请求启动会话保活服务")
+                Log.i(TAG, "Requesting start of session keep-alive service")
             } catch (t: Throwable) {
                 // Android 12+ 在后台启动前台服务可能被拒绝；此时保持原状，
                 // 等下一次回到前台或 onPause 时再尝试。
@@ -123,7 +123,7 @@ class SessionKeepAliveService : Service() {
                     state = STATE_IDLE
                     stopAfterStart = false
                 }
-                Log.w(TAG, "启动保活服务失败: ${t.message}")
+                Log.w(TAG, "Failed to start keep-alive service: ${t.message}")
             }
         }
 
@@ -152,7 +152,7 @@ class SessionKeepAliveService : Service() {
                         pendingStopContext = context.applicationContext
                         mainHandler.removeCallbacks(stopRunnable)
                         mainHandler.postDelayed(stopRunnable, STOP_DELAY_MS)
-                        Log.i(TAG, "会话保活服务将在 ${STOP_DELAY_MS}ms 后停止")
+                        Log.i(TAG, "Session keep-alive service will stop in ${STOP_DELAY_MS}ms")
                     }
                     STATE_STARTING -> {
                         // 关键：启动请求已发出，不能立刻 stopService。
@@ -163,7 +163,7 @@ class SessionKeepAliveService : Service() {
                 }
             }
             if (delayed) {
-                Log.i(TAG, "会话保活服务启动中，延后停止")
+                Log.i(TAG, "Session keep-alive service is starting; delaying stop")
             }
         }
     }
@@ -197,7 +197,7 @@ class SessionKeepAliveService : Service() {
                 state = STATE_IDLE
                 stopAfterStart = false
             }
-            Log.w(TAG, "进入前台失败: ${t.message}")
+            Log.w(TAG, "Failed to enter foreground: ${t.message}")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -213,10 +213,10 @@ class SessionKeepAliveService : Service() {
             }
         }
         if (stopNow) {
-            Log.i(TAG, "启动后收到停止请求，立即停止")
+            Log.i(TAG, "Stop request received right after start; stopping immediately")
             stopSelf()
         } else {
-            Log.i(TAG, "会话保活服务已进入前台")
+            Log.i(TAG, "Session keep-alive service entered foreground")
         }
         return START_NOT_STICKY
     }

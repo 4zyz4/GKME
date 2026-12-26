@@ -2,7 +2,7 @@ package com.zyz4.gkme.service
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
+import com.zyz4.gkme.log.GkLog as Log
 import com.zyz4.gkme.controlled.GamepadInjector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,16 +46,16 @@ internal object KeepAliveGrants {
         if (KeepAliveSettings.isOptimized(app)) return true
         synchronized(lock) {
             if (!waitForInitialized()) {
-                Log.i(TAG, "Shizuku 监听未初始化，跳过自动授权")
+                Log.i(TAG, "Shizuku listener not initialized; skipping automatic grant")
                 return false
             }
             // 没有 Shizuku 权限时不主动弹窗（后台弹窗体验差），交给界面上的手动入口。
             if (!GamepadInjector.binderAlive || !GamepadInjector.permissionGranted) {
-                Log.i(TAG, "Shizuku 不可用，跳过自动授权")
+                Log.i(TAG, "Shizuku unavailable; skipping automatic grant")
                 return false
             }
             if (!waitForService()) {
-                Log.i(TAG, "用户服务未就绪，跳过自动授权")
+                Log.i(TAG, "User service not ready; skipping automatic grant")
                 return false
             }
             if (!KeepAliveSettings.isOverlayGranted(app)) {
