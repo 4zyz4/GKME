@@ -20,11 +20,11 @@ fun localProperty(key: String): String? =
     localProperties.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
 
 // 版本号基准值，发版时改这里。
-val baseVersionCode = 41202
-val baseVersionName = "4.12.2"
+val baseVersionCode = 41300
+val baseVersionName = "4.13.0"
 
 // 版本号覆盖：夜间构建等非发版场景用，例如
-//   ./gradlew -Pgkme.versionName=4.12.2-nightly.20261122 -Pgkme.versionCode=41202 assembleRelease
+//   ./gradlew -Pgkme.versionName=4.13.0-nightly.20261122 -Pgkme.versionCode=41300 assembleRelease
 // 未传属性时保持基准值，本地普通构建行为不变。
 val versionCodeOverride: Int? = providers.gradleProperty("gkme.versionCode")
     .orNull?.trim()?.takeIf { it.isNotEmpty() }
