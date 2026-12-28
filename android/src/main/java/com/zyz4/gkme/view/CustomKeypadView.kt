@@ -14,6 +14,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.graphics.withClip
+import kotlin.math.roundToInt
 import com.zyz4.gkme.R
 import com.zyz4.gkme.model.ButtonPosition
 import com.zyz4.gkme.model.CenterShape
@@ -31,7 +32,7 @@ import com.zyz4.gkme.model.FillType
  *  8=down-right. */
 class CustomKeypadView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr), RenderOpacityControl {
 
     init {
         isClickable = true
@@ -64,6 +65,16 @@ class CustomKeypadView @JvmOverloads constructor(
     var appearanceTextColor: Int = 0xFFCCCCCC.toInt()
     var idleOpacity: Int = 100
     var activeOpacity: Int = 100
+    private var _renderOpacity: Float = 1f
+    override var renderOpacity: Float
+        get() = _renderOpacity
+        set(value) {
+            val v = value.coerceIn(0f, 1f)
+            if (_renderOpacity != v) {
+                _renderOpacity = v
+                invalidate()
+            }
+        }
 
     var keypadTexts: List<String> = ButtonPosition.KEYPAD_DEFAULT_TEXTS
         set(value) {
@@ -364,6 +375,10 @@ class CustomKeypadView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (side <= 0f) return
+        val layerAlpha = (renderOpacity * 255f).roundToInt().coerceIn(0, 255)
+        if (layerAlpha <= 0) return
+        val useLayer = layerAlpha < 255
+        if (useLayer) canvas.saveLayerAlpha(null, layerAlpha)
 
         textPaint.color = appearanceTextColor
 
@@ -535,6 +550,7 @@ class CustomKeypadView @JvmOverloads constructor(
         }
 
         canvas.restore()
+        if (useLayer) canvas.restore()
     }
 
     private fun drawCenteredText(canvas: Canvas, paint: Paint, text: String, cx: Float, cy: Float) {
@@ -675,7 +691,7 @@ class CustomKeypadView @JvmOverloads constructor(
 
     private fun handleDown(x: Float, y: Float) {
         isTouching = true
-        alpha = activeOpacity.coerceIn(0, 100) / 100f
+        renderOpacity = activeOpacity.coerceIn(0, 100) / 100f
         if (forceFollowFinger) {
             effectiveCenterX = x
             effectiveCenterY = y
@@ -707,7 +723,7 @@ class CustomKeypadView @JvmOverloads constructor(
 
     private fun handleUp() {
         isTouching = false
-        alpha = idleOpacity.coerceIn(0, 100) / 100f
+        renderOpacity = idleOpacity.coerceIn(0, 100) / 100f
         if (centerPressed) {
             centerPressed = false
             invalidate()
@@ -717,6 +733,7 @@ class CustomKeypadView @JvmOverloads constructor(
         if (forceFollowFinger) {
             effectiveCenterX = centerX
             effectiveCenterY = centerY
+            invalidate()
         }
         performClick()
     }

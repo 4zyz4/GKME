@@ -215,9 +215,18 @@ class GamepadLayoutApplier {
         }
     }
 
-    /** 值没变时不写属性，避免每帧无谓的 invalidate/重绘。 */
+    /**
+     * 值没变时不写属性，避免每帧无谓的 invalidate/重绘。
+     * 可能绘制到 bounds 之外的控件改用自绘不透明度，避免 View.alpha 离屏图层裁切图形。
+     */
     private fun setAlphaIfChanged(child: View, alpha: Float) {
-        if (child.alpha != alpha) child.alpha = alpha
+        val clamped = alpha.coerceIn(0f, 1f)
+        if (child is RenderOpacityControl) {
+            if (child.alpha != 1f) child.alpha = 1f
+            if (child.renderOpacity != clamped) child.renderOpacity = clamped
+        } else {
+            if (child.alpha != clamped) child.alpha = clamped
+        }
     }
 
     private fun applyChildSpecialProperties(

@@ -16,6 +16,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.roundToInt
 import com.zyz4.gkme.R
 import com.zyz4.gkme.model.ButtonPosition
 import com.zyz4.gkme.model.CenterShape
@@ -32,7 +33,7 @@ import com.zyz4.gkme.model.GamepadState
  *  reported. */
 class DpadPadView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr), RenderOpacityControl {
 
     /** Called when the reported D-pad value changes. [released] holds the bits to unset and
      *  [pressed] the bits to set (GamepadState.DPAD_UP/DOWN/LEFT/RIGHT, combinable). */
@@ -89,6 +90,16 @@ class DpadPadView @JvmOverloads constructor(
 
     var idleOpacity: Int = 100
     var activeOpacity: Int = 100
+    private var _renderOpacity: Float = 1f
+    override var renderOpacity: Float
+        get() = _renderOpacity
+        set(value) {
+            val v = value.coerceIn(0f, 1f)
+            if (_renderOpacity != v) {
+                _renderOpacity = v
+                invalidate()
+            }
+        }
 
     private var appearanceBitmap: Bitmap? = null
     private var activeBits = 0
@@ -189,6 +200,10 @@ class DpadPadView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (side <= 0f) return
+        val layerAlpha = (renderOpacity * 255f).roundToInt().coerceIn(0, 255)
+        if (layerAlpha <= 0) return
+        val useLayer = layerAlpha < 255
+        if (useLayer) canvas.saveLayerAlpha(null, layerAlpha)
 
         val dx = effectiveCenterX - centerX
         val dy = effectiveCenterY - centerY
@@ -270,6 +285,7 @@ class DpadPadView @JvmOverloads constructor(
         }
 
         canvas.restore()
+        if (useLayer) canvas.restore()
     }
 
     /** 圆形模式下，把四个方向箭头放在对应扇环的中间半径处。 */
@@ -424,14 +440,14 @@ class DpadPadView @JvmOverloads constructor(
     }
 
     private fun applyOutputAlpha() {
-        alpha = (if (outputBits != 0) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
+        renderOpacity = (if (outputBits != 0) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 isTouching = true
-                alpha = activeOpacity.coerceIn(0, 100) / 100f
+                renderOpacity = activeOpacity.coerceIn(0, 100) / 100f
                 if (forceFollowFinger) {
                     effectiveCenterX = event.x
                     effectiveCenterY = event.y
