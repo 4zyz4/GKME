@@ -150,13 +150,14 @@ class JoystickView @JvmOverloads constructor(
      * 由主机输出（实体手柄按下 L3/R3、摇杆偏移、宏/体感映射）驱动的激活外观：
      * 高亮底色/摇杆帽并按 idle/active 不透明度切换，不上报输入。
      */
-    fun setOutputActive(active: Boolean) {
+    fun setOutputActive(active: Boolean, applyOpacity: Boolean = true) {
         if (outputActive != active) {
             outputActive = active
             invalidate()
         }
-        // 整树布局会把不透明度重置为 idle；这里始终按最新输出重新应用。
-        if (!isTouching) applyOutputAlpha()
+        // 整树布局会把不透明度重置为 idle；这里按最新输出重新应用。
+        // 编辑模式（含不透明度预览）由布局统一控制，不能在此覆盖。
+        if (applyOpacity && !isTouching) applyOutputAlpha()
     }
 
     private fun applyOutputAlpha() {

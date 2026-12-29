@@ -87,15 +87,11 @@ class LinearTriggerView @JvmOverloads constructor(
         }
     }
 
-    override fun onDraw(canvas: android.graphics.Canvas) {
-        // Apply opacity for idle/active states
+    /** 按当前拖动/锁存/镜像状态应用 idle/active 不透明度。 */
+    private fun updateVisualAlpha() {
         val active = isDragging || latched || mirroredActive
         val targetAlpha = (if (active) activeOpacity else idleOpacity).coerceIn(0, 100) / 100f
-        if (alpha != targetAlpha) {
-            alpha = targetAlpha
-        }
-
-        super.onDraw(canvas)
+        if (alpha != targetAlpha) alpha = targetAlpha
     }
 
     /** 当前滑杆偏移占行程的比例 (0..1)。 */
@@ -121,6 +117,7 @@ class LinearTriggerView @JvmOverloads constructor(
         mirroredActive = active
         // 背景是 StateListDrawable（state_pressed 高亮），同时驱动 drawable 按下态。
         isPressed = active
+        if (!isGamepadEditMode()) updateVisualAlpha()
         invalidate()
     }
 
@@ -206,6 +203,7 @@ class LinearTriggerView @JvmOverloads constructor(
                 wasAtMax = currentValue >= 255
                 velocity.start(baseOffset, 0f, event.eventTime)
                 isPressed = true
+                updateVisualAlpha()
                 invalidate()
                 notifyVisual()
                 onValueChange?.invoke(currentValue)
@@ -266,6 +264,7 @@ class LinearTriggerView @JvmOverloads constructor(
                         // 自动保持：保留当前行程与位移，下一次拖动从该位置继续调整。
                         latched = true
                         isPressed = true
+                        updateVisualAlpha()
                         invalidate()
                         notifyVisual()
                         return true
@@ -278,6 +277,7 @@ class LinearTriggerView @JvmOverloads constructor(
                         onButtonUp?.invoke()
                     }
                     currentValue = 0
+                    updateVisualAlpha()
                     invalidate()
                     notifyVisual()
                     onValueChange?.invoke(0)
@@ -317,6 +317,7 @@ class LinearTriggerView @JvmOverloads constructor(
         idleOpacity = button.idleOpacity
         activeOpacity = button.activeOpacity
         prediction = button.prediction
+        if (!isGamepadEditMode()) updateVisualAlpha()
     }
 
     private companion object {

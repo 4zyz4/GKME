@@ -259,6 +259,7 @@ class GamepadLayout @JvmOverloads constructor(
         set(value) {
             if (field == value) return
             field = value
+            opacityRefreshPending = true
             pressedRefreshPending = true
             requestVisualRefresh()
         }
@@ -266,6 +267,7 @@ class GamepadLayout @JvmOverloads constructor(
         set(value) {
             if (field == value) return
             field = value
+            opacityRefreshPending = true
             pressedRefreshPending = true
             requestVisualRefresh()
         }
@@ -315,13 +317,14 @@ class GamepadLayout @JvmOverloads constructor(
 
     private fun flushVisualRefresh() {
         visualRefreshScheduled = false
-        if (opacityRefreshPending) {
-            opacityRefreshPending = false
-            refreshButtonOpacity()
-        }
+        // 先刷新按下态：不透明度依据按下集合计算，不能用到上一帧的旧状态。
         if (pressedRefreshPending) {
             pressedRefreshPending = false
             refreshStatePressed()
+        }
+        if (opacityRefreshPending) {
+            opacityRefreshPending = false
+            refreshButtonOpacity()
         }
         if (triggerRefreshPending) {
             triggerRefreshPending = false
@@ -404,14 +407,16 @@ class GamepadLayout @JvmOverloads constructor(
 
     /** Applies idle/active alpha to state-driven controls when the gamepad button
      *  state changes, without triggering a full layout. */
+    private fun isControlPressed(child: View): Boolean =
+        child in touchPressedViews || child in statePressedViews
+
     private fun refreshButtonOpacity() {
         gamepadLayoutApplier.refreshButtonOpacity(
             childCount = childCount,
             getChildAt = { i -> getChildAt(i) },
             getButtonId = ::getButtonId,
             buttons = buttonsById,
-            ctrlEntryBitMap = ctrlEntryBitMap,
-            pressedBits = _gamepadButtons,
+            isPressed = ::isControlPressed,
             isEditMode = isEditMode,
             previewOpacity = previewOpacity,
             previewButtonId = previewButtonId,
@@ -1884,12 +1889,16 @@ class GamepadLayout @JvmOverloads constructor(
     /** Touch press/release of [source]; highlights every control driving the same output. */
     fun markTouchPressed(source: View, pressed: Boolean) {
         val tokens = outputTokensOf(source)
+        var changed = false
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             if (child !== source && (tokens.isEmpty() || !sharesOutput(child, tokens))) continue
-            if (pressed) touchPressedViews.add(child) else touchPressedViews.remove(child)
+            val setChanged = if (pressed) touchPressedViews.add(child) else touchPressedViews.remove(child)
+            if (setChanged) changed = true
             applyPressedVisual(child)
         }
+        // 手指按下/抬起立即切换 idle/active 不透明度，不等待主机状态回传。
+        if (changed) refreshButtonOpacity()
     }
 
     private fun bitDown(mask: Int): Boolean {
@@ -1956,9 +1965,9 @@ class GamepadLayout @JvmOverloads constructor(
                         "rightJoystick" -> GamepadState.R3
                         else -> continue
                     }
-                    child.setOutputActive(bitDown(clickBit))
+                    child.setOutputActive(bitDown(clickBit), applyOpacity = !isEditMode)
                 }
-                child is DpadPadView -> child.setOutputBits(_gamepadDpad and dpadMask)
+                child is DpadPadView -> child.setOutputBits(_gamepadDpad and dpadMask, applyOpacity = !isEditMode)
             }
         }
     }
@@ -2063,7 +2072,6 @@ class GamepadLayout @JvmOverloads constructor(
             getChildAt = { i -> getChildAt(i) },
             getButtonId = ::getButtonId,
             buttons = buttonMap,
-            ctrlEntryBitMap = ctrlEntryBitMap,
             cellW = cellW,
             cellH = cellH,
             selectedButtonId = selectedButtonId,
@@ -2071,7 +2079,7 @@ class GamepadLayout @JvmOverloads constructor(
             previewOpacity = previewOpacity,
             previewButtonId = previewButtonId,
             previewIdleOpacity = previewIdleOpacity,
-            getPressedBits = { _gamepadButtons },
+            isPressed = ::isControlPressed,
             isAdaptiveContentButton = ::isAdaptiveContentButton,
             contentCapPx = { view, settings -> AppearanceApplier.contentCapPx(view, settings) },
             applyContentTextCap = { btn, capPx -> AppearanceApplier.applyContentTextCap(btn, capPx) },
@@ -2131,6 +2139,7 @@ class GamepadLayout @JvmOverloads constructor(
         // Newly (re)created controls must pick up the current host output immediately,
         // even when no further input event arrives.
         refreshStatePressed()
+        refreshButtonOpacity()
         refreshJoystickOutputs()
         refreshLinearTriggerOutputs()
     }

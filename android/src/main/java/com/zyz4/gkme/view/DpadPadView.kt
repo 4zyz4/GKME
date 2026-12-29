@@ -428,15 +428,16 @@ class DpadPadView @JvmOverloads constructor(
      * 由主机输出（实体手柄十字键、摇杆 4/8 向映射、宏）驱动的方向高亮与
      * idle/active 不透明度切换；只影响视觉，不上报输入。
      */
-    fun setOutputBits(bits: Int) {
+    fun setOutputBits(bits: Int, applyOpacity: Boolean = true) {
         val clipped = bits and (GamepadState.DPAD_UP or GamepadState.DPAD_DOWN or
             GamepadState.DPAD_LEFT or GamepadState.DPAD_RIGHT)
         if (outputBits != clipped) {
             outputBits = clipped
             invalidate()
         }
-        // 整树布局会把不透明度重置为 idle；这里始终按最新输出重新应用。
-        if (!isTouching) applyOutputAlpha()
+        // 整树布局会把不透明度重置为 idle；这里按最新输出重新应用。
+        // 编辑模式（含不透明度预览）由布局统一控制，不能在此覆盖。
+        if (applyOpacity && !isTouching) applyOutputAlpha()
     }
 
     private fun applyOutputAlpha() {

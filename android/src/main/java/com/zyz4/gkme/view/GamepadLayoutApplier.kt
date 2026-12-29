@@ -39,7 +39,6 @@ class GamepadLayoutApplier {
         getChildAt: (index: Int) -> View,
         getButtonId: (View) -> String?,
         buttons: Map<String, ButtonPosition>,
-        ctrlEntryBitMap: Map<String, Int>,
         cellW: Float,
         cellH: Float,
         selectedButtonId: String?,
@@ -47,14 +46,13 @@ class GamepadLayoutApplier {
         previewOpacity: Boolean,
         previewButtonId: String?,
         previewIdleOpacity: Boolean,
-        getPressedBits: () -> UInt,
+        isPressed: (View) -> Boolean,
         isAdaptiveContentButton: (String, View) -> Boolean,
         contentCapPx: (View, com.zyz4.gkme.model.AppSettings?) -> Int?,
         applyContentTextCap: (Button, Int) -> Unit,
         getRotation: (String) -> Int,
         appearanceSettings: com.zyz4.gkme.model.AppSettings?,
     ) {
-        val pressedBits = getPressedBits()
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             val id = getButtonId(child) ?: continue
@@ -80,7 +78,7 @@ class GamepadLayoutApplier {
             }
 
             applyChildOpacity(
-                child, pos, ctrlEntryBitMap, pressedBits, isEditMode, previewOpacity,
+                child, pos, isPressed(child), isEditMode, previewOpacity,
                 previewButtonId, previewIdleOpacity, selectedButtonId,
             )
 
@@ -166,8 +164,7 @@ class GamepadLayoutApplier {
         getChildAt: (index: Int) -> View,
         getButtonId: (View) -> String?,
         buttons: Map<String, ButtonPosition>,
-        ctrlEntryBitMap: Map<String, Int>,
-        pressedBits: UInt,
+        isPressed: (View) -> Boolean,
         isEditMode: Boolean,
         previewOpacity: Boolean,
         previewButtonId: String?,
@@ -180,7 +177,7 @@ class GamepadLayoutApplier {
             val pos = buttons[id] ?: continue
             if (!pos.visible) continue
             applyChildOpacity(
-                child, pos, ctrlEntryBitMap, pressedBits, isEditMode,
+                child, pos, isPressed(child), isEditMode,
                 previewOpacity, previewButtonId, previewIdleOpacity, null,
             )
         }
@@ -193,8 +190,7 @@ class GamepadLayoutApplier {
     private fun applyChildOpacity(
         child: View,
         pos: ButtonPosition,
-        ctrlEntryBitMap: Map<String, Int>,
-        pressedBits: UInt,
+        isDown: Boolean,
         isEditMode: Boolean,
         previewOpacity: Boolean,
         previewButtonId: String?,
@@ -207,9 +203,6 @@ class GamepadLayoutApplier {
         } else if (isEditMode) {
             setAlphaIfChanged(child, 1f)
         } else {
-            val baseId = child.tag?.toString()?.substringBefore("_") ?: ""
-            val bit = ctrlEntryBitMap[baseId] ?: 0
-            val isDown = bit != 0 && (pressedBits and bit.toUInt()) != 0u
             val opacityVal = if (isDown) pos.activeOpacity else pos.idleOpacity
             setAlphaIfChanged(child, opacityVal.coerceIn(0, 100) / 100f)
         }

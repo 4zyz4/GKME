@@ -1386,6 +1386,7 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
                 cursorAccumX = 0f
                 cursorAccumY = 0f
                 readConfig()
+                mousepadHighlight(mp, true, a)
 
                 // 距上一次单指轻点足够近 -> 本次视为双击的第二击
                 doubleTapArmed = doubleTapDragAction != MouseGestureAction.NONE &&
@@ -1430,7 +1431,6 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
                     if (activeDragBit != 0) { release(activeDragBit); activeDragBit = 0 }
                     doubleTapArmed = false
                     mp.isPressed = false
-                    mousepadHighlight(mp, false, a)
                 }
             }
             MotionEvent.ACTION_POINTER_UP -> {
@@ -1496,7 +1496,6 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
                 }
                 if (doubleTapArmed) {
                     mp.isPressed = false
-                    mousepadHighlight(mp, false, a)
                     a.performHaptic(isPress = false)
                 }
                 if (wasTap) {
@@ -1530,11 +1529,11 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
                 cursorAccumX = 0f
                 cursorAccumY = 0f
                 cursorTrackers.clear()
+                mousepadHighlight(mp, false, a)
             }
             MotionEvent.ACTION_CANCEL -> {
                 if (doubleTapArmed) {
                     mp.isPressed = false
-                    mousepadHighlight(mp, false, a)
                     a.performHaptic(isPress = false)
                 }
                 pendingClickRelease?.let { _mainHandler.removeCallbacks(it) }
@@ -1550,6 +1549,7 @@ internal fun MainActivity.attachMousepadGestures(mp: FrameLayout, useConfig: Boo
                 wheelAccumY = 0f
                 cursorAccumX = 0f
                 cursorAccumY = 0f
+                mousepadHighlight(mp, false, a)
             }
         }
         true
