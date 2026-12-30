@@ -1093,20 +1093,15 @@ class SdlPhysicalControllerBackend(private val context: Context) : PhysicalContr
         if (clamped < 1) {
             phoneHdOwned = false
             PhoneHdHaptics.stop(HapticSource.GAME_RUMBLE)
-            // 多马达路径在 VibratorManager 上启动：必须 manager.cancel() 才能停掉全部马达，
-            // 只 cancel 默认马达会遗漏其余马达直到 60s one-shot 过期。
             try { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) phoneVibratorManager()?.cancel() } catch (_: Exception) {}
             try { phoneVibrator()?.cancel() } catch (_: Exception) {}
             lastPhoneAmp = -1
             return
         }
         val vibrator = phoneVibrator() ?: return
-        if (clamped == lastPhoneAmp) return
         lastPhoneAmp = clamped
         try {
-            val effect = VibrationEffect.createWaveform(longArrayOf(50), intArrayOf(clamped), 0)
-            vibrator.cancel()
-            vibrator.vibrate(effect)
+            vibrator.vibrate(VibrationEffect.createOneShot(2000L, clamped))
         } catch (_: Exception) {}
     }
 

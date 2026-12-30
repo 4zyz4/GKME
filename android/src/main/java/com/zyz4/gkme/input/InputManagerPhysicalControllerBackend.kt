@@ -1050,19 +1050,15 @@ open class InputManagerPhysicalControllerBackend(private val context: Context) :
         if (clamped < 1) {
             phoneHdOwned = false
             PhoneHdHaptics.stop(HapticSource.GAME_RUMBLE)
-            // 多马达路径是在 VibratorManager 上启动的：必须用 manager.cancel() 才能停掉
-            // 全部马达，只 cancel 默认马达会遗漏其余马达，直到 60s one-shot 自行过期。
             try { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) phoneVibratorManager()?.cancel() } catch (_: Exception) {}
             try { phoneVibrator()?.cancel() } catch (_: Exception) {}
             lastPhoneAmp = -1
             return
         }
-        if (clamped == lastPhoneAmp) return
         val vibrator = phoneVibrator() ?: return
         lastPhoneAmp = clamped
         try {
-            vibrator.cancel()
-            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(50), intArrayOf(clamped), 0))
+            vibrator.vibrate(VibrationEffect.createOneShot(2000L, clamped))
         } catch (_: Exception) {
         }
     }
