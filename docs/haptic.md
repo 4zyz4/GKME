@@ -219,9 +219,10 @@ type 2 + core ≥ 24 上会保留全部特性：
   - 低频：每个周期单独投递**单个**脉冲效果（`RichTapLowFreq.pulse`），不在一条效果里塞多个脉冲。
   - 普通连续按 backend 分流：
     - **type2 core≥32**（`realtimeAdjust`）：`updateParameter` 实时调参（16ms 采样、无量化）；
-    - **type1 / 旧 type2**（非 PWLE）：复用 `PcmHeEncoder` 做 100ms×2 事件流式分块（200ms/块、无 stop 链接），
-      起始先投即时单效果、以 `setSeam` 无缝接入分块，取代 500ms 单效果重投递；
-    - **PWLE**：保留单效果 + `MIN_RESUBMIT_NS=500ms` 节流与 `REFRESH_NS=700ms` 刷新。
+    - **type1 / 旧 type2**（非 PWLE）：默认用单条 5s 长效果保持（稳定态每 4s 才刷新一次，避免周期重投递
+      重启 LRA）；参数变化时进入 `PcmHeEncoder` 流式分块（100ms×2 事件、200ms/块、无 stop 链接），
+      稳定约 300ms 后切回长效果，不再无谓每 200ms 重启；
+    - **PWLE**：保留单效果 + `MIN_RESUBMIT_NS=500ms` 节流与 `REFRESH_NS=4s` 刷新。
 - 其他入口：`playClick`（BUTTON）、`playEffect`、`playPrebaked`、`playLowFrequency`、`stop(source)`。
 - **游戏 rumble 不做低频脉冲分段**（会一顿一顿）：低频（强）马达用谐振点、高频（弱）马达用 ≈210Hz 的连续效果，且该通路**不做幅度-频率补偿**（直接透传强度）。
 
@@ -474,8 +475,8 @@ Android 的同步 `bulkTransfer` 在这个频率上没有余量；mu-law 把周�
 | 低频脉冲 | ratio 0.35、min 3ms、min period 4ms |
 | 控制点内缩 / accent | `EDGE_POINT_MS=2` / 5ms |
 | 连续调度 tick | 实时 16ms / 流式 25ms / legacy 100ms |
-| legacy 重投递 | 500ms 最小 / 700ms 刷新（PWLE 等） |
-| 连续效果时长 | 1000ms |
+| legacy 重投递 | 500ms 最小 / 4s 刷新（PWLE 等） |
+| 连续效果时长 | 5000ms |
 | 量化 | 已移除（全精度） |
 | type2 头部 tag | 256/513/514 |
 | PWLE 分块 / 最短尾块 | 200ms / 20ms |

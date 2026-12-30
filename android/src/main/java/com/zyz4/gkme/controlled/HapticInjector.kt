@@ -36,10 +36,11 @@ object HapticInjector {
      * 在每圈衔接处有约 200ms 断点，而连续重投递新的 effect 可无缝衔接。因此这里用一段
      * 较短效果 + PhoneHdHaptics 定时重投递的方式实现持续震动。
      *
-     * 取 1000ms：单段更短，来源停止后残留尾音更短；重投递由 PhoneHdHaptics.REFRESH_NS
-     * 联动保持在其内。
+     * 取 5000ms（单事件上限）：稳定连续振动不要每 700ms 靠 stop+start 刷新一次，否则
+     * 每次重投递都会让 LRA 重新起振造成可感知的断续；重投递由 PhoneHdHaptics.REFRESH_NS
+     * 联动保持在其内（稳定态约 4s 才刷新一次）。
      */
-    internal const val CONTINUOUS_DURATION_MS = 1_000
+    internal const val CONTINUOUS_DURATION_MS = 5_000
 
     @Volatile
     var service: RemoteHapticService? = null

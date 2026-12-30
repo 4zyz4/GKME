@@ -17,10 +17,10 @@ import java.util.concurrent.TimeUnit
  * 优化后的连续震动分流：
  * - **type2 core ≥ 32**：`createHapticParameter` 实时调参，无需 stop+start；取消幅度/频率
  *   量化，并以 [REALTIME_TICK_MS] 采样，大幅降低包络台阶；
- * - **其余非 PWLE backend**（type1 / 旧 type2）：不再用“单效果 + 500ms 重投递”，而是复用
- *   多事件分块流式编码（[PcmHeEncoder]，100ms×2 事件/块、无 stop 链接），把振幅/频率
- *   变化以分段线性包络的方式连续投递，规避反复 stop+start 造成的掉幅与 500ms 台阶；
- *   首帧仍先投递一条即时效果保证起振，再无缝接入流式分块；
+ * - **其余非 PWLE backend**（type1 / 旧 type2）：参数稳定时用单条 5s 长效果保持，不再
+ *   周期性重投递；只有振幅/频率变化时才进入多事件分块流式编码（[PcmHeEncoder]，
+ *   100ms×2 事件/块、无 stop 链接），把变化以分段线性包络连续投递；参数稳定约
+ *   [STREAM_SETTLE_NS] 后切回长效果，避免长振动中每个 200ms 分块都重启一次马达；
  * - **PWLE（type4）**：保留单效果 + 节流刷新（分块替换可能有切换间隙），但不再量化。
  *
  * 低于马达下限的目标频率（`wantLowHz>0`）另走一路：按目标周期**逐周期单独投递一个脉冲**
@@ -83,15 +83,23 @@ object PhoneHdHaptics {
     @Volatile
     private var task: ScheduledFuture<*>? = null
 
+    /** 串行化播放/停止状态与 HD 下发，避免 stop 与调度线程的流式分块投递交错。 */
+    private val controlLock = Any()
+
     // ── 连续震动流式分块状态（仅调度线程读写编码器；其他线程通过 streamResetPending 通知复位） ──
     private val streamLock = Any()
     private var streamEncoder: PcmHeEncoder? = null
     private var streamHe2: Boolean = false
     private var streamCompensate: Boolean = true
     private var lastStreamSampleNs: Long = 0L
+    private var streamEncoding: Boolean = false
+    private var lastWantChangeNs: Long = 0L
 
     @Volatile
     private var streamResetPending: Boolean = true
+
+    @Volatile
+    private var streamDirty: Boolean = false
 
     private val DEFAULT_FREQ = RichTapFrequency.HE_AT_RESONANCE    // ≈170 Hz（谐振点）
     private val HIGH_FREQ = RichTapFrequency.hzToHe(210.0)         // ≈210 Hz
@@ -100,8 +108,14 @@ object PhoneHdHaptics {
     /** 两次重投递之间的最小间隔；小于此值的参数变化会合并。 */
     private const val MIN_RESUBMIT_NS = 500_000_000L
 
-    /** 参数稳定时的重投递间隔，须小于单次效果时长（HapticInjector 里为 1000ms）。 */
-    private const val REFRESH_NS = 700_000_000L
+    /** 参数稳定时的重投递间隔，须小于单次效果时长（HapticInjector 里为 5000ms）。 */
+    private const val REFRESH_NS = 4_000_000_000L
+
+    /** 参数变化停止多久后切回单条长效果（避免持续变化时仍频繁重启分块）。 */
+    private const val STREAM_SETTLE_NS = 300_000_000L
+
+    /** 切回长效果前至少让当前分块播放这么久，避免刚下发分块又立刻重启。 */
+    private const val STREAM_MIN_HOLD_NS = 150_000_000L
 
     /** 普通连续效果的调度线程检查周期（仅非流式 legacy 路径）。 */
     private const val CHECK_INTERVAL_MS = 100L
@@ -152,37 +166,46 @@ object PhoneHdHaptics {
             Triple(lp, f, false)
         }
 
-        // 曾被更高优先级抢占（如自适应扳机）时不持有所有权；恢复后需要重投递。
-        val wasOwner = HapticInjector.owner() === source
-        // 被更高优先级来源占用：静默（返回 true 让调用方不要回退系统震动）。
-        if (!HapticInjector.acquire(source)) return true
+        synchronized(controlLock) {
+            // 曾被更高优先级抢占（如自适应扳机）时不持有所有权；恢复后需要重投递。
+            val wasOwner = HapticInjector.owner() === source
+            // 被更高优先级来源占用：静默（返回 true 让调用方不要回退系统震动）。
+            if (!HapticInjector.acquire(source)) return true
 
-        val previousSource = activeSource
-        val previousLowHz = wantLowHz
-        wantAmp = amp
-        wantFreq = freq
-        wantLowHz = lowHz
-        wantCompensate = compensate
-        activeSource = source
+            val previousSource = activeSource
+            val previousLowHz = wantLowHz
+            val previousAmp = wantAmp
+            val previousFreq = wantFreq
+            val previousCompensate = wantCompensate
+            wantAmp = amp
+            wantFreq = freq
+            wantLowHz = lowHz
+            wantCompensate = compensate
+            activeSource = source
 
-        if (!active) {
-            if (submit(source)) {
-                active = true
-                markStreamReset()
-                ensureScheduled()
-                return true
+            if (!active) {
+                if (submit(source)) {
+                    active = true
+                    markStreamReset()
+                    ensureScheduled()
+                    return true
+                }
+                activeSource = null
+                HapticInjector.release(source)
+                return false
             }
-            activeSource = null
-            HapticInjector.release(source)
-            return false
+            // 来源切换或被抢占恢复后需立即重投递；由低频脉冲切回连续时也立即投递，
+            // 避免等下一个 200ms 分块造成空档。同来源的连续参数变化交给调度线程处理。
+            val resumedFromLowFreq = previousLowHz > 0.0 && lowHz <= 0.0
+            if (previousSource != source || !wasOwner || resumedFromLowFreq) {
+                if (submit(source)) markStreamReset()
+            } else if (lowHz <= 0.0 &&
+                (previousAmp != amp || previousFreq != freq || previousCompensate != compensate)
+            ) {
+                markStreamDirty()
+            }
+            return true
         }
-        // 来源切换或被抢占恢复后需立即重投递；由低频脉冲切回连续时也立即投递，
-        // 避免等下一个 200ms 分块造成空档。同来源的连续参数变化交给调度线程处理。
-        val resumedFromLowFreq = previousLowHz > 0.0 && lowHz <= 0.0
-        if (previousSource != source || !wasOwner || resumedFromLowFreq) {
-            if (submit(source)) markStreamReset()
-        }
-        return true
     }
 
     /** 按键反馈用的短促点击。[strength] 0-255。被更高优先级来源占用时静默（返回 true）。 */
@@ -243,35 +266,39 @@ object PhoneHdHaptics {
     /** 停止 HD 持续震动。传入 [source] 时仅当当前来源匹配才停止，避免让位后误杀别的来源；
      *  不传 [source] 视为硬停止（用户关闭 HD），清除所有已投递的效果。 */
     fun stop(source: HapticSource? = null): Boolean {
-        if (source != null && activeSource != source) return false
-        val owned = activeSource
-        active = false
-        activeSource = null
-        appliedAmp = -1
-        appliedFreq = -1
-        appliedLowHz = 0.0
-        appliedCompensate = true
-        appliedSource = null
-        cancelTask()
-        markStreamReset()
-        when {
-            source == null -> HapticInjector.stop()
-            owned != null -> HapticInjector.stopOwnedBy(owned)
+        synchronized(controlLock) {
+            if (source != null && activeSource != source) return false
+            val owned = activeSource
+            active = false
+            activeSource = null
+            appliedAmp = -1
+            appliedFreq = -1
+            appliedLowHz = 0.0
+            appliedCompensate = true
+            appliedSource = null
+            cancelTask()
+            markStreamReset()
+            when {
+                source == null -> HapticInjector.stop()
+                owned != null -> HapticInjector.stopOwnedBy(owned)
+            }
+            return true
         }
-        return true
     }
 
     /** 断开/心跳丢失后复位内部缓存。 */
     fun reset() {
-        active = false
-        activeSource = null
-        appliedAmp = -1
-        appliedFreq = -1
-        appliedLowHz = 0.0
-        appliedCompensate = true
-        appliedSource = null
-        cancelTask()
-        markStreamReset()
+        synchronized(controlLock) {
+            active = false
+            activeSource = null
+            appliedAmp = -1
+            appliedFreq = -1
+            appliedLowHz = 0.0
+            appliedCompensate = true
+            appliedSource = null
+            cancelTask()
+            markStreamReset()
+        }
     }
 
     /** 用当前期望值投递一次；成功返回 true。低频时只投递**单个**脉冲。 */
@@ -379,33 +406,69 @@ object PhoneHdHaptics {
      */
     private fun streamContinuousTick(source: HapticSource, now: Long) {
         var json: String? = null
+        var resubmitLong = false
         synchronized(streamLock) {
             val enc = ensureStreamEncoderLocked()
+            var skipSample = false
             if (streamResetPending) {
                 enc.resetStream()
                 enc.setSeam(wantAmp / 255f, wantFreq)
                 lastStreamSampleNs = now
                 streamResetPending = false
+                streamEncoding = false
+                streamDirty = false
+                lastWantChangeNs = now
             } else {
-                if (lastStreamSampleNs == 0L) lastStreamSampleNs = now
-                val dtMs = ((now - lastStreamSampleNs) / 1_000_000L).toInt()
-                    .coerceIn(1, STREAM_MAX_DT_MS)
-                lastStreamSampleNs = now
-                json = enc.addSample(dtMs, wantAmp / 255f, wantFreq)
+                if (streamDirty) {
+                    streamDirty = false
+                    if (!streamEncoding) {
+                        // 进入变化编码：从当前正在播放的电平/频率淡入新值，避免跳变。
+                        streamEncoding = true
+                        val seamAmp = if (appliedAmp >= 0) appliedAmp / 255f else wantAmp / 255f
+                        val seamFreq = if (appliedFreq >= 0) appliedFreq else wantFreq
+                        enc.resetStream()
+                        enc.setSeam(seamAmp, seamFreq)
+                        lastStreamSampleNs = now
+                        skipSample = true
+                    }
+                    lastWantChangeNs = now
+                }
+                if (streamEncoding) {
+                    if (now - lastWantChangeNs >= STREAM_SETTLE_NS &&
+                        now - lastSubmitNs >= STREAM_MIN_HOLD_NS
+                    ) {
+                        // 参数已稳定：切回单条长效果，后续不再每 200ms 重启马达。
+                        streamEncoding = false
+                        streamDirty = false
+                        enc.resetStream()
+                        lastStreamSampleNs = 0L
+                        resubmitLong = true
+                    } else if (!skipSample) {
+                        if (lastStreamSampleNs == 0L) lastStreamSampleNs = now
+                        val dtMs = ((now - lastStreamSampleNs) / 1_000_000L).toInt()
+                            .coerceIn(1, STREAM_MAX_DT_MS)
+                        lastStreamSampleNs = now
+                        json = enc.addSample(dtMs, wantAmp / 255f, wantFreq)
+                    }
+                }
             }
         }
-        if (json != null && active && activeSource === source &&
-            HapticInjector.startEffect(json, source)
-        ) {
-            appliedAmp = wantAmp
-            appliedFreq = wantFreq
-            appliedLowHz = 0.0
-            appliedCompensate = wantCompensate
-            appliedSource = source
-            lastSubmitNs = System.nanoTime()
+        synchronized(controlLock) {
+            if (active && activeSource === source) {
+                if (resubmitLong) {
+                    submit(source)
+                } else if (json != null && HapticInjector.startEffect(json, source)) {
+                    appliedAmp = wantAmp
+                    appliedFreq = wantFreq
+                    appliedLowHz = 0.0
+                    appliedCompensate = wantCompensate
+                    appliedSource = source
+                    lastSubmitNs = System.nanoTime()
+                }
+                // 兜底：稳定长效果在结束前刷新；分块流式期间每次成功下发都会刷新 lastSubmitNs。
+                if (now - lastSubmitNs >= REFRESH_NS) submit(source)
+            }
         }
-        // 兜底：分块正常每 200ms 到达；若编码/下发异常未产出，仍按 REFRESH_NS 刷新单效果。
-        if (active && activeSource === source && now - lastSubmitNs >= REFRESH_NS) submit(source)
     }
 
     /** 按当前机型和补偿模式准备流式编码器；配置变化时重建并复位跨接。 */
@@ -434,7 +497,16 @@ object PhoneHdHaptics {
     private fun markStreamReset() {
         synchronized(streamLock) {
             streamResetPending = true
+            streamEncoding = false
+            streamDirty = false
             lastStreamSampleNs = 0L
+        }
+    }
+
+    /** 标记连续参数发生变化，下一 tick 进入流式包络编码。 */
+    private fun markStreamDirty() {
+        synchronized(streamLock) {
+            streamDirty = true
         }
     }
 
