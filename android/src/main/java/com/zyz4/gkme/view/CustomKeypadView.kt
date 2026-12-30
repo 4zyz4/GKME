@@ -14,7 +14,6 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.graphics.withClip
-import kotlin.math.roundToInt
 import com.zyz4.gkme.R
 import com.zyz4.gkme.model.ButtonPosition
 import com.zyz4.gkme.model.CenterShape
@@ -375,10 +374,6 @@ class CustomKeypadView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (side <= 0f) return
-        val layerAlpha = (renderOpacity * 255f).roundToInt().coerceIn(0, 255)
-        if (layerAlpha <= 0) return
-        val useLayer = layerAlpha < 255
-        if (useLayer) canvas.saveLayerAlpha(null, layerAlpha)
 
         textPaint.color = appearanceTextColor
 
@@ -550,7 +545,6 @@ class CustomKeypadView @JvmOverloads constructor(
         }
 
         canvas.restore()
-        if (useLayer) canvas.restore()
     }
 
     private fun drawCenteredText(canvas: Canvas, paint: Paint, text: String, cx: Float, cy: Float) {

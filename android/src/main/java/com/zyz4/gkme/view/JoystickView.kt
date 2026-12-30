@@ -14,7 +14,6 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 class JoystickView @JvmOverloads constructor(
@@ -183,10 +182,6 @@ class JoystickView @JvmOverloads constructor(
     @SuppressLint("UseKtx")
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val layerAlpha = (renderOpacity * 255f).roundToInt().coerceIn(0, 255)
-        if (layerAlpha <= 0) return
-        val useLayer = layerAlpha < 255
-        if (useLayer) canvas.saveLayerAlpha(null, layerAlpha)
         canvas.save()
         canvas.rotate(axisRotation.toFloat(), effectiveCenterX, effectiveCenterY)
 
@@ -250,7 +245,6 @@ class JoystickView @JvmOverloads constructor(
         }
 
         canvas.restore()
-        if (useLayer) canvas.restore()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

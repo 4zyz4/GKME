@@ -2144,6 +2144,19 @@ class GamepadLayout @JvmOverloads constructor(
         refreshLinearTriggerOutputs()
     }
 
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (child !is RenderOpacityControl) return super.drawChild(canvas, child, drawingTime)
+        val alpha = (child.renderOpacity * 255f).roundToInt().coerceIn(0, 255)
+        if (alpha <= 0) return true
+        if (alpha >= 255) return super.drawChild(canvas, child, drawingTime)
+        // 在父布局图层中合成透明度：父 canvas 的裁剪范围是整块布局，
+        // 不会像控件自身图层那样把跟随手指绘制到 bounds 之外的图形裁掉。
+        val save = canvas.saveLayerAlpha(null, alpha)
+        val drawn = super.drawChild(canvas, child, drawingTime)
+        canvas.restoreToCount(save)
+        return drawn
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
