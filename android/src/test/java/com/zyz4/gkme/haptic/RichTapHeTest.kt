@@ -43,6 +43,9 @@ class RichTapHeTest {
         val json = RichTapHe.continuous(70, 1000)
         assertTrue(json.contains("\"Duration\":1000"))
         assertTrue(json.contains("\"Frequency\":70"))
+        val times = Regex("\"Time\":(\\d+)").findAll(json).map { it.groupValues[1].toInt() }.toList()
+        // 控制点聚到两端，避免引擎按段长叠加起振/衰减。
+        assertEquals(listOf(0, 2, 998, 1000), times)
     }
 
     @Test

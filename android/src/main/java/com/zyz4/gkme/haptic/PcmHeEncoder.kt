@@ -45,6 +45,11 @@ class PcmHeEncoder(
     val pointsPerEvent: Int = 4,
     /** true 时输出 HE2.0 JSON（原生多 pattern/16 点通道）；false 输出 HE1.0。 */
     val he2: Boolean = false,
+    /**
+     * 是否做幅度-频率补偿。音频/自适应扳机通路需要（同一强度在不同 HE 下听感一致）；
+     * 游戏大小马达启发式通路按真机标定**不做补偿、直接透传强度**，故传 false。
+     */
+    private val compensateFrequency: Boolean = true,
 ) {
 
     init {
@@ -143,6 +148,15 @@ class PcmHeEncoder(
     }
 
     /**
+     * 指定下一段编码的跨接起点电平（不重置分块缓冲）。用于“已经有一条即时效果在播”
+     * 后无缝切到流式分块：首事件从当前正在播放的电平/频率接入，避免从 0 重新爬升。
+     */
+    fun setSeam(amp01: Float, he: Int) {
+        seamAmp = amp01.coerceIn(0f, 1f).toDouble()
+        seamHe = he.coerceIn(0, 100).toDouble()
+    }
+
+    /**
      * 追加一帧。
      *
      * @param dtMs   距上一帧的毫秒数（≥1）。
@@ -152,14 +166,17 @@ class PcmHeEncoder(
      */
     fun addSample(dtMs: Int, amp01: Float, he: Int): String? {
         val amp = amp01.coerceIn(0f, 1f)
-        val e = tMs / eventMs
-        if (accentMs > 0 && e < eventsPerChunk) detectStart(amp, tMs)
-
-        if (e >= eventsPerChunk) {
-            val json = build()
+        // 先收走已经写满的上一个分块，再把当前帧计入新分块。这样构建分块不会丢掉
+        // 跨边界那一帧的 dt，分块提交节拍与效果时长严格对齐（否则每块末尾会多出一个
+        // 帧间隔的空档）。
+        var completed: String? = null
+        if (tMs >= eventsPerChunk * eventMs) {
+            completed = build()
             reset()
-            return json
         }
+        val e = (tMs / eventMs).coerceIn(0, eventsPerChunk - 1)
+        if (accentMs > 0) detectStart(amp, tMs)
+
         val local = tMs - e * eventMs
         val p = (local * points / eventMs).coerceIn(0, points - 1)
         ampSum[e][p] += amp
@@ -167,7 +184,7 @@ class PcmHeEncoder(
         heSum[e][p] += he.coerceIn(0, 100).toDouble()
         count[e][p]++
         tMs += dtMs.coerceAtLeast(1)
-        return null
+        return completed
     }
 
     /**
@@ -319,7 +336,11 @@ class PcmHeEncoder(
         val offset = (he - base).coerceIn(-MAX_OFFSET, MAX_OFFSET)
         // 幅度-频率补偿：实际驱动频率 = 事件基频 + 曲线偏移，偏离谐振（HE 56）时抬升驱动幅度。
         val effHe = (base + offset).roundToInt().coerceIn(0, 100)
-        val target = RichTapEngine.compensateNormalized(amp, effHe)
+        val target = if (compensateFrequency) {
+            RichTapEngine.compensateNormalized(amp, effHe)
+        } else {
+            amp.coerceIn(0.0, 1.0)
+        }
         // 引擎把曲线强度按次方律 (a = c·1.14^(10(c-1))) 转成驱动幅度，这里做逆变换，
         // 使 LRA 的实际位移幅度线性跟随原 PCM 的包络。
         val intensity = RichTapEngine.amplitudeToCurve(target)

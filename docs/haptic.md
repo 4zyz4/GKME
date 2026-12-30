@@ -192,6 +192,11 @@ type 2 + core ≥ 24 上会保留全部特性：
   - 音频起点过冲 `detectStart`：每次静音→有声必发；强度 = `amplitudeToCurve(min(1, 起始音量 × 5.0))`，
     时长 5ms，用于补偿 LRA 从静止起振时的幅度不足。
 - `flush()` / `noteSilence()` 会把下一次有声帧标记为音频起点；`reset()` 保留 `seamAmp/seamHe`。
+- `setSeam(amp01, he)`：把下一段跨接起点设到指定电平/频率，供“先投即时效果、再无缝切入流式分块”使用。
+- `compensateFrequency`（默认 true）：音频/自适应扳机做幅度-频率补偿；游戏大小马达启发式通路传 false，
+  直接透传强度（真机谐振点与 169Hz 假设不符）。
+- `addSample()` 在收走已满分块后仍把当前帧计入新分块，分块提交节拍与效果时长严格对齐，
+  不会在每块末尾丢掉一个帧间隔。
 
 > 设计细节与真机复核见 [richtap-hd-vibration.md §9](richtap-hd-vibration.md)。
 
@@ -204,15 +209,19 @@ type 2 + core ≥ 24 上会保留全部特性：
 `haptic/PhoneHdHaptics.kt`。手机 LRA HD 门面 + 节流重投递。
 
 - `enabled`（设置同步）；`playMotors(left,right,frequencyHz,source)`：
-  - `amp=max(l,r)`；`quantizeAmp` 16 级、`quantizeHe` 4 级降低重启频率。
-  - `frequencyHz>0` 且低于下限 → 低频（逐周期单独投递脉冲）；否则 `quantizeHe(hzToHe)`；`frequencyHz<=0` 用
+  - `amp=max(l,r)`，**不再做 16 级幅度 / 4 级 HE 量化**（量化台阶本身会引入失真；重启频率由节流/流式控制）。
+  - `frequencyHz>0` 且低于下限 → 低频（逐周期单独投递脉冲）；否则 `hzToHe` 直出 HE 频率；`frequencyHz<=0` 用
     `frequencyForMotors` 启发式（`r>l→≈210Hz`，否则（含相等）→谐振点）。
   - **幅度-频率补偿**：`frequencyHz>0`（真实音高）走补偿；`frequencyHz<=0`（大小马达启发式）**不补偿、直接透传强度**（`startContinuous(..., compensate=false)`）。真机谐振点与 169Hz 假设不符，补偿会把 ≈210Hz 反抬到强于谐振点。
   - `acquire(source)` 失败静默返回 true。
-- 调度线程 `GkmeHdUpdate`，tick 间隔按模式：普通连续 `CHECK_INTERVAL_MS=100ms`；低频按目标周期。
+- 调度线程 `GkmeHdUpdate`，tick 间隔按模式：低频按目标周期；type2 实时调参 16ms；流式分块采样 25ms；
+  PWLE/legacy 连续 100ms。
   - 低频：每个周期单独投递**单个**脉冲效果（`RichTapLowFreq.pulse`），不在一条效果里塞多个脉冲。
-  - 普通连续：参数变化时，若 `realtimeAdjust && 同源` 走 `updateParameter` 实时调参（type2 core≥32），
-    否则等 `MIN_RESUBMIT_NS=500ms` 再 `submit`；参数稳定时每 `REFRESH_NS=700ms` 重投递延续效果。
+  - 普通连续按 backend 分流：
+    - **type2 core≥32**（`realtimeAdjust`）：`updateParameter` 实时调参（16ms 采样、无量化）；
+    - **type1 / 旧 type2**（非 PWLE）：复用 `PcmHeEncoder` 做 100ms×2 事件流式分块（200ms/块、无 stop 链接），
+      起始先投即时单效果、以 `setSeam` 无缝接入分块，取代 500ms 单效果重投递；
+    - **PWLE**：保留单效果 + `MIN_RESUBMIT_NS=500ms` 节流与 `REFRESH_NS=700ms` 刷新。
 - 其他入口：`playClick`（BUTTON）、`playEffect`、`playPrebaked`、`playLowFrequency`、`stop(source)`。
 - **游戏 rumble 不做低频脉冲分段**（会一顿一顿）：低频（强）马达用谐振点、高频（弱）马达用 ≈210Hz 的连续效果，且该通路**不做幅度-频率补偿**（直接透传强度）。
 
@@ -464,9 +473,10 @@ Android 的同步 `bulkTransfer` 在这个频率上没有余量；mu-law 把周�
 | AUDIO 活跃/释放 | 4 / 120ms |
 | 低频脉冲 | ratio 0.35、min 3ms、min period 4ms |
 | 控制点内缩 / accent | `EDGE_POINT_MS=2` / 5ms |
-| 重投递 | 500ms 最小 / 700ms 刷新 / 100ms tick |
+| 连续调度 tick | 实时 16ms / 流式 25ms / legacy 100ms |
+| legacy 重投递 | 500ms 最小 / 700ms 刷新（PWLE 等） |
 | 连续效果时长 | 1000ms |
-| 量化 | amp 16 级 / HE 4 级 |
+| 量化 | 已移除（全精度） |
 | type2 头部 tag | 256/513/514 |
 | PWLE 分块 / 最短尾块 | 200ms / 20ms |
 | PWLE 控制点 | 设备 `min/max` 与最短/最长时长约束；HE 56 = 谐振 |

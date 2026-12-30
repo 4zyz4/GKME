@@ -23,14 +23,16 @@ object RichTapHe {
      */
     fun continuous(frequency: Int, durationMs: Int): String {
         val dur = durationMs.coerceAtLeast(20)
-        val head = dur / 8
-        val tail = (dur - dur / 8).coerceAtLeast(head)
+        // 控制点聚到两端（0, ε, dur-ε, dur）。真机实测均匀分布的内部点在首尾段会被
+        // 引擎加上与段长成比例的起振/衰减（1000ms 时长约 125ms 的包络爬升），聚到两端
+        // 后事件内部平直。见 docs/richtap-hd-vibration.md §13。
+        val edge = 2.coerceAtMost((dur / 4).coerceAtLeast(1))
         return build(
             type = "continuous",
             frequency = frequency,
             durationMs = dur,
             intensity = 100,
-            curve = listOf(0 to 1.0, head to 1.0, tail to 1.0, dur to 1.0),
+            curve = listOf(0 to 1.0, edge to 1.0, (dur - edge) to 1.0, dur to 1.0),
         )
     }
 

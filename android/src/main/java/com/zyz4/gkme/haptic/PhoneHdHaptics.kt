@@ -14,8 +14,14 @@ import java.util.concurrent.TimeUnit
  * - 每次 `stop()+start()` 后 LRA 需要重新爬升，重投递越频繁输出越弱
  *   （实测 amp200：单次≈129、200ms≈103、500ms≈162、1000ms≈236）。
  *
- * 因此这里不随每帧参数变化立即重启，而是节流到 [MIN_RESUBMIT_NS] 才应用一次新的
- * 振幅/频率；参数稳定时按 [REFRESH_NS] 重投递以延续效果（单次效果时长见 HapticInjector）。
+ * 优化后的连续震动分流：
+ * - **type2 core ≥ 32**：`createHapticParameter` 实时调参，无需 stop+start；取消幅度/频率
+ *   量化，并以 [REALTIME_TICK_MS] 采样，大幅降低包络台阶；
+ * - **其余非 PWLE backend**（type1 / 旧 type2）：不再用“单效果 + 500ms 重投递”，而是复用
+ *   多事件分块流式编码（[PcmHeEncoder]，100ms×2 事件/块、无 stop 链接），把振幅/频率
+ *   变化以分段线性包络的方式连续投递，规避反复 stop+start 造成的掉幅与 500ms 台阶；
+ *   首帧仍先投递一条即时效果保证起振，再无缝接入流式分块；
+ * - **PWLE（type4）**：保留单效果 + 节流刷新（分块替换可能有切换间隙），但不再量化。
  *
  * 低于马达下限的目标频率（`wantLowHz>0`）另走一路：按目标周期**逐周期单独投递一个脉冲**
  * （[RichTapLowFreq.pulse]），调度 tick 间隔也随之变为该周期，而不是把多个脉冲塞进一条效果。
@@ -77,6 +83,16 @@ object PhoneHdHaptics {
     @Volatile
     private var task: ScheduledFuture<*>? = null
 
+    // ── 连续震动流式分块状态（仅调度线程读写编码器；其他线程通过 streamResetPending 通知复位） ──
+    private val streamLock = Any()
+    private var streamEncoder: PcmHeEncoder? = null
+    private var streamHe2: Boolean = false
+    private var streamCompensate: Boolean = true
+    private var lastStreamSampleNs: Long = 0L
+
+    @Volatile
+    private var streamResetPending: Boolean = true
+
     private val DEFAULT_FREQ = RichTapFrequency.HE_AT_RESONANCE    // ≈170 Hz（谐振点）
     private val HIGH_FREQ = RichTapFrequency.hzToHe(210.0)         // ≈210 Hz
     private const val CLICK_STRENGTH_MAX = 255
@@ -87,8 +103,21 @@ object PhoneHdHaptics {
     /** 参数稳定时的重投递间隔，须小于单次效果时长（HapticInjector 里为 1000ms）。 */
     private const val REFRESH_NS = 700_000_000L
 
-    /** 普通连续效果的调度线程检查周期。 */
+    /** 普通连续效果的调度线程检查周期（仅非流式 legacy 路径）。 */
     private const val CHECK_INTERVAL_MS = 100L
+
+    /** type2 实时调参的调度周期（≈60Hz），贴合手柄 rumble 帧率。 */
+    private const val REALTIME_TICK_MS = 16L
+
+    /** 流式分块编码的调度采样周期（4 点 HE1.0 每桶 25ms，足够覆盖 100ms 事件）。 */
+    private const val STREAM_TICK_MS = 25L
+
+    /** 流式分块参数：与 HdPcmStreamer 一致的真机验证配置（100ms 事件 × 2，200ms 延迟/块）。 */
+    private const val STREAM_EVENT_MS = 100
+    private const val STREAM_EVENTS_PER_CHUNK = 2
+
+    /** 单次采样 dt 上限，避免线程卡顿后时间轴跳变过大。 */
+    private const val STREAM_MAX_DT_MS = 100
 
     /** 驱动左右马达（0-255）。命中 HD 返回 true，否则返回 false 由调用方回退。
      *  [frequencyHz] > 0 时用 PCM 估计的主导音高映射成 HE 频率，否则按左右力度启发式选择。
@@ -107,7 +136,8 @@ object PhoneHdHaptics {
         if (amp <= 0) return false
         if (!HapticInjector.isHapticReady()) return false
 
-        val qAmp = quantizeAmp(amp)
+        // 不再做 16 级幅度 / 4 级 HE 量化：量化只会在每个输出台阶上引入失真；重复重启
+        // 的频率由节流（legacy）或流式分块（type1/旧 type2）控制，无需靠牺牲精度换。
         // 低于马达下限的目标频率改为脉冲串模拟（见 RichTapLowFreq）。
         // 频率来自真实音高（frequencyHz>0）时做幅度-频率补偿；否则走大小马达启发式，
         // **不补偿、直接透传强度**——真机谐振点与 169Hz 假设不符，补偿会反而抬高高频。
@@ -115,7 +145,7 @@ object PhoneHdHaptics {
             if (RichTapLowFreq.supports(frequencyHz)) {
                 Triple(frequencyHz, RichTapFrequency.HE_AT_RESONANCE, true)
             } else {
-                Triple(0.0, quantizeHe(RichTapFrequency.hzToHe(frequencyHz)), true)
+                Triple(0.0, RichTapFrequency.hzToHe(frequencyHz), true)
             }
         } else {
             val (lp, f) = frequencyForMotors(l, r)
@@ -128,7 +158,8 @@ object PhoneHdHaptics {
         if (!HapticInjector.acquire(source)) return true
 
         val previousSource = activeSource
-        wantAmp = qAmp
+        val previousLowHz = wantLowHz
+        wantAmp = amp
         wantFreq = freq
         wantLowHz = lowHz
         wantCompensate = compensate
@@ -137,6 +168,7 @@ object PhoneHdHaptics {
         if (!active) {
             if (submit(source)) {
                 active = true
+                markStreamReset()
                 ensureScheduled()
                 return true
             }
@@ -144,9 +176,12 @@ object PhoneHdHaptics {
             HapticInjector.release(source)
             return false
         }
-        // 来源切换或被抢占恢复后需立即重投递；同来源的参数变化交由调度线程按节流应用，
-        // 避免高频重启把输出拖弱。
-        if (previousSource != source || !wasOwner) submit(source)
+        // 来源切换或被抢占恢复后需立即重投递；由低频脉冲切回连续时也立即投递，
+        // 避免等下一个 200ms 分块造成空档。同来源的连续参数变化交给调度线程处理。
+        val resumedFromLowFreq = previousLowHz > 0.0 && lowHz <= 0.0
+        if (previousSource != source || !wasOwner || resumedFromLowFreq) {
+            if (submit(source)) markStreamReset()
+        }
         return true
     }
 
@@ -218,6 +253,7 @@ object PhoneHdHaptics {
         appliedCompensate = true
         appliedSource = null
         cancelTask()
+        markStreamReset()
         when {
             source == null -> HapticInjector.stop()
             owned != null -> HapticInjector.stopOwnedBy(owned)
@@ -235,6 +271,7 @@ object PhoneHdHaptics {
         appliedCompensate = true
         appliedSource = null
         cancelTask()
+        markStreamReset()
     }
 
     /** 用当前期望值投递一次；成功返回 true。低频时只投递**单个**脉冲。 */
@@ -275,6 +312,10 @@ object PhoneHdHaptics {
                 return
             }
             val now = System.nanoTime()
+            if (canStreamContinuous()) {
+                streamContinuousTick(source, now)
+                return
+            }
             // 来源切换（自适应扳机 ↔ 游戏震动）也需要重投递，刷新引擎侧的参数与所有权。
             val changed = appliedAmp != wantAmp || appliedFreq != wantFreq ||
                 appliedLowHz != wantLowHz || appliedSource != source ||
@@ -322,11 +363,91 @@ object PhoneHdHaptics {
     }
 
     /**
-     * 下一次 tick 的间隔：低频按目标周期逐脉冲投递（[RichTapLowFreq.periodMs]），
-     * 普通连续效果用固定检查周期。
+     * 是否走流式多事件分块连续通路：
+     * - type2 core≥32 有实时调参，直接走 updateParameter 更精确（不经过分块延迟）；
+     * - PWLE 的 startEnvelope 没有 RichTap 的无 stop 链接语义，分块替换可能产生间隙，
+     *   暂不启用；
+     * - type1 / 旧 type2 已真机验证“多事件分块 + 无 stop 链接”可无缝连续，用来替代
+     *   500ms 单效果重投递。
      */
-    private fun nextTickDelayMs(): Long =
-        if (wantLowHz > 0.0) RichTapLowFreq.periodMs(wantLowHz).toLong() else CHECK_INTERVAL_MS
+    private fun canStreamContinuous(): Boolean =
+        !HapticInjector.realtimeAdjust && !HapticInjector.envelopePwle
+
+    /**
+     * 连续震动流式采样：每 [STREAM_TICK_MS] 把当前期望（幅度、频率）喂给 [PcmHeEncoder]，
+     * 满一个 200ms 分块后经无参 `startEffect()` 投递（新效果直接接管当前 track，不 stop）。
+     */
+    private fun streamContinuousTick(source: HapticSource, now: Long) {
+        var json: String? = null
+        synchronized(streamLock) {
+            val enc = ensureStreamEncoderLocked()
+            if (streamResetPending) {
+                enc.resetStream()
+                enc.setSeam(wantAmp / 255f, wantFreq)
+                lastStreamSampleNs = now
+                streamResetPending = false
+            } else {
+                if (lastStreamSampleNs == 0L) lastStreamSampleNs = now
+                val dtMs = ((now - lastStreamSampleNs) / 1_000_000L).toInt()
+                    .coerceIn(1, STREAM_MAX_DT_MS)
+                lastStreamSampleNs = now
+                json = enc.addSample(dtMs, wantAmp / 255f, wantFreq)
+            }
+        }
+        if (json != null && active && activeSource === source &&
+            HapticInjector.startEffect(json, source)
+        ) {
+            appliedAmp = wantAmp
+            appliedFreq = wantFreq
+            appliedLowHz = 0.0
+            appliedCompensate = wantCompensate
+            appliedSource = source
+            lastSubmitNs = System.nanoTime()
+        }
+        // 兜底：分块正常每 200ms 到达；若编码/下发异常未产出，仍按 REFRESH_NS 刷新单效果。
+        if (active && activeSource === source && now - lastSubmitNs >= REFRESH_NS) submit(source)
+    }
+
+    /** 按当前机型和补偿模式准备流式编码器；配置变化时重建并复位跨接。 */
+    private fun ensureStreamEncoderLocked(): PcmHeEncoder {
+        val he2 = HapticInjector.nativeHe20
+        val compensate = wantCompensate
+        val current = streamEncoder
+        if (current != null && streamHe2 == he2 && streamCompensate == compensate) {
+            return current
+        }
+        val created = PcmHeEncoder(
+            eventsPerChunk = STREAM_EVENTS_PER_CHUNK,
+            eventMs = STREAM_EVENT_MS,
+            pointsPerEvent = if (he2) 16 else 4,
+            he2 = he2,
+            compensateFrequency = compensate,
+        )
+        streamEncoder = created
+        streamHe2 = he2
+        streamCompensate = compensate
+        streamResetPending = true
+        return created
+    }
+
+    /** 请求下一 tick 重建流式跨接起点（来源切换 / 抢占恢复 / 低频切回 / 停止）。 */
+    private fun markStreamReset() {
+        synchronized(streamLock) {
+            streamResetPending = true
+            lastStreamSampleNs = 0L
+        }
+    }
+
+    /**
+     * 下一次 tick 的间隔：低频按目标周期逐脉冲投递（[RichTapLowFreq.periodMs]），
+     * 实时调参走 16ms，流式分块走 25ms 采样，其他连续效果用 100ms 检查周期。
+     */
+    private fun nextTickDelayMs(): Long = when {
+        wantLowHz > 0.0 -> RichTapLowFreq.periodMs(wantLowHz).toLong()
+        HapticInjector.realtimeAdjust -> REALTIME_TICK_MS
+        canStreamContinuous() -> STREAM_TICK_MS
+        else -> CHECK_INTERVAL_MS
+    }
 
     private fun cancelTask() {
         synchronized(this) {
@@ -348,14 +469,4 @@ object PhoneHdHaptics {
         }
     }
 
-    /** 把 0-255 量化到 16 级（最小 16），降低 HD 效果重启频率。 */
-    private fun quantizeAmp(amp: Int): Int =
-        (((amp + AMP_STEP / 2) / AMP_STEP) * AMP_STEP).coerceIn(AMP_STEP, 255)
-
-    /** 把 HE 频率量化到 [HE_STEP] 的整数倍，降低因 PCM 抖动导致的重启。 */
-    private fun quantizeHe(he: Int): Int =
-        (((he + HE_STEP / 2) / HE_STEP) * HE_STEP).coerceIn(0, 100)
-
-    private const val AMP_STEP = 16
-    private const val HE_STEP = 4
 }

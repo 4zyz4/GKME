@@ -232,6 +232,38 @@ class PcmHeEncoderTest {
     }
 
     @Test
+    fun emitsChunksEveryExactChunkDurationWithoutDroppingBoundaryFrame() {
+        val enc = PcmHeEncoder(eventsPerChunk = 2, eventMs = 100)
+        val emittedAt = ArrayList<Int>()
+        for (i in 1..60) {
+            if (enc.addSample(10, 0.5f, 56) != null) emittedAt.add(i)
+        }
+        // 每块 200ms=20 帧；跨块那一帧必须计入下一块，所以应在第 21、41 帧返回分块。
+        assertEquals(listOf(21, 41), emittedAt)
+    }
+
+    @Test
+    fun compensationCanBeDisabledForGameRumble() {
+        val enc = PcmHeEncoder(eventsPerChunk = 4, eventMs = 50, compensateFrequency = false)
+        for (i in 0 until 30) enc.addSample(10, 0.4f, 30)
+        val intensities = Regex("\"Intensity\":([0-9.]+)").findAll(enc.flush()!!)
+            .map { it.groupValues[1].toDouble() }.toList()
+        // 不补偿时曲线强度只由目标幅度决定，与偏离谐振的补偿抬升无关。
+        assertEquals(RichTapEngine.amplitudeToCurve(0.4), intensities[1], 1e-6)
+    }
+
+    @Test
+    fun setSeamStartsNextChunkAtGivenLevel() {
+        val enc = PcmHeEncoder(eventsPerChunk = 4, eventMs = 50)
+        enc.setSeam(0.7f, 56)
+        enc.addSample(10, 0.2f, 56)
+        val intensities = Regex("\"Intensity\":([0-9.]+)").findAll(enc.flush()!!)
+            .map { it.groupValues[1].toDouble() }.toList()
+        assertEquals(RichTapEngine.amplitudeToCurve(0.7), intensities[1], 0.02)
+        assertEquals(RichTapEngine.amplitudeToCurve(0.2), intensities[4], 0.02)
+    }
+
+    @Test
     fun resonancePointIntensityUnchangedByCompensation() {
         // he=56 时补偿增益为 1，曲线强度只由 amplitudeToCurve 决定。
         val enc = PcmHeEncoder(eventsPerChunk = 4, eventMs = 50)

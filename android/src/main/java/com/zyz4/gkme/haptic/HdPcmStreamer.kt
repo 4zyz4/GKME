@@ -254,9 +254,10 @@ object HdPcmStreamer {
                 RichTapFrequency.HE_AT_RESONANCE
             }
             val json = encoder.addSample(dtMs, amp / 255f, he)
+            // addSample 在收走已满的上一分块后仍会把当前帧计入新分块，因此新分块始终
+            // 非空；pending 保持 true，静音/看门狗才能正确冲刷这段尾部。
             pending = true
             if (json != null) {
-                pending = false
                 HapticInjector.startEffect(json, HapticSource.AUDIO)
             }
         }
