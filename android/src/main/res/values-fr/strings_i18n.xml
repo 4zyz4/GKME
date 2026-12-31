@@ -779,6 +779,9 @@
     <string name="i18n_bluetooth_transport" formatted="false">"Transport Bluetooth"</string>
     <string name="i18n_bluetooth_transport_hid" formatted="false">"Manette HID"</string>
     <string name="i18n_bluetooth_transport_gkme" formatted="false">"Connecter GKME"</string>
+    <string name="i18n_bluetooth_transport_xbox" formatted="false">"Xbox direct"</string>
+    <string name="i18n_bluetooth_xbox_hint" formatted="false">"Démarrez le service, puis ajoutez le téléphone via Bluetooth sous Windows (XInput). Si rien ne s’affiche, ouvrez les paramètres Bluetooth du téléphone et réessayez."</string>
+    <string name="i18n_xbox_ble_failed" formatted="false">"Activez le Bluetooth et vérifiez que le téléphone prend en charge la diffusion BLE."</string>
     <string name="i18n_bluetooth_transport_hint" formatted="false">"Manette HID : l'appareil récepteur voit le téléphone comme une manette Bluetooth sans GKME installé dessus, mais la vibration et le gyroscope ne sont pas pris en charge.\nConnecter GKME : nécessite GKME sur l'appareil récepteur et se connecte via BLE avec vibration, LED, pavé tactile précis, audio et microphone (l'audio et le microphone sont sous-échantillonnés via BLE). Aucun appairage préalable n'est nécessaire : démarrez le service sur le téléphone et l'appareil récepteur le détectera automatiquement."</string>
     <string name="i18n_bluetooth_discoverable_denied" formatted="false">"Autorisez le téléphone à être détectable, sinon l'appareil récepteur ne pourra pas le trouver"</string>
 </resources>

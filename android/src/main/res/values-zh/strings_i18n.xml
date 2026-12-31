@@ -856,6 +856,9 @@
     <string name="i18n_bluetooth_transport" formatted="false">"蓝牙传输方式"</string>
     <string name="i18n_bluetooth_transport_hid" formatted="false">"HID 手柄"</string>
     <string name="i18n_bluetooth_transport_gkme" formatted="false">"连接 GKME"</string>
+    <string name="i18n_bluetooth_transport_xbox" formatted="false">"Xbox 直连"</string>
+    <string name="i18n_bluetooth_xbox_hint" formatted="false">"启动服务后，在 Windows 蓝牙中添加手机（XInput）。若无配对弹窗，请打开手机蓝牙设置重试。"</string>
+    <string name="i18n_xbox_ble_failed" formatted="false">"请开启蓝牙并检查手机是否支持 BLE 广播。"</string>
     <string name="i18n_bluetooth_transport_hint" formatted="false">"HID 手柄：被控端会将手机识别为蓝牙手柄，无需在被控端安装 GKME，但不支持震动和陀螺仪。\n连接 GKME：需要在被控端打开 GKME，通过 BLE 直连，支持震动、LED、精确触摸板、音频和麦克风（BLE 下音频与麦克风会降采样）。无需预先配对，在手机端启动服务后，被控端会自动发现这台手机。"</string>
     <string name="i18n_bluetooth_discoverable_denied" formatted="false">"请允许手机可被发现，否则被控端无法搜索到此手机"</string>
 </resources>

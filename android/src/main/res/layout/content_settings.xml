@@ -1787,7 +1787,7 @@
                         android:text="@string/i18n_usb_transport_hint" />
                 </LinearLayout>
 
-                <!-- 蓝牙传输方式：HID 手柄 / 连接 GKME，仅蓝牙模式显示 -->
+                <!-- 蓝牙传输方式 -->
                 <LinearLayout
                     android:id="@+id/sectionBluetoothTransport"
                     android:layout_width="match_parent"
@@ -1822,6 +1822,13 @@
                             android:id="@+id/btnBtTransportGkme"
                             style="@style/GamepadChip"
                             android:text="@string/i18n_bluetooth_transport_gkme" />
+
+                        <Button
+                            android:id="@+id/btnBtTransportXbox"
+                            style="@style/GamepadChip"
+                            android:layout_marginStart="6dp"
+                            android:textAllCaps="false"
+                            android:text="@string/i18n_bluetooth_transport_xbox" />
                     </LinearLayout>
 
                     <TextView

@@ -2345,9 +2345,8 @@ internal class PresetGridAdapter(
 private val usbTransportUiOrder = listOf(UsbTransport.AOA, UsbTransport.ADB)
 private val usbTransportChipIds = listOf(R.id.btnUsbAoa, R.id.btnUsbAdb)
 
-// 蓝牙传输方式：HID（原有）与连接 GKME（Protobuf 直连）。
-private val bluetoothTransportUiOrder = listOf(BluetoothTransport.HID, BluetoothTransport.GKME)
-private val bluetoothTransportChipIds = listOf(R.id.btnBtTransportHid, R.id.btnBtTransportGkme)
+private val bluetoothTransportUiOrder = BluetoothTransport.entries
+private val bluetoothTransportChipIds = listOf(R.id.btnBtTransportHid, R.id.btnBtTransportGkme, R.id.btnBtTransportXbox)
 
 internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val a = this
@@ -2357,6 +2356,10 @@ internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val isLocal = mode == ConnectionMode.LOCAL
     val s = a.viewModel.settings.value
     a.findViewById<View>(R.id.sectionBluetoothTransport).visibility = if (isBt) View.VISIBLE else View.GONE
+    a.findViewById<TextView>(R.id.tvBluetoothTransportHint).setText(
+        if (s.bluetoothTransport == BluetoothTransport.XBOX_BLE) R.string.i18n_bluetooth_xbox_hint
+        else R.string.i18n_bluetooth_transport_hint
+    )
     a.findViewById<View>(R.id.sectionTargetPlatform).visibility = if (isBt && s.isBluetoothHid) View.VISIBLE else View.GONE
     val connectionHint = a.findViewById<TextView>(R.id.tvConnectionModeHint)
     val connectionHintRes = when (mode) {

@@ -781,7 +781,11 @@ class ConnectionManager @Inject constructor(
         }
         if (bluetoothService != null) return
 
-        val transport: BluetoothHidService = ClassicHidTransport(context, pairingStateRepository)
+        val transport: BluetoothHidService = if (settings.bluetoothTransport == BluetoothTransport.XBOX_BLE) {
+            XboxBleTransport(context, batteryPercent)
+        } else {
+            ClassicHidTransport(context, pairingStateRepository)
+        }
         bluetoothService = transport
 
         _connectionState.value = _connectionState.value.copy(
@@ -952,7 +956,22 @@ class ConnectionManager @Inject constructor(
         )
     }
 
+    private fun sendBluetoothGamepad(input: GamepadInput) {
+        val transport = bluetoothService ?: return
+        if (transport.transportType == BluetoothTransportType.BLE) {
+            transport.sendReport(GamepadStateMapper.mapXbox(input))
+        } else {
+            val target = _settings.value.targetPlatform
+            if (target != TargetPlatform.UNIVERSAL_KM) transport.sendReport(GamepadStateMapper.map(input, target))
+        }
+    }
+
     private fun handleBtOutputReport(data: ByteArray) {
+        if (bluetoothService?.transportType != BluetoothTransportType.BLE || data.size != 8) return
+        controllerOutputExecutor.execute {
+            onRumbleRequest?.invoke(XboxRumble.amplitude(data[3]), XboxRumble.amplitude(data[4]))
+            onTriggerRumbleRequest?.invoke(XboxRumble.amplitude(data[1]), XboxRumble.amplitude(data[2]))
+        }
     }
 
     /**
@@ -1025,7 +1044,7 @@ class ConnectionManager @Inject constructor(
                                 } else {
                                     bluetoothService?.sendKeyboardReport(0, ByteArray(6))
                                     bluetoothService?.sendMouseReport(0, 0, 0, 0, 0)
-                                    bluetoothService?.sendReport(GamepadStateMapper.map(neutral, _settings.value.targetPlatform))
+                                    sendBluetoothGamepad(neutral)
                                 }
                             }
                         }
@@ -1519,12 +1538,7 @@ class ConnectionManager @Inject constructor(
                 }
                 val phase = _connectionState.value.phase
                 if (phase != ConnectionPhase.CONNECTED) return
-                val target = _settings.value.targetPlatform
-                if (target == TargetPlatform.UNIVERSAL_KM) return
-                val report = GamepadStateMapper.map(state, target)
-                bluetoothService?.let { service ->
-                    service.sendReport(report)
-                }
+                sendBluetoothGamepad(state)
             }
             ConnectionMode.USB -> {
                 when (activeProtocol) {

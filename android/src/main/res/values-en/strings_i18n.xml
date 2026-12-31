@@ -841,6 +841,9 @@
     <string name="i18n_bluetooth_transport" formatted="false">"Bluetooth transport"</string>
     <string name="i18n_bluetooth_transport_hid" formatted="false">"HID gamepad"</string>
     <string name="i18n_bluetooth_transport_gkme" formatted="false">"Connect GKME"</string>
+    <string name="i18n_bluetooth_transport_xbox" formatted="false">"Xbox direct"</string>
+    <string name="i18n_bluetooth_xbox_hint" formatted="false">"Start service, then add this phone in Windows Bluetooth (XInput). No prompt? Open Bluetooth settings on the phone and retry."</string>
+    <string name="i18n_xbox_ble_failed" formatted="false">"Turn on Bluetooth and check that the phone supports BLE advertising."</string>
     <string name="i18n_bluetooth_transport_hint" formatted="false">"HID gamepad: the controlled device sees the phone as a Bluetooth gamepad without GKME installed on it, but vibration and gyro are not supported.\nConnect GKME: requires GKME on the controlled device and connects over BLE with vibration, LED, precision touchpad, audio and microphone (audio and microphone are downsampled over BLE). No prior pairing is needed: start the service on the phone and the controlled device will discover it automatically."</string>
     <string name="i18n_bluetooth_discoverable_denied" formatted="false">"Allow the phone to be discoverable, otherwise the controlled device cannot find it"</string>
 </resources>
