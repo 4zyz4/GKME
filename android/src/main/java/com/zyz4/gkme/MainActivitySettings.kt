@@ -2356,10 +2356,6 @@ internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val isLocal = mode == ConnectionMode.LOCAL
     val s = a.viewModel.settings.value
     a.findViewById<View>(R.id.sectionBluetoothTransport).visibility = if (isBt) View.VISIBLE else View.GONE
-    a.findViewById<TextView>(R.id.tvBluetoothTransportHint).setText(
-        if (s.bluetoothTransport == BluetoothTransport.XBOX_BLE) R.string.i18n_bluetooth_xbox_hint
-        else R.string.i18n_bluetooth_transport_hint
-    )
     a.findViewById<View>(R.id.sectionTargetPlatform).visibility = if (isBt && s.isBluetoothHid) View.VISIBLE else View.GONE
     val connectionHint = a.findViewById<TextView>(R.id.tvConnectionModeHint)
     val connectionHintRes = when (mode) {
