@@ -12,7 +12,7 @@ enum class UsbTransport { ADB, AOA }
  * 蓝牙传输方式：
  * - [HID]：手机注册为经典蓝牙 HID 手柄（电脑无需 GKME，但没有震动/陀螺仪）。
  * - [GKME]：与电脑端 GKME 通过 BLE GATT 直连，复用 Protobuf 协议。
- * - [XBOX_BLE]：通过 BLE HID 连接 Windows / Xbox 主机的 XInput 驱动。
+ * - [XBOX_BLE]：通过 BLE HID 连接 Windows / Android / iOS / Xbox 主机的 XInput 驱动。
  */
 enum class BluetoothTransport { HID, GKME, XBOX_BLE }
 
@@ -271,8 +271,8 @@ data class AppSettings(
     val connectionMode: ConnectionMode = ConnectionMode.WIFI,
     /** USB 模式下的传输选择。默认 AOA（免 USB 调试）。 */
     val usbTransport: UsbTransport = UsbTransport.AOA,
-    /** 蓝牙模式下的用途选择。默认 HID（保持原有行为）。 */
-    val bluetoothTransport: BluetoothTransport = BluetoothTransport.HID,
+    /** 蓝牙模式下的用途选择。默认直接模拟 Xbox。 */
+    val bluetoothTransport: BluetoothTransport = BluetoothTransport.XBOX_BLE,
     /** WiFi 模式下的角色（控制端 / 被控端）。 */
     val controlType: ControlType = ControlType.CONTROLLER,
     val targetPlatform: TargetPlatform = TargetPlatform.WINDOWS,

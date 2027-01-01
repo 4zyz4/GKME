@@ -2345,8 +2345,14 @@ internal class PresetGridAdapter(
 private val usbTransportUiOrder = listOf(UsbTransport.AOA, UsbTransport.ADB)
 private val usbTransportChipIds = listOf(R.id.btnUsbAoa, R.id.btnUsbAdb)
 
-private val bluetoothTransportUiOrder = BluetoothTransport.entries
-private val bluetoothTransportChipIds = listOf(R.id.btnBtTransportHid, R.id.btnBtTransportGkme, R.id.btnBtTransportXbox)
+// Xbox BLE is shown first (and is the default); enum ordinals stay HID=0/GKME=1/XBOX_BLE=2
+// for persisted compatibility.
+private val bluetoothTransportUiOrder = listOf(
+    BluetoothTransport.XBOX_BLE, BluetoothTransport.HID, BluetoothTransport.GKME
+)
+private val bluetoothTransportChipIds = listOf(
+    R.id.btnBtTransportXbox, R.id.btnBtTransportHid, R.id.btnBtTransportGkme
+)
 
 internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val a = this

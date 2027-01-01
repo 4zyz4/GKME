@@ -196,8 +196,8 @@ class SettingsRepository @Inject constructor(
                 prefs[Keys.USB_TRANSPORT] ?: UsbTransport.AOA.ordinal
             ) { UsbTransport.AOA },
             bluetoothTransport = BluetoothTransport.entries.getOrElse(
-                prefs[Keys.BLUETOOTH_TRANSPORT] ?: BluetoothTransport.HID.ordinal
-            ) { BluetoothTransport.HID },
+                prefs[Keys.BLUETOOTH_TRANSPORT] ?: BluetoothTransport.XBOX_BLE.ordinal
+            ) { BluetoothTransport.XBOX_BLE },
             controlType = ControlType.entries.getOrElse(
                 prefs[Keys.CONTROL_TYPE] ?: ControlType.CONTROLLER.ordinal
             ) { ControlType.CONTROLLER },

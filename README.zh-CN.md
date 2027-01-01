@@ -237,9 +237,9 @@ GKME 的两大核心特色是**高度可定制的布局系统**与**完整的宏
 
 打开 App 的蓝牙模式，可选择三种蓝牙传输方式：
 
-- **Xbox 直连**（实验性，Windows 10/11 与 Xbox 主机）：选择「蓝牙 → Xbox 直连」，启动服务，在 Windows 蓝牙设置或 Xbox 主机的配件配对中添加这部手机，核对两端的配对码后确认。如手机未弹出提示，请停留在手机系统蓝牙设置页重试。切换 HID 配置时，请先删除旧配对。此模式要求手机支持 BLE 外设模式，仅支持手柄输入和游戏振动。手机通过 HID over GATT 上报 Xbox 无线控制器的 PnP ID（`045E:0B13`），供 Windows / Xbox 加载内置 XInput 驱动，被控端无需安装 GKME。蓝牙实现参考 [Zephyr Pad](https://github.com/josiasmartins/zephyr-pad)（[MIT 许可](android/src/main/resources/META-INF/zephyr-pad/LICENSE.txt)）。
+- **直接模拟 Xbox**（默认；支持 Windows，Android，iOS，以及 Xbox 主机）：选择「蓝牙 → 直接模拟 Xbox」，启动服务，在 Windows 蓝牙设置或 Xbox 主机的配件配对中添加这部手机，核对两端的配对码后确认。如手机未弹出提示，请停留在手机系统蓝牙设置页重试。切换 HID 配置时，请先删除旧配对。此模式要求手机支持 BLE 外设模式，仅支持手柄输入和游戏振动。手机通过 HID over GATT 上报 Xbox 无线控制器的 PnP ID（`045E:0B13`），供 Windows / Xbox 加载内置 XInput 驱动，被控端无需安装 GKME。蓝牙实现参考 [Zephyr Pad](https://github.com/josiasmartins/zephyr-pad)（[MIT 许可](android/src/main/resources/META-INF/zephyr-pad/LICENSE.txt)）。
 
-  启动 Xbox 直连前，请先关闭 Zephyr Pad 等其他蓝牙手柄应用及其后台服务。否则，Windows 或 Xbox 可能将同一部手机识别为两个 XInput 手柄，游戏可能只读取另一个手柄的输入。
+  启动直接模拟 Xbox 前，请先关闭 Zephyr Pad 等其他蓝牙手柄应用及其后台服务。否则，Windows 或 Xbox 可能将同一部手机识别为两个 XInput 手柄，游戏可能只读取另一个手柄的输入。
 
 - **HID 手柄**：在电脑或另一台 Android 手机的蓝牙设置中搜索并配对，手机就会变成一个真正的无线手柄（被控端无需 GKME，但不支持震动和陀螺仪）。
 - **连接 GKME**：在被控端打开 GKME（Windows 或带 BlueZ 的 Linux），在手机端选择「连接 GKME」并启动服务；手机会广播可连接的 BLE GKME GATT 服务，被控端无需配对或经典蓝牙可被发现即可自动发现这台手机并出现蓝牙卡片，点击连接即可，支持手柄、键鼠、精确触摸板、震动与 LED。BLE 下输入轮询上限 60 Hz 并对小帧合包发送；音频下行采用 40 ms 紧凑 IMA-ADPCM 帧（8 kHz 单声道扬声器 + 2 kHz 立体声音圈，约 6.5 KB/s），麦克风上行 4 kHz 8-bit（40 ms 帧，约 4.5 KB/s），在可辨认音质与 BLE 带宽之间取得平衡，不会拖慢操控延迟。

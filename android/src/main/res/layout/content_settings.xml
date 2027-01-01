@@ -1813,6 +1813,13 @@
                         android:layout_marginBottom="8dp">
 
                         <Button
+                            android:id="@+id/btnBtTransportXbox"
+                            style="@style/GamepadChip"
+                            android:layout_marginEnd="6dp"
+                            android:textAllCaps="false"
+                            android:text="@string/i18n_bluetooth_transport_xbox" />
+
+                        <Button
                             android:id="@+id/btnBtTransportHid"
                             style="@style/GamepadChip"
                             android:layout_marginEnd="6dp"
@@ -1822,13 +1829,6 @@
                             android:id="@+id/btnBtTransportGkme"
                             style="@style/GamepadChip"
                             android:text="@string/i18n_bluetooth_transport_gkme" />
-
-                        <Button
-                            android:id="@+id/btnBtTransportXbox"
-                            style="@style/GamepadChip"
-                            android:layout_marginStart="6dp"
-                            android:textAllCaps="false"
-                            android:text="@string/i18n_bluetooth_transport_xbox" />
                     </LinearLayout>
 
                     <TextView

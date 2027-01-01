@@ -12,6 +12,7 @@ class XboxBleReportTest {
     @Test fun transportPreferencesKeepTheirOrdinals() {
         assertEquals(0, BluetoothTransport.HID.ordinal)
         assertEquals(1, BluetoothTransport.GKME.ordinal)
+        assertEquals(2, BluetoothTransport.XBOX_BLE.ordinal)
     }
 
     @Test fun neutralIsCenteredAndSlidersSpanTheirFullRange() {
