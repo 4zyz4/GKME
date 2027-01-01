@@ -2345,9 +2345,8 @@ internal class PresetGridAdapter(
 private val usbTransportUiOrder = listOf(UsbTransport.AOA, UsbTransport.ADB)
 private val usbTransportChipIds = listOf(R.id.btnUsbAoa, R.id.btnUsbAdb)
 
-// 蓝牙传输方式：HID（原有）与连接 GKME（Protobuf 直连）。
-private val bluetoothTransportUiOrder = listOf(BluetoothTransport.HID, BluetoothTransport.GKME)
-private val bluetoothTransportChipIds = listOf(R.id.btnBtTransportHid, R.id.btnBtTransportGkme)
+private val bluetoothTransportUiOrder = BluetoothTransport.entries
+private val bluetoothTransportChipIds = listOf(R.id.btnBtTransportHid, R.id.btnBtTransportGkme, R.id.btnBtTransportXbox)
 
 internal fun MainActivity.updateSettingsVisibility(mode: ConnectionMode) {
     val a = this

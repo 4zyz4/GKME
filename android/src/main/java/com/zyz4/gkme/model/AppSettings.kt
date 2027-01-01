@@ -9,11 +9,12 @@ enum class ConnectionMode { WIFI, BLUETOOTH, USB, LOCAL }
 enum class UsbTransport { ADB, AOA }
 
 /**
- * 蓝牙模式下的两种用途：
+ * 蓝牙传输方式：
  * - [HID]：手机注册为经典蓝牙 HID 手柄（电脑无需 GKME，但没有震动/陀螺仪）。
- * - [GKME]：与电脑端 GKME 通过蓝牙 RFCOMM 直连，复用现有 Protobuf 协议。
+ * - [GKME]：与电脑端 GKME 通过 BLE GATT 直连，复用 Protobuf 协议。
+ * - [XBOX_BLE]：通过 BLE HID 连接 Windows / Xbox 主机的 XInput 驱动。
  */
-enum class BluetoothTransport { HID, GKME }
+enum class BluetoothTransport { HID, GKME, XBOX_BLE }
 
 /**
  * WiFi 模式下本机承担的角色：
