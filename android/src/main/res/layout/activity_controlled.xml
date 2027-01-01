@@ -3,6 +3,7 @@
      因此直接按横向双栏排布：左栏是连接设置，右栏是网页手柄与设备列表，
      不再让整页纵向滚动。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -67,15 +68,18 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:layout_marginTop="12dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:baselineAligned="false">
 
         <!-- 左栏：Shizuku 环境、网页手柄、手动连接 -->
+        <!-- 列宽权重与父容器的纵向权重方向正交，不会造成测量次数指数增长。 -->
         <ScrollView
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="5"
             android:fillViewport="true"
-            android:scrollbars="vertical">
+            android:scrollbars="vertical"
+            tools:ignore="NestedWeights">
 
             <LinearLayout
                 android:layout_width="match_parent"

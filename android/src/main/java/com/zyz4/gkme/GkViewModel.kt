@@ -2363,7 +2363,6 @@ class GkViewModel @Inject constructor(
         onHomeSelectLongPress = null
         onHapticFeedbackPress = null
         onHapticFeedbackRelease = null
-        super.onCleared()
     }
 
     /** A focus loss keeps the connection, but must not replay queued physical input. */

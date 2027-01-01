@@ -51,7 +51,6 @@
     <string name="i18n_base_outline_color" formatted="false">"底座輪廓顏色"</string>
     <string name="i18n_base_outline_width" formatted="false">"底座輪廓粗細"</string>
     <string name="i18n_base_outline_width_0" formatted="true">"底座輪廓粗細: %1$d"</string>
-    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"bindUserService 嘗試#%1$s (%2$s, daemon=%3$s)"</string>
     <string name="i18n_bit_0" formatted="true">"位%1$s"</string>
     <string name="i18n_bluetooth" formatted="false">"藍牙"</string>
     <string name="i18n_bluetooth_error" formatted="false">"藍牙錯誤"</string>
@@ -88,16 +87,13 @@
     <string name="i18n_connect" formatted="false">"連線"</string>
     <string name="i18n_connect_manually" formatted="false">"手動連線"</string>
     <string name="i18n_connected" formatted="false">"已連線"</string>
-    <string name="i18n_connected_0" formatted="true">"已連線: %1$s"</string>
     <string name="i18n_connected_controllers_0" formatted="true">"已連線 %1$d 台控制端"</string>
     <string name="i18n_connected_bluetooth" formatted="false">"已連線 (藍牙)"</string>
     <string name="i18n_connected_emotion_compatible" formatted="false">"已連線（Emotion相容）"</string>
     <string name="i18n_connected_usb" formatted="false">"已連線（USB）"</string>
     <string name="i18n_connected_wifi" formatted="false">"已連線（WiFi）"</string>
     <string name="i18n_connecting" formatted="false">"連線中…"</string>
-    <string name="i18n_connecting_0" formatted="true">"正在連線: %1$s…"</string>
     <string name="i18n_connecting_to_0" formatted="true">"正在連線到 %1$s…"</string>
-    <string name="i18n_connection_failed_0_1" formatted="true">"連線失敗: %1$s（%2$s）"</string>
     <string name="i18n_connection_lost_0" formatted="true">"連線丟失: %1$s"</string>
     <string name="i18n_connection_method" formatted="false">"連線方式"</string>
     <string name="i18n_context" formatted="false">"上下文"</string>
@@ -146,7 +142,6 @@
     <string name="i18n_delete_this_control" formatted="false">"確定刪除該控制元件？"</string>
     <string name="i18n_detect" formatted="false">"偵測"</string>
     <string name="i18n_detect_gamepad_again" formatted="false">"重新偵測手把"</string>
-    <string name="i18n_device_found_0" formatted="true">"發現裝置: %1$s"</string>
     <string name="i18n_direction_mode" formatted="false">"方向模式"</string>
     <string name="i18n_discard" formatted="false">"放棄"</string>
     <string name="i18n_discard_changes" formatted="false">"放棄修改"</string>
@@ -291,8 +286,17 @@
     <string name="i18n_invert_horizontal_scroll" formatted="false">"反轉橫向滾動"</string>
     <string name="i18n_invert_vertical_scroll" formatted="false">"反轉縱向滾動"</string>
     <string name="i18n_inverted_portrait" formatted="false">"倒置直向"</string>
-    <string name="i18n_ip_address" formatted="false">"IP 位址"</string>
     <string name="i18n_keep_screen_on" formatted="false">"螢幕常亮"</string>
+    <string name="i18n_keepalive_action_battery" formatted="false">"加入白名單"</string>
+    <string name="i18n_keepalive_action_overlay" formatted="false">"授權懸浮窗"</string>
+    <string name="i18n_keepalive_battery_off" formatted="false">"電池白名單：未加入"</string>
+    <string name="i18n_keepalive_battery_on" formatted="false">"電池白名單：已加入"</string>
+    <string name="i18n_keepalive_done" formatted="false">"已最佳化"</string>
+    <string name="i18n_keepalive_granted_by_shizuku" formatted="false">"已透過 Shizuku 開啟背景保活"</string>
+    <string name="i18n_keepalive_open_settings_failed" formatted="false">"無法開啟系統設定"</string>
+    <string name="i18n_keepalive_overlay_off" formatted="false">"懸浮窗保活：未開啟，切換到其他應用程式後可能被系統暫停"</string>
+    <string name="i18n_keepalive_overlay_on" formatted="false">"懸浮窗保活：已開啟"</string>
+    <string name="i18n_keepalive_title" formatted="false">"背景保活"</string>
     <string name="i18n_key_press" formatted="false">"按鍵按下"</string>
     <string name="i18n_key_release" formatted="false">"按鍵抬起"</string>
     <string name="i18n_keyboard" formatted="false">"鍵盤"</string>
@@ -443,7 +447,7 @@
     <string name="i18n_about_opensource_intro" formatted="false">"GKME 基於以下開源專案建構，感謝每一位貢獻者。"</string>
     <string name="i18n_about_opensource_referenced" formatted="false">"參考與衍生專案"</string>
     <string name="i18n_about_opensource_libraries" formatted="false">"使用的開源庫"</string>
-    <string name="i18n_about_license_notice" formatted="false">"本專案基於 GNU General Public License v3.0 發布。\nCopyright (C) 2026 4zyz4"</string>
+    <string name="i18n_about_license_notice" formatted="false">"本專案基於 GNU General Public License v3.0 發布。\nCopyright © 2026 4zyz4"</string>
     <string name="i18n_about_unable_to_open_link" formatted="false">"無法開啟連結"</string>
     <!-- 更新檢查 -->
     <string name="i18n_about_check_update" formatted="false">"檢查更新"</string>
@@ -540,7 +544,6 @@
     <string name="i18n_select_color" formatted="false">"選擇顏色"</string>
     <string name="i18n_select_image" formatted="false">"選擇圖片"</string>
     <string name="i18n_select_mapped_key" formatted="false">"選擇映射鍵值"</string>
-    <string name="i18n_select_network_interface" formatted="false">"選擇網路卡"</string>
     <string name="i18n_select_stick_cap_image" formatted="false">"選擇搖桿帽圖片"</string>
     <string name="i18n_select_touchpad_image" formatted="false">"選擇觸控板圖片"</string>
     <string name="i18n_selected_controls_count" formatted="true">"已選擇 %1$d 個控制元件"</string>
@@ -566,7 +569,6 @@
     <string name="i18n_size" formatted="false">"大小"</string>
     <string name="i18n_solid_color" formatted="false">"純色"</string>
     <string name="i18n_sound_device_0" formatted="true">"聲音裝置%1$s"</string>
-    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"開源網址：https://github.com/4zyz4/gkme\n"</string>
     <string name="i18n_sponsor" formatted="false">"贊助"</string>
     <string name="i18n_square" formatted="false">"方形"</string>
     <string name="i18n_start_service" formatted="false">"啟動服務"</string>
@@ -722,7 +724,6 @@
 
     <!-- 設定項目補充說明 -->
     <string name="i18n_gkme_required_on_target" formatted="false">"使用這個模式需要在被控端安裝GKME。"</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"使用這個模式不需要被控端安裝GKME，但是不支援震動和手把陀螺儀。"</string>
     <string name="i18n_gyro_mapping_hint" formatted="false">"在佈局-編輯-全域設定中可以調整陀螺儀映射，例如轉視角與模擬方向盤。"</string>
     <string name="i18n_overlap_trigger_hint" formatted="false">"當這個控制項與其他控制項重疊時，點擊重疊部分，是否按下這個控制項。未重疊部分不受影響。"</string>
     <string name="i18n_follow_area_overlap_hint" formatted="false">"當矩形區域與其他控制項重疊時，點擊重疊部分，是否觸發這個控制項。未重疊部分不受影響。"</string>
@@ -788,7 +789,6 @@
     <string name="i18n_macro_import_failed" formatted="true">"匯入失敗：%1$s"</string>
     <string name="i18n_macro_exported" formatted="false">"巨集已匯出"</string>
     <string name="i18n_macro_export_failed" formatted="true">"匯出失敗：%1$s"</string>
-    <string name="i18n_record" formatted="false">"錄製"</string>
     <string name="i18n_macro_record_hint" formatted="false">"點按設定按鈕開始錄製，再次點按結束；按住並拖動可調整位置。"</string>
     <string name="i18n_macro_too_short" formatted="false">"錄製時間太短。"</string>
     <string name="i18n_macro_save_title" formatted="false">"儲存巨集"</string>
@@ -796,7 +796,6 @@
     <string name="i18n_macro_default_name" formatted="true">"巨集 %1$d"</string>
     <string name="i18n_re_record" formatted="false">"重新錄製"</string>
     <string name="i18n_macro_saved" formatted="true">"已儲存巨集 %1$s"</string>
-    <string name="i18n_done" formatted="false">"完成"</string>
     <string name="i18n_macro_detail_title" formatted="true">"巨集 %1$s %2$s"</string>
     <string name="i18n_macro_preview" formatted="false">"預覽"</string>
     <string name="i18n_macro_page_preview" formatted="false">"預覽"</string>
@@ -805,9 +804,6 @@
     <string name="i18n_left_trigger" formatted="false">"左扳機"</string>
     <string name="i18n_right_trigger" formatted="false">"右扳機"</string>
     <string name="i18n_mouse_move_short" formatted="false">"滑鼠移動"</string>
-    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d 個觸點 按鍵 %2$d"</string>
-    <string name="i18n_touchpad_touch" formatted="false">"觸控"</string>
-    <string name="i18n_touchpad_click" formatted="false">"按下"</string>
     <string name="i18n_select_macro" formatted="false">"選擇巨集"</string>
     <string name="i18n_no_macro_selected" formatted="false">"未選擇巨集"</string>
     <string name="i18n_macro_button_circle" formatted="false">"巨集按鍵（圓形）"</string>

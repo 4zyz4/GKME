@@ -41,7 +41,7 @@ import com.zyz4.gkme.Kb
 import com.zyz4.gkme.BitNameMapper
 import java.util.Locale
 
-class FloatingEditorPanel(
+class FloatingEditorPanel @JvmOverloads constructor(
     context: Context,
     initialScreenWidth: Int = context.resources.displayMetrics.widthPixels,
     initialScreenHeight: Int = context.resources.displayMetrics.heightPixels,

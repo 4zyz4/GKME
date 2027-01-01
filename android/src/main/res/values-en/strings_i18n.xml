@@ -51,7 +51,6 @@
     <string name="i18n_base_outline_color" formatted="false">"Base outline color"</string>
     <string name="i18n_base_outline_width" formatted="false">"Base outline width"</string>
     <string name="i18n_base_outline_width_0" formatted="true">"Base outline width: %1$d"</string>
-    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"bindUserService attempt #%1$s (%2$s, daemon=%3$s)"</string>
     <string name="i18n_bit_0" formatted="true">"Bit %1$s"</string>
     <string name="i18n_bluetooth" formatted="false">"Bluetooth"</string>
     <string name="i18n_bluetooth_error" formatted="false">"Bluetooth error"</string>
@@ -88,16 +87,13 @@
     <string name="i18n_connect" formatted="false">"Connect"</string>
     <string name="i18n_connect_manually" formatted="false">"Connect manually"</string>
     <string name="i18n_connected" formatted="false">"Connected"</string>
-    <string name="i18n_connected_0" formatted="true">"Connected: %1$s"</string>
     <string name="i18n_connected_controllers_0" formatted="true">"Connected controllers: %1$d"</string>
     <string name="i18n_connected_bluetooth" formatted="false">"Connected (Bluetooth)"</string>
     <string name="i18n_connected_emotion_compatible" formatted="false">"Connected (Emotion compatible)"</string>
     <string name="i18n_connected_usb" formatted="false">"Connected (USB)"</string>
     <string name="i18n_connected_wifi" formatted="false">"Connected (WiFi)"</string>
     <string name="i18n_connecting" formatted="false">"Connecting…"</string>
-    <string name="i18n_connecting_0" formatted="true">"Connecting: %1$s…"</string>
     <string name="i18n_connecting_to_0" formatted="true">"Connecting to %1$s…"</string>
-    <string name="i18n_connection_failed_0_1" formatted="true">"Connection failed: %1$s (%2$s)"</string>
     <string name="i18n_connection_lost_0" formatted="true">"Connection lost: %1$s"</string>
     <string name="i18n_connection_method" formatted="false">"Connection method"</string>
     <string name="i18n_context" formatted="false">"Context"</string>
@@ -141,12 +137,11 @@
     <string name="i18n_delete_all_selected" formatted="false">"Delete all"</string>
     <string name="i18n_delete_control" formatted="false">"Delete control"</string>
     <string name="i18n_delete_preset" formatted="false">"Delete preset"</string>
-    <string name="i18n_delete_selected_controls" formatted="true">"Delete the %1$d selected controls?"</string>
+    <string name="i18n_delete_selected_controls" tools:ignore="PluralsCandidate" formatted="true">"Delete the %1$d selected controls?"</string>
     <string name="i18n_delete_selected_point" formatted="false">"Delete selected point"</string>
     <string name="i18n_delete_this_control" formatted="false">"Delete this control?"</string>
     <string name="i18n_detect" formatted="false">"Detect"</string>
     <string name="i18n_detect_gamepad_again" formatted="false">"Detect gamepad again"</string>
-    <string name="i18n_device_found_0" formatted="true">"Device found: %1$s"</string>
     <string name="i18n_direction_mode" formatted="false">"Direction mode"</string>
     <string name="i18n_discard" formatted="false">"Discard"</string>
     <string name="i18n_discard_changes" formatted="false">"Discard changes"</string>
@@ -276,7 +271,7 @@
     <string name="i18n_import_failed_0" formatted="true">"Import failed: %1$s"</string>
     <string name="i18n_import_layout" formatted="false">"Import layout"</string>
     <string name="i18n_import_macros" formatted="false">"Import macros"</string>
-    <string name="i18n_import_macros_prompt" formatted="true">"This layout uses %1$d macro(s). Import them as well? Name conflicts will be renamed automatically."</string>
+    <string name="i18n_import_macros_prompt" tools:ignore="PluralsCandidate" formatted="true">"This layout uses %1$d macro(s). Import them as well? Name conflicts will be renamed automatically."</string>
     <string name="i18n_skip" formatted="false">"Skip"</string>
     <string name="i18n_imported_0" formatted="true">"Imported \"%1$s\""</string>
     <string name="i18n_input_gamepad" formatted="false">"Input gamepad"</string>
@@ -291,8 +286,17 @@
     <string name="i18n_invert_horizontal_scroll" formatted="false">"Invert horizontal scroll"</string>
     <string name="i18n_invert_vertical_scroll" formatted="false">"Invert vertical scroll"</string>
     <string name="i18n_inverted_portrait" formatted="false">"Inverted portrait"</string>
-    <string name="i18n_ip_address" formatted="false">"IP address"</string>
     <string name="i18n_keep_screen_on" formatted="false">"Keep screen on"</string>
+    <string name="i18n_keepalive_action_battery" formatted="false">"Whitelist battery"</string>
+    <string name="i18n_keepalive_action_overlay" formatted="false">"Allow overlay"</string>
+    <string name="i18n_keepalive_battery_off" formatted="false">"Battery whitelist: off"</string>
+    <string name="i18n_keepalive_battery_on" formatted="false">"Battery whitelist: on"</string>
+    <string name="i18n_keepalive_done" formatted="false">"Optimized"</string>
+    <string name="i18n_keepalive_granted_by_shizuku" formatted="false">"Background keep-alive enabled via Shizuku"</string>
+    <string name="i18n_keepalive_open_settings_failed" formatted="false">"Could not open system settings"</string>
+    <string name="i18n_keepalive_overlay_off" formatted="false">"Overlay keep-alive: off. GKME may be paused after switching apps"</string>
+    <string name="i18n_keepalive_overlay_on" formatted="false">"Overlay keep-alive: on"</string>
+    <string name="i18n_keepalive_title" formatted="false">"Background keep-alive"</string>
     <string name="i18n_key_press" formatted="false">"Key press"</string>
     <string name="i18n_key_release" formatted="false">"Key release"</string>
     <string name="i18n_keyboard" formatted="false">"Keyboard"</string>
@@ -443,7 +447,7 @@
     <string name="i18n_about_opensource_intro" formatted="false">"GKME is built on the following open-source projects. Thanks to every contributor."</string>
     <string name="i18n_about_opensource_referenced" formatted="false">"Referenced &amp; Derived Projects"</string>
     <string name="i18n_about_opensource_libraries" formatted="false">"Open-Source Libraries Used"</string>
-    <string name="i18n_about_license_notice" formatted="false">"Released under the GNU General Public License v3.0.\nCopyright (C) 2026 4zyz4"</string>
+    <string name="i18n_about_license_notice" formatted="false">"Released under the GNU General Public License v3.0.\nCopyright © 2026 4zyz4"</string>
     <string name="i18n_about_unable_to_open_link" formatted="false">"Unable to open link"</string>
     <!-- Update check -->
     <string name="i18n_about_check_update" formatted="false">"Check for updates"</string>
@@ -540,10 +544,9 @@
     <string name="i18n_select_color" formatted="false">"Select color"</string>
     <string name="i18n_select_image" formatted="false">"Select image"</string>
     <string name="i18n_select_mapped_key" formatted="false">"Select mapped key"</string>
-    <string name="i18n_select_network_interface" formatted="false">"Select network interface"</string>
     <string name="i18n_select_stick_cap_image" formatted="false">"Select stick cap image"</string>
     <string name="i18n_select_touchpad_image" formatted="false">"Select touchpad image"</string>
-    <string name="i18n_selected_controls_count" formatted="true">"%1$d controls selected"</string>
+    <string name="i18n_selected_controls_count" tools:ignore="PluralsCandidate" formatted="true">"%1$d controls selected"</string>
     <string name="i18n_sensitivity" formatted="false">"Sensitivity"</string>
     <string name="i18n_sensitivity_a072e4" formatted="false">"Sensitivity (%)"</string>
     <string name="i18n_sensitivity_curve" formatted="false">"Sensitivity curve"</string>
@@ -566,7 +569,6 @@
     <string name="i18n_size" formatted="false">"Size"</string>
     <string name="i18n_solid_color" formatted="false">"Solid color"</string>
     <string name="i18n_sound_device_0" formatted="true">"Sound device %1$s"</string>
-    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"Source: https://github.com/4zyz4/gkme\n"</string>
     <string name="i18n_sponsor" formatted="false">"Sponsor"</string>
     <string name="i18n_square" formatted="false">"Square"</string>
     <string name="i18n_start_service" formatted="false">"Start service"</string>
@@ -722,7 +724,6 @@
 
     <!-- Setting descriptions -->
     <string name="i18n_gkme_required_on_target" formatted="false">"This mode requires GKME on the controlled device."</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"This mode does not require GKME on the controlled device, but vibration and controller gyro are not supported."</string>
     <string name="i18n_gyro_mapping_hint" formatted="false">"Gyro mapping can be adjusted in Layout - Edit - Global settings, for example turning the view or emulating a steering wheel."</string>
     <string name="i18n_overlap_trigger_hint" formatted="false">"When this control overlaps another control, determines whether a tap on the overlapping area presses this control. Non-overlapping areas are unaffected."</string>
     <string name="i18n_follow_area_overlap_hint" formatted="false">"When the rectangle overlaps another control, determines whether a tap on the overlapping area triggers this control. Non-overlapping areas are unaffected."</string>
@@ -780,7 +781,7 @@
     <string name="i18n_macro_hint" formatted="false">"Record macros on the gamepad screen, then map them to macro buttons in layout editing."</string>
     <string name="i18n_record_macro" formatted="false">"Record macro"</string>
     <string name="i18n_no_macros" formatted="false">"No macros yet."</string>
-    <string name="i18n_macro_duration_events" formatted="true">"%1$s %2$d events"</string>
+    <string name="i18n_macro_duration_events" tools:ignore="PluralsCandidate" formatted="true">"%1$s %2$d events"</string>
     <string name="i18n_delete_macro" formatted="false">"Delete macro"</string>
     <string name="i18n_delete_macro_confirm" formatted="true">"Delete macro %1$s?"</string>
     <string name="i18n_rename_macro" formatted="false">"Rename macro"</string>
@@ -788,7 +789,6 @@
     <string name="i18n_macro_import_failed" formatted="true">"Import failed: %1$s"</string>
     <string name="i18n_macro_exported" formatted="false">"Macro exported"</string>
     <string name="i18n_macro_export_failed" formatted="true">"Export failed: %1$s"</string>
-    <string name="i18n_record" formatted="false">"Record"</string>
     <string name="i18n_macro_record_hint" formatted="false">"Tap the settings button to start recording, tap again to stop; drag it to move."</string>
     <string name="i18n_macro_too_short" formatted="false">"Recording is too short."</string>
     <string name="i18n_macro_save_title" formatted="false">"Save macro"</string>
@@ -796,7 +796,6 @@
     <string name="i18n_macro_default_name" formatted="true">"Macro %1$d"</string>
     <string name="i18n_re_record" formatted="false">"Re-record"</string>
     <string name="i18n_macro_saved" formatted="true">"Saved macro %1$s"</string>
-    <string name="i18n_done" formatted="false">"Done"</string>
     <string name="i18n_macro_detail_title" formatted="true">"Macro %1$s %2$s"</string>
     <string name="i18n_macro_preview" formatted="false">"Preview"</string>
     <string name="i18n_macro_page_preview" formatted="false">"Preview"</string>
@@ -805,9 +804,6 @@
     <string name="i18n_left_trigger" formatted="false">"Left trigger"</string>
     <string name="i18n_right_trigger" formatted="false">"Right trigger"</string>
     <string name="i18n_mouse_move_short" formatted="false">"Mouse move"</string>
-    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d contacts buttons %2$d"</string>
-    <string name="i18n_touchpad_touch" formatted="false">"Touch"</string>
-    <string name="i18n_touchpad_click" formatted="false">"Press"</string>
     <string name="i18n_select_macro" formatted="false">"Select macro"</string>
     <string name="i18n_no_macro_selected" formatted="false">"No macro selected"</string>
     <string name="i18n_macro_button_circle" formatted="false">"Macro button (circle)"</string>
@@ -825,8 +821,8 @@
     <string name="i18n_macro_contents" formatted="false">"Contents"</string>
     <string name="i18n_macro_analog_channels" formatted="false">"Analog"</string>
     <string name="i18n_macro_digital_channels" formatted="false">"Digital"</string>
-    <string name="i18n_macro_frames" formatted="true">"%1$d frames"</string>
-    <string name="i18n_macro_occurrences" formatted="true">"%1$d events"</string>
+    <string name="i18n_macro_frames" tools:ignore="PluralsCandidate" formatted="true">"%1$d frames"</string>
+    <string name="i18n_macro_occurrences" tools:ignore="PluralsCandidate" formatted="true">"%1$d events"</string>
     <string name="i18n_macro_trim_hint" formatted="false">"Drag the handles on both sides to choose the range to keep."</string>
     <string name="i18n_macro_trim_range" formatted="true">"Keep %1$s – %2$s %3$s"</string>
     <string name="i18n_macro_trim_apply" formatted="false">"Apply trim"</string>
@@ -837,6 +833,11 @@
     <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
     <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
     <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
+
+    <string name="i18n_usb_transport" formatted="false">"USB transport"</string>
+    <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>
+    <string name="i18n_usb_transport_aoa" formatted="false">"AOA"</string>
+    <string name="i18n_usb_transport_hint" formatted="false">"AOA needs no USB debugging; the controlled device shows an AOA card, but the first use may install a WinUSB driver on the controlled device. After using AOA, unplug and replug the cable to return to MTP/ADB.\nADB requires USB debugging; the controlled device shows a USB (ADB) card and compatibility is best."</string>
     <string name="i18n_connected_bluetooth_gkme" formatted="false">"Connected (Bluetooth GKME)"</string>
     <string name="i18n_waiting_for_gkme_connection" formatted="false">"Waiting for GKME on the controlled device…"</string>
     <string name="i18n_bluetooth_transport" formatted="false">"Bluetooth transport"</string>

@@ -13,4 +13,8 @@
          minSdk 26 下平台 Switch 与 Context.getDrawable 均可安全使用。 -->
     <issue id="UseSwitchCompatOrMaterialXml" severity="ignore" />
     <issue id="UseSwitchCompatOrMaterialCode" severity="ignore" />
+
+    <!-- 该警告来自 BouncyCastle 依赖内部自带的示例 TrustManager；项目只用其证书构造与
+         编解码，不注册 BC Provider，也不使用该 TrustManager。 -->
+    <issue id="TrustAllX509TrustManager" severity="ignore" />
 </lint>

@@ -12,6 +12,7 @@ import android.bluetooth.BluetoothGattServerCallback
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
@@ -277,7 +278,7 @@ internal class XboxBleTransport(
                 return
             }
             inFlight = if (Build.VERSION.SDK_INT >= 33) {
-                gatt.notifyCharacteristicChanged(device, inputChar, false, report) == BluetoothGatt.GATT_SUCCESS
+                gatt.notifyCharacteristicChanged(device, inputChar, false, report) == BluetoothStatusCodes.SUCCESS
             } else {
                 inputChar.value = report
                 gatt.notifyCharacteristicChanged(device, inputChar, false)

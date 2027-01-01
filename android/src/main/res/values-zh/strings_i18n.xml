@@ -51,7 +51,6 @@
     <string name="i18n_base_outline_color" formatted="false">"底座轮廓颜色"</string>
     <string name="i18n_base_outline_width" formatted="false">"底座轮廓粗细"</string>
     <string name="i18n_base_outline_width_0" formatted="true">"底座轮廓粗细: %1$d"</string>
-    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"bindUserService 尝试#%1$s (%2$s, daemon=%3$s)"</string>
     <string name="i18n_bit_0" formatted="true">"位%1$s"</string>
     <string name="i18n_bluetooth" formatted="false">"蓝牙"</string>
     <string name="i18n_bluetooth_error" formatted="false">"蓝牙错误"</string>
@@ -88,16 +87,13 @@
     <string name="i18n_connect" formatted="false">"连接"</string>
     <string name="i18n_connect_manually" formatted="false">"手动连接"</string>
     <string name="i18n_connected" formatted="false">"已连接"</string>
-    <string name="i18n_connected_0" formatted="true">"已连接: %1$s"</string>
     <string name="i18n_connected_controllers_0" formatted="true">"已连接 %1$d 台控制端"</string>
     <string name="i18n_connected_bluetooth" formatted="false">"已连接 (蓝牙)"</string>
     <string name="i18n_connected_emotion_compatible" formatted="false">"已连接（Emotion兼容）"</string>
     <string name="i18n_connected_usb" formatted="false">"已连接（USB）"</string>
     <string name="i18n_connected_wifi" formatted="false">"已连接（WiFi）"</string>
     <string name="i18n_connecting" formatted="false">"连接中…"</string>
-    <string name="i18n_connecting_0" formatted="true">"正在连接: %1$s…"</string>
     <string name="i18n_connecting_to_0" formatted="true">"正在连接到 %1$s…"</string>
-    <string name="i18n_connection_failed_0_1" formatted="true">"连接失败: %1$s（%2$s）"</string>
     <string name="i18n_connection_lost_0" formatted="true">"连接丢失: %1$s"</string>
     <string name="i18n_connection_method" formatted="false">"连接方式"</string>
     <string name="i18n_context" formatted="false">"上下文"</string>
@@ -146,7 +142,6 @@
     <string name="i18n_delete_this_control" formatted="false">"确定删除该控件？"</string>
     <string name="i18n_detect" formatted="false">"检测"</string>
     <string name="i18n_detect_gamepad_again" formatted="false">"重新检测手柄"</string>
-    <string name="i18n_device_found_0" formatted="true">"发现设备: %1$s"</string>
     <string name="i18n_direction_mode" formatted="false">"方向模式"</string>
     <string name="i18n_discard" formatted="false">"放弃"</string>
     <string name="i18n_discard_changes" formatted="false">"放弃修改"</string>
@@ -291,7 +286,6 @@
     <string name="i18n_invert_horizontal_scroll" formatted="false">"反转横向滚动"</string>
     <string name="i18n_invert_vertical_scroll" formatted="false">"反转纵向滚动"</string>
     <string name="i18n_inverted_portrait" formatted="false">"倒置竖屏"</string>
-    <string name="i18n_ip_address" formatted="false">"IP 地址"</string>
     <string name="i18n_keep_screen_on" formatted="false">"屏幕常亮"</string>
     <string name="i18n_keepalive_action_battery" formatted="false">"加入白名单"</string>
     <string name="i18n_keepalive_action_overlay" formatted="false">"授权悬浮窗"</string>
@@ -453,7 +447,7 @@
     <string name="i18n_about_opensource_intro" formatted="false">"GKME 基于以下开源项目构建，感谢每一位贡献者。"</string>
     <string name="i18n_about_opensource_referenced" formatted="false">"参考与衍生项目"</string>
     <string name="i18n_about_opensource_libraries" formatted="false">"使用的开源库"</string>
-    <string name="i18n_about_license_notice" formatted="false">"本项目基于 GNU General Public License v3.0 发布。\nCopyright (C) 2026 4zyz4"</string>
+    <string name="i18n_about_license_notice" formatted="false">"本项目基于 GNU General Public License v3.0 发布。\nCopyright © 2026 4zyz4"</string>
     <string name="i18n_about_unable_to_open_link" formatted="false">"无法打开链接"</string>
     <!-- 更新检查 -->
     <string name="i18n_about_check_update" formatted="false">"检查更新"</string>
@@ -550,7 +544,6 @@
     <string name="i18n_select_color" formatted="false">"选择颜色"</string>
     <string name="i18n_select_image" formatted="false">"选择图片"</string>
     <string name="i18n_select_mapped_key" formatted="false">"选择映射键值"</string>
-    <string name="i18n_select_network_interface" formatted="false">"选择网卡"</string>
     <string name="i18n_select_stick_cap_image" formatted="false">"选择摇杆帽图片"</string>
     <string name="i18n_select_touchpad_image" formatted="false">"选择触摸板图片"</string>
     <string name="i18n_selected_controls_count" formatted="true">"已选择 %1$d 个控件"</string>
@@ -576,7 +569,6 @@
     <string name="i18n_size" formatted="false">"大小"</string>
     <string name="i18n_solid_color" formatted="false">"纯色"</string>
     <string name="i18n_sound_device_0" formatted="true">"声音设备%1$s"</string>
-    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"开源地址：https://github.com/4zyz4/gkme\n"</string>
     <string name="i18n_sponsor" formatted="false">"赞助"</string>
     <string name="i18n_square" formatted="false">"方形"</string>
     <string name="i18n_start_service" formatted="false">"启动服务"</string>
@@ -732,7 +724,6 @@
 
     <!-- 设置项补充说明 -->
     <string name="i18n_gkme_required_on_target" formatted="false">"使用这个模式需要在被控端安装GKME。"</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"使用这个模式不需要被控端安装GKME，但是不支持震动和手柄陀螺仪。"</string>
     <string name="i18n_gyro_mapping_hint" formatted="false">"在布局-编辑-全局设置中可以调整陀螺仪映射，例如转视角和模拟方向盘。"</string>
     <string name="i18n_overlap_trigger_hint" formatted="false">"当这个控件与其他控件重叠时，点击重叠部分，是否按下这个控件。未重叠部分不受影响。"</string>
     <string name="i18n_follow_area_overlap_hint" formatted="false">"当矩形区域与其他控件重叠时，点击重叠部分，是否触发这个控件。未重叠部分不受影响。"</string>
@@ -798,7 +789,6 @@
     <string name="i18n_macro_import_failed" formatted="true">"导入失败：%1$s"</string>
     <string name="i18n_macro_exported" formatted="false">"宏已导出"</string>
     <string name="i18n_macro_export_failed" formatted="true">"导出失败：%1$s"</string>
-    <string name="i18n_record" formatted="false">"录制"</string>
     <string name="i18n_macro_record_hint" formatted="false">"点按设置按钮开始录制，再次点按结束；按住并拖动可调整位置。"</string>
     <string name="i18n_macro_too_short" formatted="false">"录制时间太短。"</string>
     <string name="i18n_macro_save_title" formatted="false">"保存宏"</string>
@@ -806,7 +796,6 @@
     <string name="i18n_macro_default_name" formatted="true">"宏 %1$d"</string>
     <string name="i18n_re_record" formatted="false">"重新录制"</string>
     <string name="i18n_macro_saved" formatted="true">"已保存宏 %1$s"</string>
-    <string name="i18n_done" formatted="false">"完成"</string>
     <string name="i18n_macro_detail_title" formatted="true">"宏 %1$s %2$s"</string>
     <string name="i18n_macro_preview" formatted="false">"预览"</string>
     <string name="i18n_macro_page_preview" formatted="false">"预览"</string>
@@ -815,9 +804,6 @@
     <string name="i18n_left_trigger" formatted="false">"左扳机"</string>
     <string name="i18n_right_trigger" formatted="false">"右扳机"</string>
     <string name="i18n_mouse_move_short" formatted="false">"鼠标移动"</string>
-    <string name="i18n_macro_touchpad_contacts" formatted="true">"%1$d 个触点 按键 %2$d"</string>
-    <string name="i18n_touchpad_touch" formatted="false">"触摸"</string>
-    <string name="i18n_touchpad_click" formatted="false">"按下"</string>
     <string name="i18n_select_macro" formatted="false">"选择宏"</string>
     <string name="i18n_no_macro_selected" formatted="false">"未选择宏"</string>
     <string name="i18n_macro_button_circle" formatted="false">"宏按键（圆形）"</string>

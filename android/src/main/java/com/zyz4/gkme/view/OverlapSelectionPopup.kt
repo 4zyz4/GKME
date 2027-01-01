@@ -2,13 +2,13 @@ package com.zyz4.gkme.view
 
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.core.graphics.drawable.toDrawable
 import com.zyz4.gkme.R
 
 /**
@@ -92,7 +92,7 @@ class OverlapSelectionPopup(private val anchor: View) {
             true,
         ).apply {
             isOutsideTouchable = true
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
             elevation = 8f * density
         }
         popup = window

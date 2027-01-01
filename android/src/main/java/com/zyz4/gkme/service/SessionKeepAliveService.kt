@@ -1,6 +1,7 @@
 package com.zyz4.gkme.service
 
 import com.zyz4.gkme.i18n.AppLocale
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -64,6 +65,7 @@ class SessionKeepAliveService : Service() {
         private val mainHandler = Handler(Looper.getMainLooper())
 
         /** 去抖期间保存 application context，避免持有 Activity。 */
+        @SuppressLint("StaticFieldLeak")
         private var pendingStopContext: Context? = null
 
         private val stopRunnable = Runnable {

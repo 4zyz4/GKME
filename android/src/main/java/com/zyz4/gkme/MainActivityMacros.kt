@@ -28,6 +28,7 @@ import com.zyz4.gkme.model.GamepadState
 import com.zyz4.gkme.model.Macro
 import com.zyz4.gkme.model.MacroEvent
 import com.zyz4.gkme.model.MacroEventType
+import androidx.core.content.ContextCompat
 import com.zyz4.gkme.view.FlowLayout
 import com.zyz4.gkme.view.GamepadLayout
 import com.zyz4.gkme.view.MacroPreviewView
@@ -553,9 +554,9 @@ private fun MainActivity.buildMacroDetail() {
         setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_back, 0, 0, 0)
         setPadding(a.macroDp(8f), 0, a.macroDp(8f), 0)
         background = if (backRipple.resourceId != 0) {
-            a.getDrawable(backRipple.resourceId)
+            ContextCompat.getDrawable(a, backRipple.resourceId)
         } else {
-            a.getDrawable(R.drawable.bg_sidebar_item)
+            ContextCompat.getDrawable(a, R.drawable.bg_sidebar_item)
         }
         stateListAnimator = null
         setOnClickListener { a.hideMacroDetail() }

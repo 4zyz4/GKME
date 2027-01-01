@@ -1,11 +1,13 @@
 package com.zyz4.gkme.service
 
 import com.zyz4.gkme.R
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.net.toUri
 
 /**
  * 保活相关系统能力的查询、状态文案与设置页跳转。
@@ -61,6 +63,8 @@ internal object KeepAliveSettings {
         null -> context.getString(R.string.i18n_keepalive_done)
     }
 
+    // 本项目通过 APK / 应用商店外分发，保活白名单由用户在设置页主动发起，不涉及 Play 政策限制。
+    @SuppressLint("BatteryLife")
     fun intentFor(context: Context, action: Action): Intent = when (action) {
         Action.OVERLAY ->
             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context))
@@ -71,5 +75,5 @@ internal object KeepAliveSettings {
     /** 个别 ROM 没有「直接申请白名单」界面时的兜底：电池优化总开关页。 */
     fun batterySettingsIntent(): Intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
 
-    private fun packageUri(context: Context): Uri = Uri.parse("package:${context.packageName}")
+    private fun packageUri(context: Context): Uri = "package:${context.packageName}".toUri()
 }

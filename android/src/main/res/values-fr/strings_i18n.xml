@@ -51,7 +51,6 @@
     <string name="i18n_base_outline_color" formatted="false">"Couleur du contour de base"</string>
     <string name="i18n_base_outline_width" formatted="false">"Largeur du contour de base"</string>
     <string name="i18n_base_outline_width_0" formatted="true">"Largeur du contour de base : %1$d"</string>
-    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"Tentative bindUserService n°%1$s (%2$s, daemon=%3$s)"</string>
     <string name="i18n_bit_0" formatted="true">"Bit %1$s"</string>
     <string name="i18n_bluetooth" formatted="false">"Bluetooth"</string>
     <string name="i18n_bluetooth_error" formatted="false">"Erreur Bluetooth"</string>
@@ -88,16 +87,13 @@
     <string name="i18n_connect" formatted="false">"Connecter"</string>
     <string name="i18n_connect_manually" formatted="false">"Connecter manuellement"</string>
     <string name="i18n_connected" formatted="false">"Connecté"</string>
-    <string name="i18n_connected_0" formatted="true">"Connecté : %1$s"</string>
     <string name="i18n_connected_controllers_0" formatted="true">"Contrôleurs connectés : %1$d"</string>
     <string name="i18n_connected_bluetooth" formatted="false">"Connecté (Bluetooth)"</string>
     <string name="i18n_connected_emotion_compatible" formatted="false">"Connecté (compatible Emotion)"</string>
     <string name="i18n_connected_usb" formatted="false">"Connecté (USB)"</string>
     <string name="i18n_connected_wifi" formatted="false">"Connecté (WiFi)"</string>
     <string name="i18n_connecting" formatted="false">"Connexion…"</string>
-    <string name="i18n_connecting_0" formatted="true">"Connexion : %1$s…"</string>
     <string name="i18n_connecting_to_0" formatted="true">"Connexion à %1$s…"</string>
-    <string name="i18n_connection_failed_0_1" formatted="true">"Échec de la connexion : %1$s (%2$s)"</string>
     <string name="i18n_connection_lost_0" formatted="true">"Connexion perdue : %1$s"</string>
     <string name="i18n_connection_method" formatted="false">"Méthode de connexion"</string>
     <string name="i18n_context" formatted="false">"Contexte"</string>
@@ -146,7 +142,6 @@
     <string name="i18n_delete_this_control" formatted="false">"Supprimer ce contrôle ?"</string>
     <string name="i18n_detect" formatted="false">"Détecter"</string>
     <string name="i18n_detect_gamepad_again" formatted="false">"Détecter à nouveau la manette"</string>
-    <string name="i18n_device_found_0" formatted="true">"Appareil trouvé : %1$s"</string>
     <string name="i18n_direction_mode" formatted="false">"Mode direction"</string>
     <string name="i18n_discard" formatted="false">"Ignorer"</string>
     <string name="i18n_discard_changes" formatted="false">"Ignorer les modifications"</string>
@@ -275,6 +270,9 @@
     <string name="i18n_import_appearance" formatted="false">"Importer l'apparence"</string>
     <string name="i18n_import_failed_0" formatted="true">"Échec de l'importation : %1$s"</string>
     <string name="i18n_import_layout" formatted="false">"Importer la disposition"</string>
+    <string name="i18n_import_macros" formatted="false">"Importer les macros"</string>
+    <string name="i18n_import_macros_prompt" formatted="true">"Cette disposition utilise %1$d macro(s). Les importer aussi ? Les conflits de nom seront renommés automatiquement."</string>
+    <string name="i18n_skip" formatted="false">"Ignorer"</string>
     <string name="i18n_imported_0" formatted="true">"Importé \"%1$s\""</string>
     <string name="i18n_input_gamepad" formatted="false">"Manette d'entrée"</string>
     <string name="i18n_input_forwarding_continues_tap_to_retur" formatted="false">"Le transfert des entrées est actif. Touchez pour ouvrir l'application."</string>
@@ -288,8 +286,17 @@
     <string name="i18n_invert_horizontal_scroll" formatted="false">"Inverser le défilement horizontal"</string>
     <string name="i18n_invert_vertical_scroll" formatted="false">"Inverser le défilement vertical"</string>
     <string name="i18n_inverted_portrait" formatted="false">"Portrait inversé"</string>
-    <string name="i18n_ip_address" formatted="false">"Adresse IP"</string>
     <string name="i18n_keep_screen_on" formatted="false">"Garder l'écran allumé"</string>
+    <string name="i18n_keepalive_action_battery" formatted="false">"Autoriser la batterie"</string>
+    <string name="i18n_keepalive_action_overlay" formatted="false">"Autoriser la superposition"</string>
+    <string name="i18n_keepalive_battery_off" formatted="false">"Liste blanche batterie : désactivée"</string>
+    <string name="i18n_keepalive_battery_on" formatted="false">"Liste blanche batterie : activée"</string>
+    <string name="i18n_keepalive_done" formatted="false">"Optimisé"</string>
+    <string name="i18n_keepalive_granted_by_shizuku" formatted="false">"Maintien en arrière-plan activé via Shizuku"</string>
+    <string name="i18n_keepalive_open_settings_failed" formatted="false">"Impossible d'ouvrir les paramètres système"</string>
+    <string name="i18n_keepalive_overlay_off" formatted="false">"Maintien par superposition : désactivé. GKME peut être mis en pause après un changement d'application"</string>
+    <string name="i18n_keepalive_overlay_on" formatted="false">"Maintien par superposition : activé"</string>
+    <string name="i18n_keepalive_title" formatted="false">"Maintien en arrière-plan"</string>
     <string name="i18n_key_press" formatted="false">"Appui de touche"</string>
     <string name="i18n_key_release" formatted="false">"Relâchement de touche"</string>
     <string name="i18n_keyboard" formatted="false">"Clavier"</string>
@@ -440,7 +447,7 @@
     <string name="i18n_about_opensource_intro" formatted="false">"GKME s'appuie sur les projets open source suivants. Merci à tous les contributeurs."</string>
     <string name="i18n_about_opensource_referenced" formatted="false">"Projets de référence et dérivés"</string>
     <string name="i18n_about_opensource_libraries" formatted="false">"Bibliothèques open source utilisées"</string>
-    <string name="i18n_about_license_notice" formatted="false">"Publié sous GNU General Public License v3.0.\nCopyright (C) 2026 4zyz4"</string>
+    <string name="i18n_about_license_notice" formatted="false">"Publié sous GNU General Public License v3.0.\nCopyright © 2026 4zyz4"</string>
     <string name="i18n_about_unable_to_open_link" formatted="false">"Impossible d'ouvrir le lien"</string>
     <!-- Vérification des mises à jour -->
     <string name="i18n_about_check_update" formatted="false">"Vérifier les mises à jour"</string>
@@ -537,7 +544,6 @@
     <string name="i18n_select_color" formatted="false">"Sélectionner une couleur"</string>
     <string name="i18n_select_image" formatted="false">"Sélectionner une image"</string>
     <string name="i18n_select_mapped_key" formatted="false">"Sélectionner la touche mappée"</string>
-    <string name="i18n_select_network_interface" formatted="false">"Sélectionner l'interface réseau"</string>
     <string name="i18n_select_stick_cap_image" formatted="false">"Sélectionner l'image du capuchon de stick"</string>
     <string name="i18n_select_touchpad_image" formatted="false">"Sélectionner l'image du pavé tactile"</string>
     <string name="i18n_selected_controls_count" formatted="true">"%1$d contrôles sélectionnés"</string>
@@ -563,7 +569,6 @@
     <string name="i18n_size" formatted="false">"Taille"</string>
     <string name="i18n_solid_color" formatted="false">"Couleur unie"</string>
     <string name="i18n_sound_device_0" formatted="true">"Périphérique audio %1$s"</string>
-    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"Source : https://github.com/4zyz4/gkme\n"</string>
     <string name="i18n_sponsor" formatted="false">"Sponsor"</string>
     <string name="i18n_square" formatted="false">"Carré"</string>
     <string name="i18n_start_service" formatted="false">"Démarrer le service"</string>
@@ -719,7 +724,6 @@
 
     <!-- Descriptions des réglages -->
     <string name="i18n_gkme_required_on_target" formatted="false">"Ce mode nécessite l'installation de GKME sur l'appareil récepteur."</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"Ce mode ne nécessite pas GKME sur l'appareil récepteur, mais la vibration et le gyroscope de la manette ne sont pas pris en charge."</string>
     <string name="i18n_gyro_mapping_hint" formatted="false">"Le mappage du gyroscope se règle dans Disposition - Modifier - Réglages globaux, par exemple pour tourner la vue ou simuler un volant."</string>
     <string name="i18n_overlap_trigger_hint" formatted="false">"Lorsque ce contrôle chevauche un autre contrôle, détermine si un appui sur la zone de chevauchement active ce contrôle. Les zones non chevauchantes ne sont pas affectées."</string>
     <string name="i18n_follow_area_overlap_hint" formatted="false">"Lorsque le rectangle chevauche un autre contrôle, détermine si un appui sur la zone de chevauchement déclenche ce contrôle. Les zones non chevauchantes ne sont pas affectées."</string>
@@ -770,6 +774,65 @@
     <string name="i18n_block_keys_hint" formatted="false">"Tant que cette touche est maintenue, les touches de la liste sont verrouillées et ne peuvent pas être pressées ; celles déjà maintenues sont relâchées."</string>
     <string name="i18n_block_restore_on_release" formatted="false">"Restaurer les touches interrompues après relâchement"</string>
     <string name="i18n_block_restore_on_release_hint" formatted="false">"Activé : en relâchant cette touche, les touches interrompues encore maintenues sont pressées à nouveau. Désactivé : elles restent relâchées jusqu'à une nouvelle pression."</string>
+
+    <!-- Macro -->
+    <string name="i18n_macros" formatted="false">"Macros"</string>
+    <string name="i18n_macro" formatted="false">"Macro"</string>
+    <string name="i18n_macro_hint" formatted="false">"Enregistrez des macros sur l'écran de la manette, puis associez-les à des boutons macro dans l'édition de disposition."</string>
+    <string name="i18n_record_macro" formatted="false">"Enregistrer une macro"</string>
+    <string name="i18n_no_macros" formatted="false">"Aucune macro pour l'instant."</string>
+    <string name="i18n_macro_duration_events" formatted="true">"%1$s %2$d événements"</string>
+    <string name="i18n_delete_macro" formatted="false">"Supprimer la macro"</string>
+    <string name="i18n_delete_macro_confirm" formatted="true">"Supprimer la macro %1$s ?"</string>
+    <string name="i18n_rename_macro" formatted="false">"Renommer la macro"</string>
+    <string name="i18n_macro_imported" formatted="true">"Macro importée %1$s"</string>
+    <string name="i18n_macro_import_failed" formatted="true">"Échec de l'importation : %1$s"</string>
+    <string name="i18n_macro_exported" formatted="false">"Macro exportée"</string>
+    <string name="i18n_macro_export_failed" formatted="true">"Échec de l'exportation : %1$s"</string>
+    <string name="i18n_macro_record_hint" formatted="false">"Appuyez sur le bouton de réglage pour lancer l'enregistrement, appuyez à nouveau pour arrêter ; faites-le glisser pour le déplacer."</string>
+    <string name="i18n_macro_too_short" formatted="false">"L'enregistrement est trop court."</string>
+    <string name="i18n_macro_save_title" formatted="false">"Enregistrer la macro"</string>
+    <string name="i18n_macro_save_hint" formatted="false">"Nommez cette macro, ou réenregistrez-la / abandonnez."</string>
+    <string name="i18n_macro_default_name" formatted="true">"Macro %1$d"</string>
+    <string name="i18n_re_record" formatted="false">"Réenregistrer"</string>
+    <string name="i18n_macro_saved" formatted="true">"Macro enregistrée %1$s"</string>
+    <string name="i18n_macro_detail_title" formatted="true">"Macro %1$s %2$s"</string>
+    <string name="i18n_macro_preview" formatted="false">"Aperçu"</string>
+    <string name="i18n_macro_page_preview" formatted="false">"Aperçu"</string>
+    <string name="i18n_macro_page_trim" formatted="false">"Découper"</string>
+    <string name="i18n_no_events" formatted="false">"Aucun événement"</string>
+    <string name="i18n_left_trigger" formatted="false">"Gâchette gauche"</string>
+    <string name="i18n_right_trigger" formatted="false">"Gâchette droite"</string>
+    <string name="i18n_mouse_move_short" formatted="false">"Mouvement souris"</string>
+    <string name="i18n_select_macro" formatted="false">"Sélectionner une macro"</string>
+    <string name="i18n_no_macro_selected" formatted="false">"Aucune macro sélectionnée"</string>
+    <string name="i18n_macro_button_circle" formatted="false">"Bouton macro (cercle)"</string>
+    <string name="i18n_macro_button_rect" formatted="false">"Bouton macro (rectangle)"</string>
+    <string name="i18n_macro_exclusive" formatted="false">"Mode exclusif"</string>
+    <string name="i18n_macro_exclusive_hint" formatted="false">"Bloquer toute autre entrée pendant la lecture de la macro."</string>
+    <string name="i18n_macro_long_press" formatted="false">"Déclenchement par appui long"</string>
+    <string name="i18n_macro_long_press_hint" formatted="false">"Maintenez pour lire, relâchez pour arrêter. Désactivé : appuyez pour lire une fois."</string>
+    <string name="i18n_macro_loop" formatted="false">"Boucler tant que maintenu"</string>
+    <string name="i18n_macro_loop_hint" formatted="false">"Nécessite le déclenchement par appui long. Maintenez pour boucler."</string>
+    <string name="i18n_macro_not_found" formatted="false">"La macro associée n'existe plus."</string>
+    <string name="i18n_macro_legend_curve" formatted="false">"Les courbes indiquent l'entrée analogique : stick X (clair) / Y (gris) et force de gâchette."</string>
+    <string name="i18n_macro_legend_point" formatted="false">"Les tirets indiquent l'entrée numérique : une ligne par bouton, clair = appui, sombre = relâchement."</string>
+    <string name="i18n_macro_view_hint" formatted="false">"Pincez pour zoomer, faites glisser horizontalement pour déplacer, double-tapez pour réinitialiser."</string>
+    <string name="i18n_macro_contents" formatted="false">"Contenu"</string>
+    <string name="i18n_macro_analog_channels" formatted="false">"Analogique"</string>
+    <string name="i18n_macro_digital_channels" formatted="false">"Numérique"</string>
+    <string name="i18n_macro_frames" formatted="true">"%1$d images"</string>
+    <string name="i18n_macro_occurrences" formatted="true">"%1$d événements"</string>
+    <string name="i18n_macro_trim_hint" formatted="false">"Faites glisser les poignées des deux côtés pour choisir la plage à conserver."</string>
+    <string name="i18n_macro_trim_range" formatted="true">"Conserver %1$s – %2$s %3$s"</string>
+    <string name="i18n_macro_trim_apply" formatted="false">"Appliquer le découpage"</string>
+    <string name="i18n_macro_trim_reset" formatted="false">"Réinitialiser"</string>
+    <string name="i18n_macro_trim_applied" formatted="true">"Découpé à %1$s"</string>
+    <string name="i18n_macro_trim_note" formatted="false">"Les entrées maintenues au point de coupe sont conservées comme état initial, afin que la macro découpée commence correctement."</string>
+    <string name="i18n_macro_lane_left_stick" formatted="false">"LS"</string>
+    <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
+    <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
+    <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
 
     <string name="i18n_usb_transport" formatted="false">"Transport USB"</string>
     <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>

@@ -3850,7 +3850,7 @@
                         android:gravity="center"
                         android:text="@string/about_tagline_primary"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:letterSpacing="0.18"
                         android:fontFamily="sans-serif-medium" />
 

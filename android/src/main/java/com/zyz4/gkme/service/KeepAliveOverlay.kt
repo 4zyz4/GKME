@@ -1,5 +1,6 @@
 package com.zyz4.gkme.service
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
 import android.provider.Settings
@@ -24,6 +25,8 @@ import android.view.WindowManager
  * - 允许多个前台服务共用（引用计数），最后一路释放时才真正移除；
  * - 悬浮窗权限被撤销或窗口被系统回收后，下次 [acquire] 会自动重建。
  */
+// 进程级单例，窗口与 WindowManager 均基于 application context，随进程存活直至移除。
+@SuppressLint("StaticFieldLeak")
 internal object KeepAliveOverlay {
 
     private const val TAG = "GKME_KeepAliveOverlay"

@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import androidx.core.graphics.withClip
 import com.zyz4.gkme.BitNameMapper
 import com.zyz4.gkme.R
 import com.zyz4.gkme.SETTINGS_OPEN_DURATION
@@ -376,26 +377,21 @@ class MacroPreviewView(context: Context) : View(context) {
         // 曲线和事件在时间轴上从左向右渐次出现，呼应设置面板的揭示节奏。
         // 始终裁剪到绘图区，缩放/平移后越界的曲线不会盖住左侧标签。
         val reveal = revealFraction.coerceIn(0f, 1f)
-        canvas.save()
-        canvas.clipRect(left, top, right, bottom)
-        if (reveal < 1f) {
-            canvas.clipRect(left, top, left + (right - left) * reveal, bottom)
-        }
-
-        lanes.forEachIndexed { index, lane ->
-            val laneTop = top + analogHeight * index / lanes.size
-            val laneBottom = top + analogHeight * (index + 1) / lanes.size
-            drawLane(canvas, lane, left, right, laneTop + 2f * density, laneBottom - 2f * density)
-        }
-
-        if (hasRows) {
-            if (hasLanes) {
-                canvas.drawLine(left, top + analogHeight + gap / 2f, right, top + analogHeight + gap / 2f, gridPaint)
+        val clipRight = left + (right - left) * reveal
+        canvas.withClip(left, top, clipRight, bottom) {
+            lanes.forEachIndexed { index, lane ->
+                val laneTop = top + analogHeight * index / lanes.size
+                val laneBottom = top + analogHeight * (index + 1) / lanes.size
+                drawLane(canvas, lane, left, right, laneTop + 2f * density, laneBottom - 2f * density)
             }
-            drawDigitalChannels(canvas, left, right, digitalTop, rowHeight)
-        }
 
-        canvas.restore()
+            if (hasRows) {
+                if (hasLanes) {
+                    canvas.drawLine(left, top + analogHeight + gap / 2f, right, top + analogHeight + gap / 2f, gridPaint)
+                }
+                drawDigitalChannels(canvas, left, right, digitalTop, rowHeight)
+            }
+        }
 
         drawGutterLabels(canvas, left, top, analogHeight, digitalTop, rowHeight)
 

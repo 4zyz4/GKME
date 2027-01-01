@@ -51,7 +51,6 @@
     <string name="i18n_base_outline_color" formatted="false">"Цвет обводки основы"</string>
     <string name="i18n_base_outline_width" formatted="false">"Ширина обводки основы"</string>
     <string name="i18n_base_outline_width_0" formatted="true">"Ширина обводки основы: %1$d"</string>
-    <string name="i18n_binduserservice_attempt_0_1_daemon_2" formatted="true">"Попытка bindUserService #%1$s (%2$s, daemon=%3$s)"</string>
     <string name="i18n_bit_0" formatted="true">"Бит %1$s"</string>
     <string name="i18n_bluetooth" formatted="false">"Bluetooth"</string>
     <string name="i18n_bluetooth_error" formatted="false">"Ошибка Bluetooth"</string>
@@ -88,16 +87,13 @@
     <string name="i18n_connect" formatted="false">"Подключиться"</string>
     <string name="i18n_connect_manually" formatted="false">"Подключиться вручную"</string>
     <string name="i18n_connected" formatted="false">"Подключено"</string>
-    <string name="i18n_connected_0" formatted="true">"Подключено: %1$s"</string>
     <string name="i18n_connected_controllers_0" formatted="true">"Подключено контроллеров: %1$d"</string>
     <string name="i18n_connected_bluetooth" formatted="false">"Подключено (Bluetooth)"</string>
     <string name="i18n_connected_emotion_compatible" formatted="false">"Подключено (совместимо с Emotion)"</string>
     <string name="i18n_connected_usb" formatted="false">"Подключено (USB)"</string>
     <string name="i18n_connected_wifi" formatted="false">"Подключено (WiFi)"</string>
     <string name="i18n_connecting" formatted="false">"Подключение…"</string>
-    <string name="i18n_connecting_0" formatted="true">"Подключение: %1$s…"</string>
     <string name="i18n_connecting_to_0" formatted="true">"Подключение к %1$s…"</string>
-    <string name="i18n_connection_failed_0_1" formatted="true">"Сбой подключения: %1$s (%2$s)"</string>
     <string name="i18n_connection_lost_0" formatted="true">"Соединение потеряно: %1$s"</string>
     <string name="i18n_connection_method" formatted="false">"Способ подключения"</string>
     <string name="i18n_context" formatted="false">"Контекст"</string>
@@ -146,7 +142,6 @@
     <string name="i18n_delete_this_control" formatted="false">"Удалить этот элемент?"</string>
     <string name="i18n_detect" formatted="false">"Определить"</string>
     <string name="i18n_detect_gamepad_again" formatted="false">"Определить геймпад снова"</string>
-    <string name="i18n_device_found_0" formatted="true">"Устройство найдено: %1$s"</string>
     <string name="i18n_direction_mode" formatted="false">"Режим направления"</string>
     <string name="i18n_discard" formatted="false">"Отменить"</string>
     <string name="i18n_discard_changes" formatted="false">"Отменить изменения"</string>
@@ -275,6 +270,9 @@
     <string name="i18n_import_appearance" formatted="false">"Импортировать внешний вид"</string>
     <string name="i18n_import_failed_0" formatted="true">"Сбой импорта: %1$s"</string>
     <string name="i18n_import_layout" formatted="false">"Импортировать макет"</string>
+    <string name="i18n_import_macros" formatted="false">"Импортировать макросы"</string>
+    <string name="i18n_import_macros_prompt" formatted="true">"В этой раскладке используется макросов: %1$d. Импортировать их тоже? Конфликты имён будут переименованы автоматически."</string>
+    <string name="i18n_skip" formatted="false">"Пропустить"</string>
     <string name="i18n_imported_0" formatted="true">"Импортировано \"%1$s\""</string>
     <string name="i18n_input_gamepad" formatted="false">"Входной геймпад"</string>
     <string name="i18n_input_forwarding_continues_tap_to_retur" formatted="false">"Передача ввода активна. Нажмите, чтобы открыть приложение."</string>
@@ -288,8 +286,17 @@
     <string name="i18n_invert_horizontal_scroll" formatted="false">"Инвертировать горизонтальную прокрутку"</string>
     <string name="i18n_invert_vertical_scroll" formatted="false">"Инвертировать вертикальную прокрутку"</string>
     <string name="i18n_inverted_portrait" formatted="false">"Перевёрнутая книжная ориентация"</string>
-    <string name="i18n_ip_address" formatted="false">"IP-адрес"</string>
     <string name="i18n_keep_screen_on" formatted="false">"Не выключать экран"</string>
+    <string name="i18n_keepalive_action_battery" formatted="false">"Добавить в белый список"</string>
+    <string name="i18n_keepalive_action_overlay" formatted="false">"Разрешить поверх других окон"</string>
+    <string name="i18n_keepalive_battery_off" formatted="false">"Белый список батареи: выкл."</string>
+    <string name="i18n_keepalive_battery_on" formatted="false">"Белый список батареи: вкл."</string>
+    <string name="i18n_keepalive_done" formatted="false">"Оптимизировано"</string>
+    <string name="i18n_keepalive_granted_by_shizuku" formatted="false">"Фоновая работа включена через Shizuku"</string>
+    <string name="i18n_keepalive_open_settings_failed" formatted="false">"Не удалось открыть системные настройки"</string>
+    <string name="i18n_keepalive_overlay_off" formatted="false">"Поддержка через наложение: выкл. GKME может приостанавливаться после переключения приложений"</string>
+    <string name="i18n_keepalive_overlay_on" formatted="false">"Поддержка через наложение: вкл."</string>
+    <string name="i18n_keepalive_title" formatted="false">"Фоновое поддержание работы"</string>
     <string name="i18n_key_press" formatted="false">"Нажатие клавиши"</string>
     <string name="i18n_key_release" formatted="false">"Отпускание клавиши"</string>
     <string name="i18n_keyboard" formatted="false">"Клавиатура"</string>
@@ -440,7 +447,7 @@
     <string name="i18n_about_opensource_intro" formatted="false">"GKME основан на следующих проектах с открытым исходным кодом. Спасибо всем участникам."</string>
     <string name="i18n_about_opensource_referenced" formatted="false">"Проекты-референсы и производные"</string>
     <string name="i18n_about_opensource_libraries" formatted="false">"Используемые библиотеки с открытым кодом"</string>
-    <string name="i18n_about_license_notice" formatted="false">"Распространяется по лицензии GNU General Public License v3.0.\nCopyright (C) 2026 4zyz4"</string>
+    <string name="i18n_about_license_notice" formatted="false">"Распространяется по лицензии GNU General Public License v3.0.\nCopyright © 2026 4zyz4"</string>
     <string name="i18n_about_unable_to_open_link" formatted="false">"Не удалось открыть ссылку"</string>
     <!-- Проверка обновлений -->
     <string name="i18n_about_check_update" formatted="false">"Проверить обновления"</string>
@@ -537,7 +544,6 @@
     <string name="i18n_select_color" formatted="false">"Выбрать цвет"</string>
     <string name="i18n_select_image" formatted="false">"Выбрать изображение"</string>
     <string name="i18n_select_mapped_key" formatted="false">"Выбрать назначенную клавишу"</string>
-    <string name="i18n_select_network_interface" formatted="false">"Выбрать сетевой интерфейс"</string>
     <string name="i18n_select_stick_cap_image" formatted="false">"Выбрать изображение накладки стика"</string>
     <string name="i18n_select_touchpad_image" formatted="false">"Выбрать изображение тачпада"</string>
     <string name="i18n_selected_controls_count" formatted="true">"Выбрано элементов: %1$d"</string>
@@ -563,7 +569,6 @@
     <string name="i18n_size" formatted="false">"Размер"</string>
     <string name="i18n_solid_color" formatted="false">"Сплошной цвет"</string>
     <string name="i18n_sound_device_0" formatted="true">"Звуковое устройство %1$s"</string>
-    <string name="i18n_source_https_github_com_4zyz4_gkme" formatted="false">"Исходники: https://github.com/4zyz4/gkme\n"</string>
     <string name="i18n_sponsor" formatted="false">"Спонсор"</string>
     <string name="i18n_square" formatted="false">"Квадрат"</string>
     <string name="i18n_start_service" formatted="false">"Запустить сервис"</string>
@@ -719,7 +724,6 @@
 
     <!-- Описания настроек -->
     <string name="i18n_gkme_required_on_target" formatted="false">"Для этого режима требуется установить GKME на принимающем устройстве."</string>
-    <string name="i18n_bluetooth_no_gkme_limits" formatted="false">"Для этого режима не требуется GKME на принимающем устройстве, но вибрация и гироскоп контроллера не поддерживаются."</string>
     <string name="i18n_gyro_mapping_hint" formatted="false">"Сопоставление гироскопа настраивается в разделе «Раскладка — Изменить — Общие настройки», например для поворота обзора или имитации руля."</string>
     <string name="i18n_overlap_trigger_hint" formatted="false">"Если этот элемент перекрывается другим элементом, определяет, будет ли нажатие на область перекрытия нажимать этот элемент. Области без перекрытия не затрагиваются."</string>
     <string name="i18n_follow_area_overlap_hint" formatted="false">"Если прямоугольник перекрывается другим элементом, определяет, будет ли нажатие на область перекрытия активировать этот элемент. Области без перекрытия не затрагиваются."</string>
@@ -770,6 +774,65 @@
     <string name="i18n_block_keys_hint" formatted="false">"Пока эта клавиша удерживается, клавиши из списка заблокированы и не нажимаются; уже нажатые клавиши отпускаются."</string>
     <string name="i18n_block_restore_on_release" formatted="false">"Восстанавливать прерванные клавиши после отпускания"</string>
     <string name="i18n_block_restore_on_release_hint" formatted="false">"Если включено, после отпускания этой клавиши прерванные клавиши нажимаются снова, пока удерживаются. Если выключено, они остаются отпущенными до нового нажатия."</string>
+
+    <!-- Macro -->
+    <string name="i18n_macros" formatted="false">"Макросы"</string>
+    <string name="i18n_macro" formatted="false">"Макрос"</string>
+    <string name="i18n_macro_hint" formatted="false">"Записывайте макросы на экране геймпада, затем привязывайте их к кнопкам макросов при редактировании раскладки."</string>
+    <string name="i18n_record_macro" formatted="false">"Записать макрос"</string>
+    <string name="i18n_no_macros" formatted="false">"Макросов пока нет."</string>
+    <string name="i18n_macro_duration_events" formatted="true">"%1$s %2$d событий"</string>
+    <string name="i18n_delete_macro" formatted="false">"Удалить макрос"</string>
+    <string name="i18n_delete_macro_confirm" formatted="true">"Удалить макрос %1$s?"</string>
+    <string name="i18n_rename_macro" formatted="false">"Переименовать макрос"</string>
+    <string name="i18n_macro_imported" formatted="true">"Макрос импортирован: %1$s"</string>
+    <string name="i18n_macro_import_failed" formatted="true">"Ошибка импорта: %1$s"</string>
+    <string name="i18n_macro_exported" formatted="false">"Макрос экспортирован"</string>
+    <string name="i18n_macro_export_failed" formatted="true">"Ошибка экспорта: %1$s"</string>
+    <string name="i18n_macro_record_hint" formatted="false">"Нажмите кнопку настроек, чтобы начать запись, нажмите ещё раз, чтобы остановить; перетащите её для перемещения."</string>
+    <string name="i18n_macro_too_short" formatted="false">"Запись слишком короткая."</string>
+    <string name="i18n_macro_save_title" formatted="false">"Сохранить макрос"</string>
+    <string name="i18n_macro_save_hint" formatted="false">"Назовите этот макрос или запишите заново / отмените."</string>
+    <string name="i18n_macro_default_name" formatted="true">"Макрос %1$d"</string>
+    <string name="i18n_re_record" formatted="false">"Записать заново"</string>
+    <string name="i18n_macro_saved" formatted="true">"Макрос сохранён: %1$s"</string>
+    <string name="i18n_macro_detail_title" formatted="true">"Макрос %1$s %2$s"</string>
+    <string name="i18n_macro_preview" formatted="false">"Просмотр"</string>
+    <string name="i18n_macro_page_preview" formatted="false">"Просмотр"</string>
+    <string name="i18n_macro_page_trim" formatted="false">"Обрезка"</string>
+    <string name="i18n_no_events" formatted="false">"Нет событий"</string>
+    <string name="i18n_left_trigger" formatted="false">"Левый триггер"</string>
+    <string name="i18n_right_trigger" formatted="false">"Правый триггер"</string>
+    <string name="i18n_mouse_move_short" formatted="false">"Движение мыши"</string>
+    <string name="i18n_select_macro" formatted="false">"Выбрать макрос"</string>
+    <string name="i18n_no_macro_selected" formatted="false">"Макрос не выбран"</string>
+    <string name="i18n_macro_button_circle" formatted="false">"Кнопка макроса (круг)"</string>
+    <string name="i18n_macro_button_rect" formatted="false">"Кнопка макроса (прямоугольник)"</string>
+    <string name="i18n_macro_exclusive" formatted="false">"Эксклюзивный режим"</string>
+    <string name="i18n_macro_exclusive_hint" formatted="false">"Блокировать весь остальной ввод во время воспроизведения макроса."</string>
+    <string name="i18n_macro_long_press" formatted="false">"Запуск по долгому нажатию"</string>
+    <string name="i18n_macro_long_press_hint" formatted="false">"Удерживайте для воспроизведения, отпустите для остановки. Выкл.: нажмите для однократного воспроизведения."</string>
+    <string name="i18n_macro_loop" formatted="false">"Цикл при удержании"</string>
+    <string name="i18n_macro_loop_hint" formatted="false">"Требуется запуск по долгому нажатию. Удерживайте для повтора."</string>
+    <string name="i18n_macro_not_found" formatted="false">"Привязанный макрос больше не существует."</string>
+    <string name="i18n_macro_legend_curve" formatted="false">"Кривые показывают аналоговый ввод: стик X (яркий) / Y (серый) и силу триггера."</string>
+    <string name="i18n_macro_legend_point" formatted="false">"Штрихи показывают цифровой ввод: по строке на кнопку, яркий = нажатие, тусклый = отпускание."</string>
+    <string name="i18n_macro_view_hint" formatted="false">"Сведите пальцы для масштаба, проведите вбок для прокрутки, дважды коснитесь для сброса."</string>
+    <string name="i18n_macro_contents" formatted="false">"Содержимое"</string>
+    <string name="i18n_macro_analog_channels" formatted="false">"Аналоговые"</string>
+    <string name="i18n_macro_digital_channels" formatted="false">"Цифровые"</string>
+    <string name="i18n_macro_frames" formatted="true">"%1$d кадров"</string>
+    <string name="i18n_macro_occurrences" formatted="true">"%1$d событий"</string>
+    <string name="i18n_macro_trim_hint" formatted="false">"Перетащите маркеры с обеих сторон, чтобы выбрать сохраняемый диапазон."</string>
+    <string name="i18n_macro_trim_range" formatted="true">"Оставить %1$s – %2$s %3$s"</string>
+    <string name="i18n_macro_trim_apply" formatted="false">"Применить обрезку"</string>
+    <string name="i18n_macro_trim_reset" formatted="false">"Сбросить"</string>
+    <string name="i18n_macro_trim_applied" formatted="true">"Обрезано до %1$s"</string>
+    <string name="i18n_macro_trim_note" formatted="false">"Входы, удерживаемые через точку обрезки, сохраняются как начальное состояние, чтобы обрезанный макрос начинался корректно."</string>
+    <string name="i18n_macro_lane_left_stick" formatted="false">"LS"</string>
+    <string name="i18n_macro_lane_right_stick" formatted="false">"RS"</string>
+    <string name="i18n_macro_lane_left_trigger" formatted="false">"LT"</string>
+    <string name="i18n_macro_lane_right_trigger" formatted="false">"RT"</string>
 
     <string name="i18n_usb_transport" formatted="false">"Транспорт USB"</string>
     <string name="i18n_usb_transport_adb" formatted="false">"ADB"</string>

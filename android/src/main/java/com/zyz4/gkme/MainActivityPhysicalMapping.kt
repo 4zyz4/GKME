@@ -11,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.view.isNotEmpty
+import java.util.Locale
 import com.zyz4.gkme.model.ComboTiming
 import com.zyz4.gkme.model.PhysicalInput
 import com.zyz4.gkme.model.PhysicalInputKind
@@ -309,7 +311,7 @@ internal fun MainActivity.populatePhysicalMapping(container: LinearLayout) {
             binding.chevron.contentDescription = a.getString(
                 if (expanded) R.string.i18n_collapse else R.string.i18n_expand,
             )
-            binding.count.text = binding.cards.size.toString()
+            binding.count.text = String.format(Locale.getDefault(), "%d", binding.cards.size)
         }
     }
     applyGroupState()
@@ -436,7 +438,7 @@ private fun MainActivity.buildPhysicalMappingCard(
     )
 
     fun buildDetails() {
-        if (details.childCount > 0) return
+        if (details.isNotEmpty()) return
         if (isButton) {
             val current = a.gamepadLayout.currentPhysicalInputMappings[input.key]
             val currentOutputs = current?.outputs ?: input.defaultOutputs

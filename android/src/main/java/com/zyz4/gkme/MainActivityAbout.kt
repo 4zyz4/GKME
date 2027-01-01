@@ -2,7 +2,6 @@ package com.zyz4.gkme
 
 import android.content.Intent
 import android.graphics.Typeface
-import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.zyz4.gkme.updater.UpdateChecker
 
 /** GKME 源码页；关于页的徽章按钮和开源项目行都会跳转到浏览器。 */
@@ -225,7 +225,7 @@ private fun MainActivity.bindAboutProjects(containerId: Int, projects: List<Abou
 /** 打开外部链接；设备没有可用浏览器时给出提示，而不是崩溃。 */
 internal fun MainActivity.openExternalUrl(url: String) {
     val opened = runCatching {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).noUserLeaveHint())
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).noUserLeaveHint())
     }.isSuccess
     if (!opened) {
         CustomDialog.showToast(this, getString(R.string.i18n_about_unable_to_open_link))

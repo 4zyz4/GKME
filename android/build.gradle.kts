@@ -158,9 +158,12 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
 
+    //noinspection NewerVersionAvailable
     implementation("com.google.dagger:hilt-android:2.60.1")
+    //noinspection NewerVersionAvailable
     ksp("com.google.dagger:hilt-android-compiler:2.60.1")
 
+    //noinspection NewerVersionAvailable
     implementation("com.google.protobuf:protobuf-javalite:4.36.2")
 
     // 被控端：通过 Shizuku 在 shell/root 进程创建 uinput 虚拟手柄。
@@ -183,6 +186,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在 JVM 单测里是 stub；用真实实现测试 HE 解析/序列化。
+    //noinspection NewerVersionAvailable
     testImplementation("org.json:json:20260814")
 }
 
