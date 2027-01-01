@@ -468,6 +468,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | DS 蓝牙驱动来源 |
 | [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP 协议兼容性参考 |
 | [**NEXPAD**](https://github.com/parmarsanket/NEXPAD) | AOA 2.0 配件模式与冷启动 attach 流程参考 |
+| [**Zephyr Pad**](https://github.com/josiasmartins/zephyr-pad) | Xbox 蓝牙（HID over GATT）模拟参考（MIT） |
 
 ### 使用的开源库
 

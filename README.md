@@ -468,6 +468,7 @@ If you find GKME helpful, consider supporting its development via WeChat Pay or 
 | [**qiin2333/moonlight-vplus**](https://github.com/qiin2333/moonlight-vplus) | Source of DS Bluetooth driver |
 | [**EMotion**](https://github.com/DecidedX/EMotion-Desktop) | DSU UDP protocol compatibility reference |
 | [**NEXPAD**](https://github.com/parmarsanket/NEXPAD) | Reference for the AOA 2.0 accessory mode and cold-start attach flow |
+| [**Zephyr Pad**](https://github.com/josiasmartins/zephyr-pad) | Xbox Bluetooth (HID over GATT) emulation reference (MIT) |
 
 ### Open-Source Libraries Used
 

@@ -74,6 +74,11 @@ private val referencedProjects = listOf(
         R.string.i18n_about_project_nexpad_desc,
         "https://github.com/parmarsanket/NEXPAD",
     ),
+    AboutProject(
+        "Zephyr Pad",
+        R.string.i18n_about_project_zephyr_pad_desc,
+        "https://github.com/josiasmartins/zephyr-pad",
+    ),
 )
 
 /** README「鸣谢 → 使用的开源库」，与 README 保持一致。 */

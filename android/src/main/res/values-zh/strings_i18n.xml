@@ -482,6 +482,7 @@
     <string name="i18n_about_project_vplus_desc" formatted="false">"DS 蓝牙驱动来源"</string>
     <string name="i18n_about_project_emotion_desc" formatted="false">"DSU UDP 协议兼容性参考"</string>
     <string name="i18n_about_project_nexpad_desc" formatted="false">"AOA 2.0 配件模式与冷启动 attach 流程参考"</string>
+    <string name="i18n_about_project_zephyr_pad_desc" formatted="false">"Xbox 蓝牙（HID over GATT）模拟参考"</string>
     <string name="i18n_about_project_sdl3_desc" formatted="false">"实体手柄输入与 HID 访问；Steam Controller（Triton）与 SInput 的 HID 协议参考"</string>
     <string name="i18n_about_project_hilt_desc" formatted="false">"依赖注入框架"</string>
     <string name="i18n_about_project_shizuku_desc" formatted="false">"本机模式 / 被控端模式的虚拟手柄创建授权"</string>
